@@ -139,7 +139,16 @@ body.simhud-on{padding-bottom:150px}
 .sxbad{color:#ff1744!important;font-weight:700} .sxwarn{color:#ff9100!important}
 .vt.sxhl{border-color:#ff9100;box-shadow:0 0 0 1px #ff9100}
 :root{--jw3:#2979ff;--jw4:#d500f9}
-#jwBox{display:flex;flex-direction:column;gap:10px}
+#jwBox,#vbBox{display:flex;flex-direction:column;gap:10px}
+#vbSec .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#vbSec label{font-size:12.5px;color:var(--muted);display:flex;gap:5px;align-items:center}
+#vbSec input[type=number]{background:var(--bg);border:1px solid var(--line2);border-radius:5px;padding:4px 6px;color:var(--fg);font:13px var(--mono);width:56px}
+#vbSec button{border:1px solid var(--line2);background:var(--panel2);border-radius:6px;padding:6px 12px;font-size:13px;color:var(--fg)}
+#vbSec .seg button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:6px 10px}
+#vbSec .seg button+button{border-left:1px solid var(--line2)}
+#vbSec .seg button[aria-pressed="true"]{background:var(--panel2);color:var(--accent);font-weight:700}
+#vbSec .buy{background:var(--jw3);border-color:var(--jw3);color:#fff;font-weight:700}
+.vbh{font-size:15px;margin:6px 0 0}
 #jwSec .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #jwSec label{font-size:12.5px;color:var(--muted);display:flex;gap:5px;align-items:center}
 #jwSec input[type=number]{background:var(--bg);border:1px solid var(--line2);border-radius:5px;padding:4px 6px;color:var(--fg);font:13px var(--mono);width:56px}
@@ -377,8 +386,8 @@ legend{font:600 12px var(--sans);color:var(--accent);padding:0;margin-bottom:6px
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><h1 id="pageName">戰神看盤</h1><span class="sub">版本 11/27 10:30・選擇權籌碼</span><button class="iconbtn install" id="btnInstall" hidden title="把「我的戰神」裝成手機／電腦上的獨立 App，和家人的戰神看盤分開">安裝成 App</button></div>
-    <nav class="chips"><a class="chip" href="/zhanshen/tw/chain.html" title="產業上中下游、龍頭績優股、各產業資金流向與主力買賣超">產業鏈</a><a class="chip" href="/zhanshen/tw/vwscreen.html">選股</a><a class="chip" href="/zhanshen/tw/bbscreen.html">大底選股</a><a class="chip" href="/zhanshen/tw/qzscreen.html">起漲選股</a><a class="chip" href="/zhanshen/tw/bdscreen.html">神奇波段選股</a><a class="chip" href="/zhanshen/tw/xdscreen.html">尋底選股</a><a class="chip" href="/zhanshen/tw/lxscreen.html">尋龍底選股</a><a class="chip" href="/zhanshen/tw/dgscreen.html" title="尋龍底 × 月週共振 × BotWT 超賣金叉，日週月三個週期一起看，找最悲觀的起漲點">獨孤九劍選股</a><a class="chip" id="navPush" href="/zhanshen/tw/push.html" title="目前這檔的流通股數、每漲 10% 要多少量與金額、波段大概在哪裡反轉">籌碼推升</a><a class="chip" href="/zhanshen/tw/dgchip.html" title="獨孤九劍＋籌碼收斂（大戶比例、股東人數、換手天數）">九劍籌碼選股</a><a class="chip" href="/zhanshen/tw/jlmj.html" title="九個訊號（尋龍底、月週共振、BotWT、神奇波段、量能情緒、超級震盪、B4 超賣轉折、籌碼收斂、低檔燃料足）一起找起漲點">九龍模金訣</a><a class="chip" href="/zhanshen/tw/sxd.html" title="每天收盤後掃全市場：今天出現尋底★、超級尋底★★／★★★ 的股票，含停損價和大盤順逆風">超級尋底選股</a><a class="chip" href="#jwSec" id="navJw" title="VWB 第三通道以下＋布林大底＋尋龍底＋神奇波段底同時出現：日 K、週 K、月 K 一起找最絕望、最常反彈的位置">絕望點選股</a><a class="chip" href="#ckSec" id="navCk" title="融資維持率、庫藏股、大戶與流通股數、本益比河流、預估 EPS、關鍵分點">個股體檢</a><a class="chip" href="/zhanshen/tw/lock.html" title="大戶、董監持股與流通股數＋獨孤九劍：找籌碼集中、好拉抬的底部股">鎖碼九劍選股</a><a class="chip" href="/zhanshen/tw/jgscreen.html">機構牛選股</a><a class="chip" href="/zhanshen/tw/fxpos.html">外資期現貨</a><a class="chip" id="calcLink" href="/zhanshen/tw/calc.html">獲利計算</a><a class="chip" href="overview.html">總覽</a><a class="chip" href="./">看盤</a></nav>
+    <div class="brand"><h1 id="pageName">戰神看盤</h1><span class="sub">版本 12/01 15:30・VWB 通道底選股</span><button class="iconbtn install" id="btnInstall" hidden title="把「我的戰神」裝成手機／電腦上的獨立 App，和家人的戰神看盤分開">安裝成 App</button></div>
+    <nav class="chips"><a class="chip" href="/zhanshen/tw/chain.html" title="產業上中下游、龍頭績優股、各產業資金流向與主力買賣超">產業鏈</a><a class="chip" href="/zhanshen/tw/vwscreen.html">選股</a><a class="chip" href="/zhanshen/tw/bbscreen.html">大底選股</a><a class="chip" href="/zhanshen/tw/qzscreen.html">起漲選股</a><a class="chip" href="/zhanshen/tw/bdscreen.html">神奇波段選股</a><a class="chip" href="/zhanshen/tw/xdscreen.html">尋底選股</a><a class="chip" href="/zhanshen/tw/lxscreen.html">尋龍底選股</a><a class="chip" href="/zhanshen/tw/dgscreen.html" title="尋龍底 × 月週共振 × BotWT 超賣金叉，日週月三個週期一起看，找最悲觀的起漲點">獨孤九劍選股</a><a class="chip" id="navPush" href="/zhanshen/tw/push.html" title="目前這檔的流通股數、每漲 10% 要多少量與金額、波段大概在哪裡反轉">籌碼推升</a><a class="chip" href="/zhanshen/tw/dgchip.html" title="獨孤九劍＋籌碼收斂（大戶比例、股東人數、換手天數）">九劍籌碼選股</a><a class="chip" href="/zhanshen/tw/jlmj.html" title="九個訊號（尋龍底、月週共振、BotWT、神奇波段、量能情緒、超級震盪、B4 超賣轉折、籌碼收斂、低檔燃料足）一起找起漲點">九龍模金訣</a><a class="chip" href="/zhanshen/tw/sxd.html" title="每天收盤後掃全市場：今天出現尋底★、超級尋底★★／★★★ 的股票，含停損價和大盤順逆風">超級尋底選股</a><a class="chip" href="#vbSec" id="navVb" title="VWB 第三通道到外通道之間或附近：小時、日、週 K 一起找，分成公司穩健、有成交量兩群">VWB 通道底選股</a><a class="chip" href="#jwSec" id="navJw" title="VWB 第三通道以下＋布林大底＋尋龍底＋神奇波段底同時出現：日 K、週 K、月 K 一起找最絕望、最常反彈的位置">絕望點選股</a><a class="chip" href="#ckSec" id="navCk" title="融資維持率、庫藏股、大戶與流通股數、本益比河流、預估 EPS、關鍵分點">個股體檢</a><a class="chip" href="/zhanshen/tw/lock.html" title="大戶、董監持股與流通股數＋獨孤九劍：找籌碼集中、好拉抬的底部股">鎖碼九劍選股</a><a class="chip" href="/zhanshen/tw/jgscreen.html">機構牛選股</a><a class="chip" href="/zhanshen/tw/fxpos.html">外資期現貨</a><a class="chip" id="calcLink" href="/zhanshen/tw/calc.html">獲利計算</a><a class="chip" href="overview.html">總覽</a><a class="chip" href="./">看盤</a></nav>
     <form class="sym" id="symForm" autocomplete="off">
       <input id="symInput" list="symList" placeholder="代號或名稱，如 2408、南亞科" aria-label="股票代號" spellcheck="false">
       <button type="submit">載入</button>
@@ -525,6 +534,15 @@ legend{font:600 12px var(--sans);color:var(--accent);padding:0;margin-bottom:6px
       <button class="tog" id="togJwBody" aria-pressed="true">顯示</button>
     </div>
     <div id="jwBox"></div>
+  </section>
+
+  <section class="chipsec" id="vbSec">
+    <div class="head">
+      <h2>VWB 通道底選股<span>跌到第三通道～外通道之間或附近，小時、日、週 K 一起看，分公司穩健、有成交量兩群</span></h2>
+      <span class="spacer"></span>
+      <button class="tog" id="togVbBody" aria-pressed="true">顯示</button>
+    </div>
+    <div id="vbBox"></div>
   </section>
 
   <section class="chipsec" id="simSec" hidden>
@@ -11064,6 +11082,146 @@ document.addEventListener('change', e => { const t = e.target; if (!t.closest ||
 document.getElementById('togJwBody').onclick = () => { JW_UI.open = !JW_UI.open; jwSaveUI(); jwRender(); };
 document.getElementById('navJw').addEventListener('click', e => { e.preventDefault(); const s = document.getElementById('jwSec'); s.hidden = false; JW_UI.open = true; jwSaveUI(); jwRender(); s.scrollIntoView({ behavior:'smooth' }); });
 try { jwRender(); } catch (e){}
+/* ═════════════ VWB 外通道選股：價格跌到 VWB 第三通道（6 倍 ATR）到外通道（9 倍 ATR）之間或附近，60 分、日、週 K 一起看；
+   分兩群：公司穩健（近 4 季都賺錢、有配息…）、有成交量（成交值大或量放大）。 ═════════════ */
+var VB = { busy:false, stop:false, res:null, msg:'', at:'' };
+var VB_UI = (function(){ let u = null; try { u = LS.get(PFX + 'vbui', null); } catch (e){} return Object.assign({ n:300, hourN:30, near:true, look:2, etf:false, open:true }, u || {}); })();
+function vbSaveUI(){ try { LS.set(PFX + 'vbui', VB_UI); } catch (e){} }
+// 共用：讀一檔的日 K（存在這台裝置；沒有就從 2000 年起抓，有就只補缺的日子）
+async function jwDaily(id, mk, ctx){
+  const last = mk.d; let c = await jwGet(id), rows = c ? jwUnpack(c) : null;
+  const lastHave = rows && rows.length ? rows[rows.length - 1][0] : '';
+  if (!rows || rows.length < 50){ rows = stockRows(await finmind({ dataset:'TaiwanStockPrice', data_id:id, start_date:JW_START, end_date:last })); ctx.fetched++; }
+  else if (lastHave < last){
+    const miss = mk.ds.filter(d => d > lastHave && d <= last);
+    if (miss.length && miss.length <= 5 && mk.ds.includes(lastHave)){
+      for (const d of miss){ if (!ctx.extra[d]) ctx.extra[d] = d === last ? Promise.resolve(ctx.byId) : finmind({ dataset:'TaiwanStockPrice', start_date:d, end_date:d }).then(a => Object.fromEntries(a.map(x => [x.stock_id, x]))).catch(() => ({}));
+        const m = await ctx.extra[d], x = m[id]; if (x) rows = mergeRows(rows, stockRows([x])); }
+    } else { rows = mergeRows(rows, stockRows(await finmind({ dataset:'TaiwanStockPrice', data_id:id, start_date:lastHave, end_date:last }))); ctx.fetched++; }
+  }
+  if (rows && rows.length && (!c || rows[rows.length - 1][0] !== lastHave)) jwPut(id, jwPack(rows));
+  return rows;
+}
+// 一個週期的位置：0 沒有、1 接近第三通道（第二、第三通道之間靠下 35%）、2 進入第三～外通道之間、3 跌破外通道
+function vbZone(Bx, v, look){
+  const n = Bx.n, e = n - 1; if (!v || v.error || !v.l6 || isNaN(v.l6[e]) || isNaN(v.l9[e])) return null;
+  let lv = 0, at = -1;
+  for (let i = Math.max(0, n - look); i < n; i++){ if (isNaN(v.l6[i])) continue;
+    const s = Bx.l[i] < v.l9[i] ? 3 : Bx.l[i] <= v.l6[i] ? 2 : VB_UI.near && Bx.c[i] <= v.l6[i] + 0.35 * (v.l3[i] - v.l6[i]) ? 1 : 0;
+    if (s && s >= lv){ lv = s; at = i; } }
+  if (!lv) return { lv:0, d6:(Bx.c[e] / v.l6[e] - 1) * 100 };
+  return { lv, ago:e - at, d6:(Bx.c[e] / v.l6[e] - 1) * 100, d9:(Bx.c[e] / v.l9[e] - 1) * 100, l6:v.l6[e], l9:v.l9[e], back:Bx.c[e] > v.l6[e] && Bx.l.slice(at, e + 1).some((x, k) => x <= v.l6[at + k]) };
+}
+// 公司穩健：近 4 季、8 季每股盈餘都 > 0、有配息、本益比合理、股價淨值比不高
+async function vbFund(id, per){
+  let c = await jwGet('fs:' + id);
+  if (!c || Date.now() - c.t > 20 * 864e5){
+    const from = shiftDay(tpNow().date, -800);
+    let rows = []; try { rows = await finmind({ dataset:'TaiwanStockFinancialStatements', data_id:id, start_date:from }); } catch (e){ rows = null; }
+    if (rows){ const eps = rows.filter(r => r.type === 'EPS').map(r => [r.date, +r.value]).sort((a, b) => a[0] < b[0] ? -1 : 1); c = { t:Date.now(), eps }; jwPut('fs:' + id, c); }
+  }
+  const eps = c ? c.eps : [], e4 = eps.slice(-4), e8 = eps.slice(-8), p = per || {};
+  const f = { eps4:e4.length === 4 && e4.every(x => x[1] > 0), eps8:e8.length === 8 && e8.every(x => x[1] > 0), sum4:e4.reduce((s, x) => s + x[1], 0), div:+p.dividend_yield > 0, dy:+p.dividend_yield || 0,
+    pe:+p.PER || 0, pb:+p.PBR || 0, n:e4.length };
+  f.peOK = f.pe > 0 && f.pe <= 20; f.pbOK = f.pb > 0 && f.pb <= 2;
+  f.score = (f.eps4 ? 1 : 0) + (f.eps8 ? 1 : 0) + (f.div ? 1 : 0) + (f.peOK ? 1 : 0) + (f.pbOK ? 1 : 0);
+  f.solid = f.eps4 && f.div && f.score >= 3;
+  return f;
+}
+async function vbRun(){
+  if (VB.busy){ VB.stop = true; return; }
+  if (!getToken()){ VB.msg = '先到「指標設定 → 資料與顯示」貼上 FinMind token'; vbRender(); return; }
+  VB.busy = true; VB.stop = false; VB.res = []; vbRender();
+  const t0 = Date.now(), ctx = { fetched:0, extra:{}, byId:null };
+  try {
+    VB.msg = '抓最近一個交易日的全市場行情…'; vbRender(true);
+    const mk = await jwLatestMarket(), last = mk.d; ctx.byId = Object.fromEntries(mk.data.map(r => [r.stock_id, r]));
+    let perMap = {}; try { const pr = await finmind({ dataset:'TaiwanStockPER', start_date:last, end_date:last }); perMap = Object.fromEntries(pr.map(r => [r.stock_id, r])); } catch (e){}
+    const re = VB_UI.etf ? /^(\d{4}|00\d{2,4}[A-Z]?)$/ : /^[1-9]\d{3}$/;
+    const all = mk.data.filter(r => re.test(r.stock_id) && +r.close > 0).sort((a, b) => (+b.Trading_money || 0) - (+a.Trading_money || 0));
+    const uni = VB_UI.n >= 9999 ? all.filter(r => +r.Trading_money >= 1e7) : all.slice(0, VB_UI.n);
+    const p = P.vwb, look = Math.max(1, VB_UI.look | 0), cand = [];
+    let done = 0; const prog = () => { const sec = (Date.now() - t0) / 1000, eta = done ? sec / done * (uni.length - done) : 0; VB.msg = '日、週 K 掃描中 ' + done + '／' + uni.length + (ctx.fetched ? '（第一次下載歷史資料 ' + ctx.fetched + ' 檔，之後就快了）' : '') + '，約剩 ' + Math.ceil(eta) + ' 秒'; vbRender(true); };
+    let k = 0;
+    await Promise.all(Array.from({ length:4 }, async () => { while (k < uni.length && !VB.stop){ const r = uni[k++], id = r.stock_id;
+      try {
+        const rows = await jwDaily(id, mk, ctx); if (!rows || rows.length < 120) { done++; continue; }
+        const z = {};
+        for (const iv of ['D', 'W']){ const src = iv === 'D' ? rows.slice(-1500) : aggregate(rows, iv), Bx = makeBars(src, iv, false); if (Bx.n < 60) continue; let v = null; try { v = calcVWB(Bx, p); } catch (e){} const o = vbZone(Bx, v, look); if (o) z[iv] = o; }
+        const n = rows.length, v20 = rows.slice(-20).reduce((s, x) => s + x[4] * x[5], 0) / 20, v5 = rows.slice(-5).reduce((s, x) => s + x[4] * x[5], 0) / 5;
+        cand.push({ id, name:nameOf(id) || '', c:+r.close, chg:+r.spread / (+r.close - +r.spread) * 100, amt:v20, vr:v20 > 0 ? v5 / v20 : 0, z });
+      } catch (e){ if (/額度|token|憑證/.test(e.message)){ VB.stop = true; VB.msg = e.message; } }
+      done++; if (done % 5 === 0) prog(); await sleep(0); } }));
+    // 小時 K：只掃日 K 已經在下半部（日 K 收盤低於第二通道、或日、週 K 已經碰到）的前幾檔，免得請求太多
+    if (VB_UI.hourN > 0 && !VB.stop){
+      const short = cand.filter(x => (x.z.D && (x.z.D.lv || x.z.D.d6 < 15)) || (x.z.W && x.z.W.lv)).sort((a, b) => ((a.z.D && a.z.D.d6) || 99) - ((b.z.D && b.z.D.d6) || 99)).slice(0, VB_UI.hourN);
+      const days = await tradingDates(Math.ceil(Math.max(520, p.atrLen + 20) / 5) + 5);
+      let hd = 0;
+      for (const x of short){ if (VB.stop) break;
+        VB.msg = '小時 K 掃描中 ' + (++hd) + '／' + short.length + '（' + x.id + '，第一次每檔要讀約 ' + days.length + ' 天的分鐘資料，之後只補新的一天）'; vbRender(true);
+        try { const sym = { kind:'stock', id:x.id }, perDay = await pool(days, 3, d => kbarDay30(sym, d).catch(() => null));
+          const rows = intradayBars(days, perDay, sym, 60, false, days[0]), Bx = makeBars(rows, '60', false);
+          if (Bx.n > 60){ let v = null; try { v = calcVWB(Bx, p); } catch (e){} const o = vbZone(Bx, v, look); if (o) x.z.H = o; else x.z.H = { lv:0, na:true }; } }
+        catch (e){ if (/額度|token|憑證|會員|權限/.test(e.message)){ VB.msg = '小時 K：' + e.message; break; } }
+      }
+    }
+    // 有訊號的才查基本面
+    const hits = cand.filter(x => ['H', 'D', 'W'].some(iv => x.z[iv] && x.z[iv].lv));
+    let fd = 0;
+    for (const x of hits){ if (VB.stop) break; if (++fd % 5 === 0){ VB.msg = '查基本面 ' + fd + '／' + hits.length; vbRender(true); }
+      try { x.f = await vbFund(x.id, perMap[x.id]); } catch (e){ x.f = null; } }
+    VB.res = hits; VB.at = last;
+    VB.msg = (VB.stop ? '已停止。' : '') + '掃描 ' + done + ' 檔（' + last + ' 收盤），' + hits.length + ' 檔在 VWB 外通道附近。';
+    try { LS.set(PFX + 'vbres', { at:last, res:VB.res }); } catch (e){}
+  } catch (e){ VB.msg = '失敗：' + e.message; }
+  VB.busy = false; vbRender();
+}
+function vbGroups(){
+  const rs = (VB.res || []).map(x => { const ivs = ['H', 'D', 'W'].filter(iv => x.z[iv] && x.z[iv].lv); return Object.assign({ ivs, best:Math.max(0, ...ivs.map(iv => x.z[iv].lv)) }, x); }).filter(x => x.ivs.length);
+  const solid = rs.filter(x => x.f && x.f.solid && x.amt >= 3e7).sort((a, b) => b.f.score - a.f.score || b.ivs.length - a.ivs.length || b.best - a.best || b.amt - a.amt);
+  const ids = new Set(solid.map(x => x.id));
+  const vol = rs.filter(x => !ids.has(x.id) && (x.amt >= 1e8 || (x.vr >= 1.5 && x.amt >= 5e7))).sort((a, b) => b.vr - a.vr || b.amt - a.amt);
+  return { solid, vol, other:rs.length - solid.length - vol.length };
+}
+function vbRender(light){
+  const box = document.getElementById('vbBox'); if (!box) return;
+  document.getElementById('togVbBody').setAttribute('aria-pressed', String(!!VB_UI.open)); box.hidden = !VB_UI.open; if (!VB_UI.open) return;
+  const m = document.getElementById('vbMsg'); if (light && m){ m.textContent = VB.msg; return; }
+  if (!VB.res){ try { const s = LS.get(PFX + 'vbres', null); if (s){ VB.res = s.res; VB.at = s.at; VB.msg = '上次掃描：' + s.at + ' 收盤。按「開始掃描」更新。'; } } catch (e){} }
+  const seg = (key, opts) => '<div class="seg">' + opts.map(([v, l]) => '<button data-vb="' + key + '" data-v="' + v + '" aria-pressed="' + (String(VB_UI[key]) === String(v)) + '">' + l + '</button>').join('') + '</div>';
+  let h = '<div class="row">' + seg('n', [[150, '前 150'], [300, '前 300'], [600, '前 600'], [9999, '全部']]) + seg('hourN', [[0, '不掃小時 K'], [30, '小時 K 掃 30 檔'], [60, '掃 60 檔']]) +
+    '<label><input type="checkbox" data-vbc="near"' + (VB_UI.near ? ' checked' : '') + '> 含「接近」</label><label><input type="checkbox" data-vbc="etf"' + (VB_UI.etf ? ' checked' : '') + '> 含 ETF</label>' +
+    '<label>最近 <input type="number" min="1" max="10" data-vbn="look" value="' + VB_UI.look + '"> 根內</label><button class="buy" data-vb="run">' + (VB.busy ? '停止' : '開始掃描') + '</button></div>' +
+    '<div class="note2" id="vbMsg">' + esc(VB.msg || '找價格跌到 VWB 第三通道（6 倍 ATR）到外通道（9 倍 ATR）之間或附近的股票。日、週 K 掃全部；小時 K 每檔要讀約 100 天的分鐘資料，所以只掃日 K 已經在下半部的前 30 檔（第一次比較久，之後只補新的一天）。') + '</div>';
+  const LV = [null, ['接近', '#ffa000'], ['進入', '#2979ff'], ['跌破外層', '#d500f9']];
+  const cell = (x, iv) => { const o = x.z[iv]; if (!o || o.na) return '<td class="jwc dim">' + (iv === 'H' && !o ? '沒掃' : '—') + '</td>'; if (!o.lv) return '<td class="jwc dim">—<small>離第三通道 ' + (o.d6 >= 0 ? '+' : '') + o.d6.toFixed(1) + '%</small></td>';
+    return '<td class="jwc" data-vbo="' + x.id + '" data-iv="' + (iv === 'H' ? '60' : iv) + '"><b style="color:' + LV[o.lv][1] + '">' + LV[o.lv][0] + '</b><small>' + (o.ago ? o.ago + ' 根前' : '最新') + '</small><small>' + (o.back ? '已收回 ✔' : '第三通道 ' + fmtP(o.l6)) + '</small><small>外通道 ' + fmtP(o.l9) + '</small></td>'; };
+  const fund = x => { const f = x.f; if (!f) return '<small>基本面查不到</small>';
+    return '<small>' + (f.eps4 ? '近 4 季都賺錢' : f.n ? '近 4 季有虧損' : '沒有 EPS 資料') + (f.n ? '（' + f.sum4.toFixed(2) + ' 元）' : '') + '</small><small>' + (f.div ? '殖利率 ' + f.dy.toFixed(1) + '%' : '沒配息') + (f.pe > 0 ? '・本益比 ' + f.pe.toFixed(1) : '') + (f.pb > 0 ? '・淨值比 ' + f.pb.toFixed(2) : '') + '</small>'; };
+  const table = (list, kind) => '<div class="vtabw"><table class="vtab jwtab"><thead><tr><th>股票</th><th>小時 K</th><th>日 K</th><th>週 K</th></tr></thead><tbody>' +
+    (list.length ? list.slice(0, 150).map(x => '<tr><td><a href="#" data-vbo="' + x.id + '" data-iv="D">' + esc(x.id + ' ' + x.name) + '</a><small>' + fmtP(x.c) + ' <span style="color:' + (x.chg >= 0 ? 'var(--up)' : 'var(--down)') + '">' + (x.chg >= 0 ? '+' : '') + (isFinite(x.chg) ? x.chg.toFixed(2) : '0') + '%</span></small>' +
+      '<small>成交值 ' + (x.amt / 1e8).toFixed(1) + ' 億・量比 ' + x.vr.toFixed(2) + '</small>' + (kind === 'solid' ? '<small style="color:var(--accent)">穩健 ' + '★'.repeat(x.f.score) + '</small>' : '') + fund(x) + '</td>' + cell(x, 'H') + cell(x, 'D') + cell(x, 'W') + '</tr>').join('')
+      : '<tr><td colspan="4" style="text-align:center;color:var(--muted)">' + (VB.res ? '沒有符合的股票' : '還沒掃描') + '</td></tr>') + '</tbody></table></div>';
+  const g = vbGroups();
+  h += '<h3 class="vbh">族群一：公司穩健（' + g.solid.length + ' 檔，優先看）</h3><p class="note2">近 4 季每股盈餘都是正的、有配息，再加上近 8 季都賺錢、本益比 20 倍以內、股價淨值比 2 倍以內，五項至少三項；成交值 3 千萬以上。穩健星數越多排越前面。</p>' + table(g.solid, 'solid') +
+    '<h3 class="vbh">族群二：有成交量（' + g.vol.length + ' 檔）</h3><p class="note2">沒達到穩健標準，但成交值 1 億以上、或近 5 天量是 20 天平均的 1.5 倍以上（有資金進出）。量比越大排越前面。</p>' + table(g.vol, 'vol') +
+    (g.other ? '<p class="note2">另外 ' + g.other + ' 檔量太小、基本面也不夠穩健，沒列出來。</p>' : '') +
+    '<p class="note2">接近＝收盤在第二、第三通道之間靠下 35%；進入＝最低價碰到第三通道（6 倍 ATR）以下；跌破外層＝最低價跌破外通道（9 倍 ATR）。「已收回 ✔」＝碰到後收盤又站回第三通道上面。點格子會直接用那個週期打開這檔。月 K 的根數不到 VWB 要的 500 根，畫不出外通道，所以沒有月 K。只是參考，不是投資建議。</p>';
+  box.innerHTML = h;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-vb], [data-vbo]'); if (!t || !t.closest('#vbSec')) return; e.preventDefault();
+  if (t.dataset.vbo){ jwOpen(t.dataset.vbo, t.dataset.iv); return; }
+  const k = t.dataset.vb; if (k === 'run'){ vbRun(); return; }
+  VB_UI[k] = +t.dataset.v; vbSaveUI(); vbRender();
+});
+document.addEventListener('change', e => { const t = e.target; if (!t.closest || !t.closest('#vbSec')) return;
+  if (t.dataset.vbc){ VB_UI[t.dataset.vbc] = t.checked; VB.msg = '條件改了，要重新掃描才會更新'; } else if (t.dataset.vbn){ VB_UI[t.dataset.vbn] = Math.max(1, Math.round(+t.value || 1)); VB.msg = '條件改了，要重新掃描才會更新'; }
+  vbSaveUI(); vbRender(); });
+document.getElementById('togVbBody').onclick = () => { VB_UI.open = !VB_UI.open; vbSaveUI(); vbRender(); };
+document.getElementById('navVb').addEventListener('click', e => { e.preventDefault(); const s = document.getElementById('vbSec'); VB_UI.open = true; vbSaveUI(); vbRender(); s.scrollIntoView({ behavior:'smooth' }); });
+try { vbRender(); } catch (e){}
+
 
 /* ═════════════ 回測 backtest ═════════════
    用目前載入的這檔股票、這個週期，把任何一個指標訊號當進場，照設定的出場規則一筆一筆模擬（同時只持有一筆）。
