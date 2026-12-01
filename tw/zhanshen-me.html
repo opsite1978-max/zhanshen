@@ -157,7 +157,7 @@ body.simhud-on{padding-bottom:150px}
 #jwSec .seg button+button{border-left:1px solid var(--line2)}
 #jwSec .seg button[aria-pressed="true"]{background:var(--panel2);color:var(--accent);font-weight:700}
 #jwSec .buy{background:var(--jw3);border-color:var(--jw3);color:#fff;font-weight:700}
-.jwtab{table-layout:fixed} .jwtab th:first-child{width:34%} .jwtab td{vertical-align:top;padding:6px 4px;word-break:break-all} .jwtab th{padding:6px 4px} .jwtab small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.jwtab{table-layout:fixed} .jwtab th:first-child{width:34%} .jwtab td{vertical-align:top;padding:6px 4px;overflow-wrap:anywhere} .jwtab td.jwc small{white-space:nowrap;font-size:10.5px} .jwtab th{padding:6px 4px} .jwtab small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
 .jwtab td.jwc{cursor:pointer} .jwtab td.jwc:hover{background:var(--panel2)} .jwtab td.dim{color:var(--dim)}
 .jwtab small.ok{color:#00c853} .jwtab small.bad{color:#ff5252} .jwtab a{color:var(--fg);text-decoration:none;font-weight:600}
 .chipsec{display:flex;flex-direction:column;gap:8px}
@@ -11194,8 +11194,8 @@ function vbRender(light){
     '<label>最近 <input type="number" min="1" max="10" data-vbn="look" value="' + VB_UI.look + '"> 根內</label><button class="buy" data-vb="run">' + (VB.busy ? '停止' : '開始掃描') + '</button></div>' +
     '<div class="note2" id="vbMsg">' + esc(VB.msg || '找價格跌到 VWB 第三通道（6 倍 ATR）到外通道（9 倍 ATR）之間或附近的股票。日、週 K 掃全部；小時 K 每檔要讀約 100 天的分鐘資料，所以只掃日 K 已經在下半部的前 30 檔（第一次比較久，之後只補新的一天）。') + '</div>';
   const LV = [null, ['接近', '#ffa000'], ['進入', '#2979ff'], ['跌破外層', '#d500f9']];
-  const cell = (x, iv) => { const o = x.z[iv]; if (!o || o.na) return '<td class="jwc dim">' + (iv === 'H' && !o ? '沒掃' : '—') + '</td>'; if (!o.lv) return '<td class="jwc dim">—<small>離第三通道 ' + (o.d6 >= 0 ? '+' : '') + o.d6.toFixed(1) + '%</small></td>';
-    return '<td class="jwc" data-vbo="' + x.id + '" data-iv="' + (iv === 'H' ? '60' : iv) + '"><b style="color:' + LV[o.lv][1] + '">' + LV[o.lv][0] + '</b><small>' + (o.ago ? o.ago + ' 根前' : '最新') + '</small><small>' + (o.back ? '已收回 ✔' : '第三通道 ' + fmtP(o.l6)) + '</small><small>外通道 ' + fmtP(o.l9) + '</small></td>'; };
+  const cell = (x, iv) => { const o = x.z[iv]; if (!o || o.na) return '<td class="jwc dim">' + (iv === 'H' && !o ? '沒掃' : '—') + '</td>'; if (!o.lv) return '<td class="jwc dim">—<small>離三通 ' + (o.d6 >= 0 ? '+' : '') + o.d6.toFixed(1) + '%</small></td>';
+    return '<td class="jwc" data-vbo="' + x.id + '" data-iv="' + (iv === 'H' ? '60' : iv) + '"><b style="color:' + LV[o.lv][1] + '">' + LV[o.lv][0] + '</b><small>' + (o.ago ? o.ago + ' 根前' : '最新') + '</small><small>' + (o.back ? '已收回 ✔' : '三通 ' + fmtP(o.l6)) + '</small><small>外通道 ' + fmtP(o.l9) + '</small></td>'; };
   const fund = x => { const f = x.f; if (!f) return '<small>基本面查不到</small>';
     return '<small>' + (f.eps4 ? '近 4 季都賺錢' : f.n ? '近 4 季有虧損' : '沒有 EPS 資料') + (f.n ? '（' + f.sum4.toFixed(2) + ' 元）' : '') + '</small><small>' + (f.div ? '殖利率 ' + f.dy.toFixed(1) + '%' : '沒配息') + (f.pe > 0 ? '・本益比 ' + f.pe.toFixed(1) : '') + (f.pb > 0 ? '・淨值比 ' + f.pb.toFixed(2) : '') + '</small>'; };
   const table = (list, kind) => '<div class="vtabw"><table class="vtab jwtab"><thead><tr><th>股票</th><th>小時 K</th><th>日 K</th><th>週 K</th></tr></thead><tbody>' +
