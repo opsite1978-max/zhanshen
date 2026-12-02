@@ -139,7 +139,16 @@ body.simhud-on{padding-bottom:150px}
 .sxbad{color:#ff1744!important;font-weight:700} .sxwarn{color:#ff9100!important}
 .vt.sxhl{border-color:#ff9100;box-shadow:0 0 0 1px #ff9100}
 :root{--jw3:#2979ff;--jw4:#d500f9}
-#jwBox,#vbBox{display:flex;flex-direction:column;gap:10px}
+#jwBox,#vbBox,#opsBox{display:flex;flex-direction:column;gap:10px}
+#opsSec .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#opsSec label{font-size:12.5px;color:var(--muted);display:flex;gap:5px;align-items:center}
+#opsSec input[type=number]{background:var(--bg);border:1px solid var(--line2);border-radius:5px;padding:4px 6px;color:var(--fg);font:13px var(--mono);width:64px}
+#opsSec button{border:1px solid var(--line2);background:var(--panel2);border-radius:6px;padding:6px 12px;font-size:13px;color:var(--fg)}
+#opsSec .seg button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:6px 10px}
+#opsSec .seg button+button{border-left:1px solid var(--line2)}
+#opsSec .seg button[aria-pressed="true"]{background:var(--panel2);color:var(--accent);font-weight:700}
+#opsSec .buy{background:var(--jw3);border-color:var(--jw3);color:#fff;font-weight:700}
+.opstab{min-width:600px} .opstab td{vertical-align:top;padding:6px 5px;white-space:nowrap} .opstab td:first-child{white-space:normal;min-width:150px} .opstab small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
 #vbSec .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #vbSec label{font-size:12.5px;color:var(--muted);display:flex;gap:5px;align-items:center}
 #vbSec input[type=number]{background:var(--bg);border:1px solid var(--line2);border-radius:5px;padding:4px 6px;color:var(--fg);font:13px var(--mono);width:56px}
@@ -386,8 +395,8 @@ legend{font:600 12px var(--sans);color:var(--accent);padding:0;margin-bottom:6px
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><h1 id="pageName">戰神看盤</h1><span class="sub">版本 12/01 15:30・VWB 通道底選股</span><button class="iconbtn install" id="btnInstall" hidden title="把「我的戰神」裝成手機／電腦上的獨立 App，和家人的戰神看盤分開">安裝成 App</button></div>
-    <nav class="chips"><a class="chip" href="/zhanshen/tw/chain.html" title="產業上中下游、龍頭績優股、各產業資金流向與主力買賣超">產業鏈</a><a class="chip" href="/zhanshen/tw/vwscreen.html">選股</a><a class="chip" href="/zhanshen/tw/bbscreen.html">大底選股</a><a class="chip" href="/zhanshen/tw/qzscreen.html">起漲選股</a><a class="chip" href="/zhanshen/tw/bdscreen.html">神奇波段選股</a><a class="chip" href="/zhanshen/tw/xdscreen.html">尋底選股</a><a class="chip" href="/zhanshen/tw/lxscreen.html">尋龍底選股</a><a class="chip" href="/zhanshen/tw/dgscreen.html" title="尋龍底 × 月週共振 × BotWT 超賣金叉，日週月三個週期一起看，找最悲觀的起漲點">獨孤九劍選股</a><a class="chip" id="navPush" href="/zhanshen/tw/push.html" title="目前這檔的流通股數、每漲 10% 要多少量與金額、波段大概在哪裡反轉">籌碼推升</a><a class="chip" href="/zhanshen/tw/dgchip.html" title="獨孤九劍＋籌碼收斂（大戶比例、股東人數、換手天數）">九劍籌碼選股</a><a class="chip" href="/zhanshen/tw/jlmj.html" title="九個訊號（尋龍底、月週共振、BotWT、神奇波段、量能情緒、超級震盪、B4 超賣轉折、籌碼收斂、低檔燃料足）一起找起漲點">九龍模金訣</a><a class="chip" href="/zhanshen/tw/sxd.html" title="每天收盤後掃全市場：今天出現尋底★、超級尋底★★／★★★ 的股票，含停損價和大盤順逆風">超級尋底選股</a><a class="chip" href="#vbSec" id="navVb" title="VWB 第三通道到外通道之間或附近：小時、日、週 K 一起找，分成公司穩健、有成交量兩群">VWB 通道底選股</a><a class="chip" href="#jwSec" id="navJw" title="VWB 第三通道以下＋布林大底＋尋龍底＋神奇波段底同時出現：日 K、週 K、月 K 一起找最絕望、最常反彈的位置">絕望點選股</a><a class="chip" href="#ckSec" id="navCk" title="融資維持率、庫藏股、大戶與流通股數、本益比河流、預估 EPS、關鍵分點">個股體檢</a><a class="chip" href="/zhanshen/tw/lock.html" title="大戶、董監持股與流通股數＋獨孤九劍：找籌碼集中、好拉抬的底部股">鎖碼九劍選股</a><a class="chip" href="/zhanshen/tw/jgscreen.html">機構牛選股</a><a class="chip" href="/zhanshen/tw/fxpos.html">外資期現貨</a><a class="chip" id="calcLink" href="/zhanshen/tw/calc.html">獲利計算</a><a class="chip" href="overview.html">總覽</a><a class="chip" href="./">看盤</a></nav>
+    <div class="brand"><h1 id="pageName">戰神看盤</h1><span class="sub">版本 12/02 18:30・台指選擇權篩選</span><button class="iconbtn install" id="btnInstall" hidden title="把「我的戰神」裝成手機／電腦上的獨立 App，和家人的戰神看盤分開">安裝成 App</button></div>
+    <nav class="chips"><a class="chip" href="/zhanshen/tw/chain.html" title="產業上中下游、龍頭績優股、各產業資金流向與主力買賣超">產業鏈</a><a class="chip" href="/zhanshen/tw/vwscreen.html">選股</a><a class="chip" href="/zhanshen/tw/bbscreen.html">大底選股</a><a class="chip" href="/zhanshen/tw/qzscreen.html">起漲選股</a><a class="chip" href="/zhanshen/tw/bdscreen.html">神奇波段選股</a><a class="chip" href="/zhanshen/tw/xdscreen.html">尋底選股</a><a class="chip" href="/zhanshen/tw/lxscreen.html">尋龍底選股</a><a class="chip" href="/zhanshen/tw/dgscreen.html" title="尋龍底 × 月週共振 × BotWT 超賣金叉，日週月三個週期一起看，找最悲觀的起漲點">獨孤九劍選股</a><a class="chip" id="navPush" href="/zhanshen/tw/push.html" title="目前這檔的流通股數、每漲 10% 要多少量與金額、波段大概在哪裡反轉">籌碼推升</a><a class="chip" href="/zhanshen/tw/dgchip.html" title="獨孤九劍＋籌碼收斂（大戶比例、股東人數、換手天數）">九劍籌碼選股</a><a class="chip" href="/zhanshen/tw/jlmj.html" title="九個訊號（尋龍底、月週共振、BotWT、神奇波段、量能情緒、超級震盪、B4 超賣轉折、籌碼收斂、低檔燃料足）一起找起漲點">九龍模金訣</a><a class="chip" href="/zhanshen/tw/sxd.html" title="每天收盤後掃全市場：今天出現尋底★、超級尋底★★／★★★ 的股票，含停損價和大盤順逆風">超級尋底選股</a><a class="chip" href="#opsSec" id="navOps" title="台指選擇權篩選：看方向該買哪一檔、賣方收租哪一組划算、週末收租值不值得做（用隱含波動率、theta、charm 和模擬）">選擇權篩選</a><a class="chip" href="#vbSec" id="navVb" title="VWB 第三通道到外通道之間或附近：小時、日、週 K 一起找，分成公司穩健、有成交量兩群">VWB 通道底選股</a><a class="chip" href="#jwSec" id="navJw" title="VWB 第三通道以下＋布林大底＋尋龍底＋神奇波段底同時出現：日 K、週 K、月 K 一起找最絕望、最常反彈的位置">絕望點選股</a><a class="chip" href="#ckSec" id="navCk" title="融資維持率、庫藏股、大戶與流通股數、本益比河流、預估 EPS、關鍵分點">個股體檢</a><a class="chip" href="/zhanshen/tw/lock.html" title="大戶、董監持股與流通股數＋獨孤九劍：找籌碼集中、好拉抬的底部股">鎖碼九劍選股</a><a class="chip" href="/zhanshen/tw/jgscreen.html">機構牛選股</a><a class="chip" href="/zhanshen/tw/fxpos.html">外資期現貨</a><a class="chip" id="calcLink" href="/zhanshen/tw/calc.html">獲利計算</a><a class="chip" href="overview.html">總覽</a><a class="chip" href="./">看盤</a></nav>
     <form class="sym" id="symForm" autocomplete="off">
       <input id="symInput" list="symList" placeholder="代號或名稱，如 2408、南亞科" aria-label="股票代號" spellcheck="false">
       <button type="submit">載入</button>
@@ -543,6 +552,15 @@ legend{font:600 12px var(--sans);color:var(--accent);padding:0;margin-bottom:6px
       <button class="tog" id="togVbBody" aria-pressed="true">顯示</button>
     </div>
     <div id="vbBox"></div>
+  </section>
+
+  <section class="chipsec" id="opsSec">
+    <div class="head">
+      <h2>台指選擇權篩選<span>看方向買哪檔不會「看對還虧」、賣方收租哪組划算、週末收租值不值得做</span></h2>
+      <span class="spacer"></span>
+      <button class="tog" id="togOpsBody" aria-pressed="true">顯示</button>
+    </div>
+    <div id="opsBox"></div>
   </section>
 
   <section class="chipsec" id="simSec" hidden>
@@ -11221,6 +11239,202 @@ document.addEventListener('change', e => { const t = e.target; if (!t.closest ||
 document.getElementById('togVbBody').onclick = () => { VB_UI.open = !VB_UI.open; vbSaveUI(); vbRender(); };
 document.getElementById('navVb').addEventListener('click', e => { e.preventDefault(); const s = document.getElementById('vbSec'); VB_UI.open = true; vbSaveUI(); vbRender(); s.scrollIntoView({ behavior:'smooth' }); });
 try { vbRender(); } catch (e){}
+/* ═════════════ 台指選擇權篩選（不是指標）：用 Black 公式算每個履約價的隱含波動率、Delta、Theta、Charm，
+   再拿「實際波動（近 20 天）＋跳空」模擬到期或週末的結果，篩出：看方向該買哪一檔、賣方收租哪一組比較划算、週末收租值不值得做。
+   想法來自 theta／charm 文章：①買方兩面挨刀：theta 燒權利金、charm 把價外的 Delta 往 0 推，看對方向但太慢也會虧；
+   ②賣方賺的是 theta，但只有「選擇權定價（隱含波動率）比之後真正的波動大」時才是真的賺，否則是在幫跳空打工。 ═════════════ */
+var OPS = { busy:false, msg:'', chain:null, tab:'buy', res:null };
+var OPS_UI = (function(){ let u = null; try { u = LS.get(PFX + 'opsui', null); } catch (e){} return Object.assign({ open:true, tab:'buy', dir:1, move:0, days:3, rvN:20, pJ:3, sJ:3, fee:25, wing:300, ev:false, gapP:10, gapS:1.5 }, u || {}, { wing:u && u.wing2 != null ? u.wing2 : 0 }); })();
+function opsSave(){ try { LS.set(PFX + 'opsui', Object.assign({}, OPS_UI, { wing2:OPS_UI.wing })); } catch (e){} }
+const ONC = x => 0.5 * (1 + erf(x / Math.SQRT2)), OPDF = x => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+function b76(F, K, T, s, call){ if (!(T > 0) || !(s > 0)) return Math.max(0, call ? F - K : K - F); const v = s * Math.sqrt(T), d1 = (Math.log(F / K) + 0.5 * v * v) / v, d2 = d1 - v;
+  return call ? F * ONC(d1) - K * ONC(d2) : K * ONC(-d2) - F * ONC(-d1); }
+function b76g(F, K, T, s, call){ const v = s * Math.sqrt(T), d1 = (Math.log(F / K) + 0.5 * v * v) / v, pd = OPDF(d1);
+  return { delta:call ? ONC(d1) : ONC(d1) - 1, gamma:pd / (F * v), theta:-F * pd * s / (2 * Math.sqrt(T)) / 365, vega:F * pd * Math.sqrt(T) / 100,
+    charm:pd * (Math.log(F / K) - 0.5 * s * s * T) / (2 * s * Math.pow(T, 1.5)) / 365 }; }
+function b76iv(px, F, K, T, call){ const intr = Math.max(0, call ? F - K : K - F); if (!(px > intr + 0.05) || !(T > 0)) return NaN;
+  let lo = 0.01, hi = 4; for (let k = 0; k < 60; k++){ const m = (lo + hi) / 2; if (b76(F, K, T, m, call) > px) hi = m; else lo = m; } return (lo + hi) / 2; }
+function opsRng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function opsNorm(r){ let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+// 模擬 n 條路徑後的價格：實際波動＋每個交易日有 pJ 機率出現一次標準差 sJ 的跳空
+function opsSim(F, tradeDays, rv, pJ, sJ, n, seed){ const r = opsRng(seed), out = new Float64Array(n), sd = rv / Math.sqrt(252);
+  for (let i = 0; i < n; i++){ let x = 0; const d = Math.max(0, tradeDays);
+    x += sd * Math.sqrt(d) * opsNorm(r) - 0.5 * sd * sd * d;
+    let k = 0; const lam = pJ * d; let L = Math.exp(-lam), p = 1; do { k++; p *= r(); } while (p > L && k < 50); k--;
+    for (let j = 0; j < k; j++) x += sJ * opsNorm(r);
+    out[i] = F * Math.exp(x); } return out; }
+function opsTax(px){ return Math.round(px * 50 * 0.001); }
+function opsFees(legs){ return legs.reduce((s, l) => s + (+OPS_UI.fee || 0) + opsTax(l.px), 0); }
+// 賣方保證金（期交所：權利金市值＋max(A 值－價外值, B 值)），A、B 用期交所 2026/8/12 公布的原始保證金
+const OPS_A = 187000, OPS_B = 94000;
+function opsMarginShort(F, K, px, call){ const otm = Math.max(0, call ? K - F : F - K) * 50; return px * 50 + Math.max(OPS_A - otm, OPS_B); }
+async function opsLoad(){
+  if (OPS.busy) return; if (!getToken()){ OPS.msg = '先到「指標設定 → 資料與顯示」貼上 FinMind token'; opsRender(); return; }
+  OPS.busy = true; OPS.msg = '讀取台指選擇權報價…'; opsRender();
+  try {
+    const now = tpNow(), today = now.date, ds = await tradingDates(30);
+    // ① 前一個交易日（含今天收盤後）的所有合約：履約價、結算價、未平倉
+    let daily = [], d0 = '';
+    for (let k = ds.length - 1; k >= 0 && !daily.length; k--){ if (ds[k] > today || (ds[k] === today && now.mins < 16 * 60 + 40)) continue; d0 = ds[k];
+      const ck = await DSTORE.get('ops:d:' + d0); if (ck) daily = ck; else { try { daily = await finmind({ dataset:'TaiwanOptionDaily', data_id:'TXO', start_date:d0, end_date:d0 }); if (daily.length) DSTORE.put('ops:d:' + d0, daily); } catch (e){ daily = []; } } }
+    if (!daily.length) throw new Error('讀不到台指選擇權每日資料');
+    const ex = new Map();
+    for (const r of daily){ const code = String(r.contract_date || '').trim(), e = opExpiry(code); if (!e || e < today) continue;
+      if (r.trading_session && r.trading_session !== 'position') continue;
+      const g = ex.get(code) || { code, exp:e, rows:new Map() }; ex.set(code, g);
+      const K = +r.strike_price, call = /^c/i.test(r.call_put), row = g.rows.get(K) || { K, C:{}, P:{} }; g.rows.set(K, row);
+      Object.assign(call ? row.C : row.P, { settle:+r.settlement_price || +r.close || 0, oi:+r.open_interest || 0, vol:+r.volume || 0 }); }
+    const exps = [...ex.values()].sort((a, b) => a.exp < b.exp ? -1 : 1).filter(g => g.exp > today || now.mins < 810).slice(0, 4);
+    // ② 盤中即時報價（買價、賣價、成交）
+    let live = false;
+    for (const g of exps){ const lp = opProduct(g.code); if (!lp) continue;
+      try { const snap = await liveSnap('taiwan_options_snapshot', lp.prod);
+        for (const r of snap || []){ const m = /^[A-Z0-9]{3}(\d+)([A-X])(\d)$/.exec(r.options_id || ''); if (!m) continue; const suf = m[2] + m[3]; if (suf !== lp.cl && suf !== lp.pl) continue;
+          const K = +m[1], call = suf === lp.cl, row = g.rows.get(K) || { K, C:{}, P:{} }; g.rows.set(K, row);
+          Object.assign(call ? row.C : row.P, { bid:+r.buy_price || 0, ask:+r.sell_price || 0, last:+r.close || 0, tv:+r.total_volume || 0 }); live = true; } } catch (e){}
+    }
+    // ③ 加權指數日線：實際波動
+    let rv = { r20:NaN, r60:NaN };
+    try { const t = await finmind({ dataset:'TaiwanStockPrice', data_id:'TAIEX', start_date:shiftDay(today, -150), end_date:today }), c = t.map(x => +x.close).filter(x => x > 0);
+      const lr = []; for (let i = 1; i < c.length; i++) lr.push(Math.log(c[i] / c[i - 1]));
+      const sdv = a => { const m = a.reduce((s, x) => s + x, 0) / a.length; return Math.sqrt(a.reduce((s, x) => s + (x - m) * (x - m), 0) / (a.length - 1)) * Math.sqrt(252); };
+      rv = { r20:sdv(lr.slice(-20)), r60:sdv(lr.slice(-60)), r5:sdv(lr.slice(-5)) }; } catch (e){}
+    // ④ 每個到期：剩幾天、遠期價（買賣權平價）、每個履約價的隱含波動率與希臘字母
+    const nowMs = Date.now() + 8 * 3600e3;   // 台北時間當 UTC
+    for (const g of exps){
+      g.T = Math.max(0.5 / 365, (dayMs(g.exp) + 13.5 * 3600e3 - nowMs) / (365 * 864e5)); g.days = g.T * 365;
+      g.tdays = Math.max(0.2, weekdaysBetween(today, g.exp) + (now.dow >= 1 && now.dow <= 5 && now.mins < 825 ? (825 - Math.max(525, now.mins)) / 300 : 0));   // 剩幾個交易日（含今天還沒走完的部分）
+      const mid = o => o.bid > 0 && o.ask > 0 && o.ask >= o.bid ? (o.bid + o.ask) / 2 : o.last > 0 ? o.last : o.settle || 0;
+      const rows = [...g.rows.values()].sort((a, b) => a.K - b.K);
+      let best = null; for (const r of rows){ const c = mid(r.C), p = mid(r.P); if (c > 0 && p > 0 && (!best || Math.abs(c - p) < best.d)) best = { d:Math.abs(c - p), F:r.K + c - p }; }
+      g.F = best ? best.F : NaN; if (!(g.F > 0)) continue;
+      for (const r of rows){ r.C.mid = mid(r.C); r.P.mid = mid(r.P);
+        const otmCall = r.K >= g.F, iv = b76iv(otmCall ? r.C.mid : r.P.mid, g.F, r.K, g.T, otmCall); r.iv = iv;
+        if (iv > 0){ r.C.g = b76g(g.F, r.K, g.T, iv, true); r.P.g = b76g(g.F, r.K, g.T, iv, false); } }
+      g.rows = rows.filter(r => r.iv > 0);
+      const atm = g.rows.reduce((a, r) => !a || Math.abs(r.K - g.F) < Math.abs(a.K - g.F) ? r : a, null); g.atmIV = atm ? atm.iv : NaN; g.atmK = atm ? atm.K : NaN;
+      // 昨天結算價的平值隱含波動率（看今天有沒有被壓低）
+      const Ty = g.T + 1 / 365, ya = atm && b76iv(atm.K >= g.F ? atm.C.settle : atm.P.settle, g.F, atm.K, Ty, atm.K >= g.F); g.ivY = ya;
+    }
+    OPS.chain = { at:Date.now(), d0, live, rv, exps:exps.filter(g => g.F > 0 && g.rows.length), vix:(() => { try { const xs = VXD.ticks.get(today); return xs && xs.length ? xs[xs.length - 1][1] : NaN; } catch (e){ return NaN; } })() };
+    OPS.msg = (live ? '盤中即時報價' : '用 ' + d0 + ' 結算價（現在沒有即時報價）') + '・更新 ' + new Date().toLocaleTimeString('zh-TW', { hour:'2-digit', minute:'2-digit' });
+    opsCompute();
+  } catch (e){ OPS.msg = '失敗：' + e.message; }
+  OPS.busy = false; opsRender();
+}
+function weekdaysBetween(a, b){ let n = 0, x = a; while (x < b){ x = shiftDay(x, 1); const w = new Date(dayMs(x)).getUTCDay(); if (w && w !== 6) n++; } return n; }
+function opsCompute(){
+  const C = OPS.chain; if (!C) return; const U = OPS_UI, rv = U.rvN === 60 ? C.rv.r60 : C.rv.r20, pJ = U.pJ / 100, sJ = U.sJ / 100;
+  const out = { buy:[], sell:[], wk:[] };
+  // 買方：看方向
+  const F0 = C.exps[0] ? C.exps[0].F : NaN, move = +U.move > 0 ? +U.move : Math.round(F0 * 0.02 / 10) * 10, dd = Math.max(1, +U.days || 3);
+  for (const g of C.exps){ if (g.days < dd + 0.5) continue;
+    for (const r of g.rows){ const call = U.dir > 0, o = call ? r.C : r.P; if (!(o.g)) continue; const ask = o.ask > 0 ? o.ask : o.mid; if (!(ask >= 1)) continue;
+      if (Math.abs(r.K - g.F) > g.F * 0.08) continue;
+      const Ff = g.F + U.dir * move, fast = b76(Ff, r.K, g.T - 1 / 365, r.iv, call), slow = b76(Ff, r.K, g.T - dd / 365, r.iv, call), flat = b76(g.F, r.K, g.T - dd / 365, r.iv, call), half = b76(g.F + U.dir * move / 2, r.K, g.T - dd / 365, r.iv, call);
+      const fee = opsFees([{ px:ask }, { px:slow }]), pnl = v => (v - ask) * 50 - fee;
+      out.buy.push({ g, r, call, ask, fast:pnl(fast), slow:pnl(slow), flat:pnl(flat), half:pnl(half), cost:ask * 50, ret:pnl(slow) / (ask * 50), gk:o.g }); } }
+  out.buy.sort((a, b) => b.ret - a.ret); out.buy.move = move; out.buy.days = dd;
+  // 賣方：收租（持有到到期）
+  const NP = 4000;
+  for (const g of C.exps){ if (g.days < 1.5 || g.days > 45) continue;
+    const paths = opsSim(g.F, g.tdays, rv, pJ, sJ, NP, 7 + Math.round(g.days * 100));
+    const leg = (K, call, side) => { const r = g.rows.find(x => x.K === K); if (!r) return null; const o = call ? r.C : r.P; const px = side < 0 ? (o.bid > 0 ? o.bid : o.mid) : (o.ask > 0 ? o.ask : o.mid); return px > 0 ? { K, call, side, px, g:o.g, iv:r.iv } : null; };
+    const evalLegs = (legs, kind) => { if (legs.some(l => !l)) return null;
+      const credit = legs.reduce((s, l) => s - l.side * l.px, 0); if (credit < 2) return null;
+      const pnl = new Float64Array(NP); let sum = 0, win = 0;
+      for (let i = 0; i < NP; i++){ const FT = paths[i]; let v = 0; for (const l of legs) v += l.side * Math.max(0, l.call ? FT - l.K : l.K - FT); pnl[i] = (credit + v) * 50; sum += pnl[i]; if (pnl[i] > 0) win++; }
+      const fee = opsFees(legs), srt = Array.from(pnl).sort((a, b) => a - b);
+      const shorts = legs.filter(l => l.side < 0), longs = legs.filter(l => l.side > 0);
+      let margin; if (longs.length){ const w = Math.max(...shorts.map(s => { const lg = longs.find(x => x.call === s.call); return lg ? Math.abs(lg.K - s.K) : 0; })); margin = w * 50; }
+      else if (shorts.length === 2){ const m = shorts.map(s => opsMarginShort(g.F, s.K, s.px, s.call)); margin = Math.max(...m) + Math.min(...shorts.map(s => s.px)) * 50; }
+      else margin = opsMarginShort(g.F, shorts[0].K, shorts[0].px, shorts[0].call);
+      const ev = sum / NP - fee, theta = -legs.reduce((s, l) => s + l.side * (l.g ? l.g.theta : 0), 0) * 50;
+      return { g, kind, legs, credit, ev, win:win / NP, p5:srt[Math.floor(NP * 0.05)] - fee, worst:srt[0] - fee, margin, roi:ev / margin, theta, be:[legs.filter(l => l.side < 0 && !l.call).map(l => l.K - credit)[0], legs.filter(l => l.side < 0 && l.call).map(l => l.K + credit)[0]] }; };
+    const byDelta = (call, target) => { let best = null; for (const r of g.rows){ const o = call ? r.C : r.P; if (!o.g || (call ? r.K <= g.F : r.K >= g.F)) continue; const d = Math.abs(Math.abs(o.g.delta) - target); if (!best || d < best.d) best = { d, K:r.K }; } return best ? best.K : NaN; };
+    for (const tgt of [0.1, 0.15, 0.2, 0.3]){
+      const kp = byDelta(false, tgt), kc = byDelta(true, tgt), wing = +U.wing || Math.max(200, Math.round(g.F * 0.02 / 100) * 100);
+      const sp = leg(kp, false, -1), sc = leg(kc, true, -1);
+      [evalLegs([sp], '賣 Put'), evalLegs([sc], '賣 Call'), evalLegs([sp, sc], '賣勒式'),
+       evalLegs([sp, sc, leg(kp - wing, false, 1), leg(kc + wing, true, 1)], '鐵兀鷹')].forEach(x => { if (x){ x.tgt = tgt; out.sell.push(x); } });
+    }
+  }
+  const seen = new Set(); out.sell = out.sell.filter(x => { const k = x.g.code + x.kind + x.legs.map(l => l.K).join(); if (seen.has(k)) return false; seen.add(k); return true; });
+  out.sell.sort((a, b) => b.roi - a.roi);
+  // 週末收租：週五收盤賣平值跨式（或鐵兀鷹），週一開盤買回；只看剩 7～20 天的
+  for (const g of C.exps){ const atm = g.rows.find(r => r.K === g.atmK); if (!atm) continue;
+    const wkDays = 66 / 24, T1 = Math.max(0.2 / 365, g.T - wkDays / 365), iv = atm.iv, wing = +U.wing || Math.max(200, Math.round((atm.C.mid + atm.P.mid) / 100) * 100);   // 自動：兩翼放在約一個跨式權利金之外
+    const legsS = [[atm.K, true, -1], [atm.K, false, -1]], legsI = legsS.concat([[atm.K + wing, true, 1], [atm.K - wing, false, 1]]);
+    const pv = (legs, F, T) => legs.reduce((s, [K, call, side]) => { const r = g.rows.find(x => x.K === K); return s + side * b76(F, K, T, r ? r.iv : iv, call); }, 0);
+    const N = 3000, r = opsRng(99 + Math.round(g.days)), sd = rv / Math.sqrt(252);
+    for (const [name, legs] of [['平值跨式', legsS], ['鐵蝶式（再買兩翼封頂）', legsI]]){
+      if (legs.some(([K]) => !g.rows.find(x => x.K === K))) continue;
+      const credit = -pv(legs, g.F, g.T), decay = (pv(legs, g.F, T1) - pv(legs, g.F, g.T));
+      const res = new Float64Array(N); let sum = 0, win = 0;
+      for (let i = 0; i < N; i++){ let x = sd * Math.sqrt(1) * opsNorm(r); if (r() < U.gapP / 100) x += U.gapS / 100 * opsNorm(r); const Fm = g.F * Math.exp(x);
+        const v = (credit + pv(legs, Fm, T1)) * 50; res[i] = v; sum += v; if (v > 0) win++; }
+      const fee = opsFees(legs.map(([K, call]) => { const rr = g.rows.find(x => x.K === K); return { px:(call ? rr.C.mid : rr.P.mid) || 0 }; })) * 2, srt = Array.from(res).sort((a, b) => a - b);
+      out.wk.push({ g, name, credit, decay:decay * 50, pct:decay / credit, ev:sum / N - fee, win:win / N, p5:srt[Math.floor(N * 0.05)] - fee, worst:srt[0] - fee, ok:g.days >= 7 && g.days <= 20, ivDrop:(g.ivY > 0 && g.atmIV > 0) ? (g.atmIV - g.ivY) * 100 : NaN });
+    }
+  }
+  OPS.res = out;
+}
+function opsRender(){
+  const box = document.getElementById('opsBox'); if (!box) return;
+  document.getElementById('togOpsBody').setAttribute('aria-pressed', String(!!OPS_UI.open)); box.hidden = !OPS_UI.open; if (!OPS_UI.open) return;
+  const ae = document.activeElement; if (ae && box.contains(ae) && /INPUT|SELECT/.test(ae.tagName)) return;
+  const U = OPS_UI, C = OPS.chain, R0 = OPS.res, M = v => (v < 0 ? '−' : v > 0 ? '+' : '') + Math.round(Math.abs(v)).toLocaleString('zh-TW'), col = v => v > 0 ? 'var(--up)' : v < 0 ? 'var(--down)' : 'var(--muted)';
+  const seg = (key, opts) => '<div class="seg">' + opts.map(([v, l]) => '<button data-ops="' + key + '" data-v="' + v + '" aria-pressed="' + (String(U[key]) === String(v)) + '">' + l + '</button>').join('') + '</div>';
+  let h = '<div class="row">' + seg('tab', [['buy', '看方向（買方）'], ['sell', '收租（賣方）'], ['wk', '週末收租']]) + '<button class="buy" data-ops="load">' + (OPS.busy ? '讀取中…' : C ? '重新讀報價' : '讀取選擇權報價') + '</button></div>' +
+    '<div class="note2">' + esc(OPS.msg || '按「讀取選擇權報價」：抓台指選擇權（最近 4 個到期）每個履約價的報價，算隱含波動率和希臘字母，再用加權指數近 20 天實際波動加上跳空風險模擬。') + '</div>';
+  if (C){
+    const g0 = C.exps[0], rv = U.rvN === 60 ? C.rv.r60 : C.rv.r20, ratio = g0 && rv > 0 ? g0.atmIV / rv : NaN;
+    const verdict = !isFinite(ratio) ? '' : ratio >= 1.25 ? '選擇權偏貴（隱含波動率比實際波動高很多）：賣方比較有肉' : ratio <= 0.9 ? '選擇權偏便宜：買方比較划算、賣方容易被打' : '定價大致合理：賣方沒什麼額外的肉，買方要靠方向和速度';
+    h += '<div class="valsum">' + C.exps.map(g => '<div class="vt"><div class="k">' + esc(g.code) + '（' + g.exp.slice(5).replace('-', '/') + '）</div><div class="v">' + (g.atmIV * 100).toFixed(1) + '%</div><div class="s">剩 ' + g.days.toFixed(1) + ' 天・遠期價 ' + fmtP(Math.round(g.F)) + '・平值 ' + g.atmK + '</div></div>').join('') +
+      '<div class="vt"><div class="k">實際波動（加權指數）</div><div class="v">' + (rv * 100).toFixed(1) + '%</div><div class="s">近 5 天 ' + (C.rv.r5 * 100).toFixed(1) + '%・近 60 天 ' + (C.rv.r60 * 100).toFixed(1) + '%' + (C.vix > 0 ? '・VIX ' + C.vix.toFixed(2) : '') + '</div></div></div>' +
+      '<div class="note2"><b>隱含／實際 ＝ ' + (isFinite(ratio) ? ratio.toFixed(2) : '—') + '</b>　' + verdict + '</div>' +
+      '<div class="row"><label>實際波動用 ' + seg('rvN', [[20, '近 20 天'], [60, '近 60 天']]) + '</label><label>每天跳空機率 <input type="number" step="0.5" min="0" data-opn="pJ" value="' + U.pJ + '">%</label><label>跳空大小 <input type="number" step="0.5" min="0" data-opn="sJ" value="' + U.sJ + '">%</label><label>手續費每口 <input type="number" min="0" data-opn="fee" value="' + U.fee + '"></label></div>';
+  }
+  if (C && R0 && U.tab === 'buy'){
+    const B0 = R0.buy;
+    h += '<div class="row">' + seg('dir', [[1, '看漲（買 Call）'], [-1, '看跌（買 Put）']]) + '<label>預期' + (U.dir > 0 ? '漲' : '跌') + ' <input type="number" min="0" step="50" data-opn="move" value="' + (U.move || B0.move) + '"> 點</label><label>在 <input type="number" min="1" max="30" data-opn="days" value="' + U.days + '"> 天內</label></div>' +
+      '<p class="note2">照你的看法，把每一檔「' + B0.days + ' 天後才到 ' + B0.move + ' 點」的損益算出來排序（已扣手續費、稅，買在賣價、隱含波動率不變）。「馬上到」＝明天就到；「只到一半」＝只走了一半；「不動」＝價格不動、只被時間吃掉。<b style="color:var(--down)">看對還虧</b>＝方向對了但太慢，被 theta 和 charm 吃光。</p>' +
+      '<div class="vtabw"><table class="vtab opstab"><thead><tr><th>合約</th><th>' + B0.days + ' 天後到</th><th>不動</th><th>只到一半</th><th>馬上到</th><th>買價</th><th>Delta／每天</th><th>每天時間價值</th></tr></thead><tbody>' +
+      B0.slice(0, 20).map(x => '<tr><td><b>' + esc(x.g.code) + ' ' + x.r.K + (x.call ? ' Call' : ' Put') + '</b><small>剩 ' + x.g.days.toFixed(1) + ' 天・隱波 ' + (x.r.iv * 100).toFixed(1) + '%</small></td>' +
+        '<td style="color:' + col(x.slow) + '"><b>' + M(x.slow) + '</b><small>' + (x.ret >= 0 ? '+' : '') + (x.ret * 100).toFixed(0) + '%' + (x.slow < 0 ? '・看對還虧' : '') + '</small></td><td style="color:' + col(x.flat) + '">' + M(x.flat) + '</td><td style="color:' + col(x.half) + '">' + M(x.half) + '</td><td style="color:' + col(x.fast) + '">' + M(x.fast) + '</td>' +
+        '<td>' + fmtP(x.ask) + '<small>' + M(x.cost) + ' 元</small></td><td>' + x.gk.delta.toFixed(2) + '<small>' + (x.gk.charm >= 0 ? '+' : '') + x.gk.charm.toFixed(3) + '</small></td><td>' + x.gk.theta.toFixed(1) + ' 點<small>' + (x.gk.theta / x.ask * 100).toFixed(1) + '%</small></td></tr>').join('') + '</tbody></table></div>';
+  }
+  if (C && R0 && U.tab === 'sell'){
+    h += '<div class="row"><label>鐵兀鷹兩翼離賣出履約價 <input type="number" min="0" step="100" data-opn="wing" placeholder="自動" value="' + (U.wing || '') + '"> 點（空白＝自動：指數的 2%）</label></div>' +
+      '<p class="note2">每個到期（剩 2～45 天）各試四種賣法（賣 Put、賣 Call、賣勒式、鐵兀鷹），賣出 Delta 約 0.10／0.15／0.20／0.30 的履約價，用實際波動＋跳空模擬 4000 次到期結果。依「平均賺多少 ÷ 保證金」排序。<b>5% 最壞</b>＝20 次裡最差那一次大約虧多少；<b>最差</b>＝4000 次裡最慘的一次。文章重點：剩 7～20 天時間價值掉最快；賣方賺的是 theta，但只有隱含波動率比實際大時才是真賺；裸賣（勒式）尾巴很長，想封頂就用鐵兀鷹。</p>' +
+      '<div class="vtabw"><table class="vtab opstab"><thead><tr><th>賣法</th><th>平均損益</th><th>賺錢機率</th><th>5% 最壞／最差</th><th>收權利金</th><th>保證金</th><th>每天收租</th></tr></thead><tbody>' +
+      R0.sell.slice(0, 15).map(x => '<tr><td><b>' + esc(x.g.code) + ' ' + x.kind + '</b><small>' + x.legs.map(l => (l.side < 0 ? '賣' : '買') + l.K + (l.call ? 'C' : 'P') + '@' + l.px).join(' ') + '</small><small>剩 ' + x.g.days.toFixed(1) + ' 天' + (x.g.days >= 7 && x.g.days <= 20 ? '（最佳區間）' : '') + '・損平 ' + [x.be[0] ? Math.round(x.be[0]) : '', x.be[1] ? Math.round(x.be[1]) : ''].filter(Boolean).join('～') + '</small></td>' +
+        '<td style="color:' + col(x.ev) + '"><b>' + M(x.ev) + '</b><small>' + (x.roi * 100).toFixed(2) + '%／保證金</small></td><td>' + (x.win * 100).toFixed(0) + '%</td><td style="color:var(--down)">' + M(x.p5) + '<small>' + M(x.worst) + '</small></td>' +
+        '<td>' + x.credit.toFixed(1) + ' 點<small>' + M(x.credit * 50) + ' 元</small></td><td>' + M(x.margin) + '</td><td>' + M(x.theta) + ' 元</td></tr>').join('') + '</tbody></table></div>';
+  }
+  if (C && R0 && U.tab === 'wk'){
+    const t = tpNow(), fri = t.dow === 5 || t.dow === 4;
+    h += '<div class="row"><label>週末跳空機率 <input type="number" min="0" step="1" data-opn="gapP" value="' + U.gapP + '">%</label><label>跳空大小 <input type="number" min="0" step="0.5" data-opn="gapS" value="' + U.gapS + '">%</label><label><input type="checkbox" data-opc="ev"' + (U.ev ? ' checked' : '') + '> 這個週末有重大事件（央行、選舉、美國重要數據…）</label></div>' +
+      '<p class="note2">週五收盤賣、週一開盤買回：中間約 66 小時、橫跨 3 個日曆天市場不交易，但時間價值照算（theta 按日曆天、波動按交易日）。下面用同樣的隱含波動率估週一的價值，模擬 3000 個週末（實際波動 1 個交易日＋週末跳空）。' + (fri ? '' : '<b>今天不是週四、週五，數字只是預估。</b>') + '</p>' +
+      (U.ev ? '<div class="simcall">這個週末有重大事件：文章建議不要做週末收租。</div>' : '') +
+      '<div class="vtabw"><table class="vtab opstab"><thead><tr><th>做法</th><th>平均損益</th><th>賺錢機率</th><th>5% 最壞／最差</th><th>檢查</th><th>收權利金</th><th>週末時間價值</th></tr></thead><tbody>' +
+      R0.wk.map(x => '<tr><td><b>' + esc(x.g.code) + ' ' + x.name + '</b><small>平值 ' + x.g.atmK + '・剩 ' + x.g.days.toFixed(1) + ' 天</small></td>' +
+        '<td style="color:' + col(x.ev) + '"><b>' + M(x.ev) + '</b></td><td>' + (x.win * 100).toFixed(0) + '%</td><td style="color:var(--down)">' + M(x.p5) + '<small>' + M(x.worst) + '</small></td>' +
+        '<td><small>' + (x.ok ? '✔ 剩 7～20 天' : '✘ 不在 7～20 天') + '</small><small>' + (isNaN(x.ivDrop) ? '' : x.ivDrop < -1.5 ? '✘ 隱波比昨天低 ' + (-x.ivDrop).toFixed(1) + '（可能已被壓低，肉少）' : '✔ 隱波沒被壓低') + '</small>' + (U.ev ? '<small>✘ 事件週末</small>' : '') + '</td><td>' + x.credit.toFixed(1) + ' 點</td><td>' + M(x.decay) + ' 元<small>' + (x.pct * 100).toFixed(1) + '%</small></td></tr>').join('') + '</tbody></table></div>';
+  }
+  h += '<p class="note2">計算方式：Black 公式（利率當 0），用買賣權平價算出各到期的遠期價，價外那邊的報價反推隱含波動率；時間用日曆天。賣方保證金用期交所 2026/8/12 公布的 A 值 187,000、B 值 94,000。模擬的「實際波動」是過去的數字，未來不一定一樣，跳空機率、大小可以自己調。這是篩選和試算工具，不保證獲利，也不是投資建議。</p>';
+  box.innerHTML = h;
+}
+document.addEventListener('click', e => { const t = e.target.closest('[data-ops]'); if (!t || !t.closest('#opsSec')) return; e.preventDefault();
+  const k = t.dataset.ops; if (k === 'load'){ opsLoad(); return; }
+  OPS_UI[k] = /^-?\d/.test(t.dataset.v) ? +t.dataset.v : t.dataset.v; opsSave(); if (OPS.chain && k !== 'tab') opsCompute(); opsRender(); });
+document.addEventListener('change', e => { const t = e.target; if (!t.closest || !t.closest('#opsSec')) return;
+  if (t.dataset.opn) OPS_UI[t.dataset.opn] = +t.value || 0; else if (t.dataset.opc) OPS_UI[t.dataset.opc] = t.checked;
+  opsSave(); if (OPS.chain) opsCompute(); t.blur(); opsRender(); });
+document.getElementById('togOpsBody').onclick = () => { OPS_UI.open = !OPS_UI.open; opsSave(); opsRender(); };
+document.getElementById('navOps').addEventListener('click', e => { e.preventDefault(); OPS_UI.open = true; opsSave(); opsRender(); document.getElementById('opsSec').scrollIntoView({ behavior:'smooth' }); if (!OPS.chain) opsLoad(); });
+try { opsRender(); } catch (e){}
+
 
 
 /* ═════════════ 回測 backtest ═════════════
