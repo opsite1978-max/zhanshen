@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>興櫃看盤</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#0b0f17;--panel:#121826;--panel2:#1a2233;--line:#232c3d;--line2:#2e3a50;--fg:#e6ebf3;--muted:#93a0b4;--dim:#5f6b80;--accent:#4dabf7;--up:#ef5350;--down:#26a69a;--star:#ffc107;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme: light){:root{--bg:#f6f7fb;--panel:#fff;--panel2:#eef1f6;--line:#e1e5ee;--line2:#cfd6e3;--fg:#1b2333;--muted:#5b6678;--dim:#98a2b3;--accent:#1971c2}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:18px;margin:0}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.btn,button{font:inherit;border:1px solid var(--line2);background:var(--panel2);color:var(--fg);border-radius:6px;padding:6px 12px;cursor:pointer;text-decoration:none;font-size:13px}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+main{display:grid;grid-template-columns:360px 1fr;gap:12px;padding:12px 16px;max-width:1500px;margin:0 auto}
+@media (max-width: 900px){main{grid-template-columns:1fr;padding:10px 12px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+input,select{font:inherit;background:var(--bg);border:1px solid var(--line2);border-radius:6px;padding:6px 8px;color:var(--fg);font-size:13px}
+#q{flex:1;min-width:120px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:6px 9px}
+.seg button+button{border-left:1px solid var(--line2)}
+.seg button[aria-pressed="true"]{background:var(--panel2);color:var(--accent);font-weight:700}
+.note{color:var(--muted);font-size:12px;margin:6px 0}
+#list{margin-top:8px;max-height:calc(100vh - 230px);overflow:auto;border-top:1px solid var(--line)}
+@media (max-width: 900px){#list{max-height:46vh}}
+.it{display:grid;grid-template-columns:22px 1fr auto;gap:6px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.it:hover,.it.on{background:var(--panel2)}
+.it .nm b{font-family:var(--mono);margin-right:6px}
+.it .nm small{display:block;color:var(--muted);font-size:11.5px}
+.it .px{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.it .px small{display:block;font-size:11.5px}
+.st{border:0;background:none;padding:0;font-size:16px;color:var(--dim);cursor:pointer}
+.st.on{color:var(--star)}
+.dimtxt{color:var(--dim)}
+#head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+#head h2{margin:0;font-size:20px}
+#head .big{font:700 22px var(--mono)}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin:8px 0}
+.kv div{background:var(--panel2);border-radius:7px;padding:6px 8px}
+.kv span{display:block;color:var(--muted);font-size:11.5px}
+.kv b{font-family:var(--mono);font-variant-numeric:tabular-nums}
+#chart{height:520px;margin-top:8px;position:relative}
+@media (max-width: 900px){#chart{height:420px}}
+#legend{position:absolute;left:8px;top:6px;z-index:3;font:12px var(--mono);color:var(--muted);pointer-events:none;background:color-mix(in srgb,var(--panel) 75%,transparent);padding:2px 6px;border-radius:4px}
+#msg{color:var(--accent);font-size:13px;min-height:1.2em}
+#msg.bad{color:var(--up)}
+.up{color:var(--up)} .dn{color:var(--down)}
+</style>
+</head>
+<body>
+<header>
+  <h1>興櫃看盤</h1><span class="sub">興櫃股票清單、篩選、K 線（資料來源 FinMind，收盤後約 17:30 更新）</span>
+  <span class="spacer"></span>
+  <a class="btn" href="zhanshen-me.html">回我的戰神看盤</a>
+</header>
+<main>
+  <section class="card">
+    <div class="row"><input id="q" placeholder="代號或名稱，例如 7590"><select id="ind"><option value="">全部產業</option></select></div>
+    <div class="row" style="margin-top:6px">
+      <div class="seg" id="tab">
+        <button data-v="all" aria-pressed="true">全部</button><button data-v="fav">自選</button><button data-v="up">漲幅</button><button data-v="dn">跌幅</button><button data-v="amt">成交值</button>
+      </div>
+      <label class="note" style="margin:0"><input type="checkbox" id="onlyTr" checked> 只看今天有成交</label>
+    </div>
+    <div class="note" id="lmsg">載入中…</div>
+    <div id="list"></div>
+  </section>
+  <section class="card">
+    <div id="head"><h2 id="hName">選一檔興櫃股票</h2><span class="big" id="hPx"></span><span id="hChg"></span><span class="spacer" style="flex:1"></span>
+      <button id="fav" hidden>☆ 加入自選</button><a class="btn" id="toZs" hidden href="#">用戰神看盤完整指標打開</a></div>
+    <div class="kv" id="kv"></div>
+    <div class="row">
+      <div class="seg" id="iv"><button data-v="D" aria-pressed="true">日 K</button><button data-v="W">週 K</button><button data-v="M">月 K</button></div>
+      <div class="seg" id="rng"><button data-v="60">3 個月</button><button data-v="125" aria-pressed="true">半年</button><button data-v="250">1 年</button><button data-v="0">全部</button></div>
+      <span class="note" style="margin:0">均線：<span style="color:#ffb74d">5</span>・<span style="color:#4dabf7">20</span>・<span style="color:#ba68c8">60</span>　灰線＝成交均價</span>
+    </div>
+    <div id="chart"><div id="legend"></div></div>
+    <div id="msg"></div>
+    <p class="note">興櫃是議價交易、沒有開盤價、沒有漲跌幅限制，也常常整天沒有成交：沒成交的日子不畫 K 棒；K 棒的「開」用前一天收盤（限制在當天高低之間），「均價」＝成交金額÷成交股數。成交量單位換算成「張」（1 張＝1,000 股）。只是參考，不是投資建議。</p>
+    <div class="row" id="tokRow" hidden><input id="tok" placeholder="貼上 FinMind token" style="flex:1"><button class="pri" id="tokSave">儲存</button></div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+'use strict';
+const API = 'https://api.finmindtrade.com/api/v4/data';
+const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e){} } };
+function token(){ for (const k of ['me:ui', 'zs:ui', 'zx:ui']){ const u = LS.get(k, null); if (u && u.token) return String(u.token).trim(); } return (LS.get('esb:token', '') || '').trim(); }
+async function fm(params){
+  const t = token(); if (!t) throw new Error('NOTOKEN');
+  const r = await fetch(API + '?' + new URLSearchParams(Object.assign({}, params, { token:t })), { cache:'no-store' });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || (j.status && j.status !== 200)) throw new Error(j.msg || ('HTTP ' + r.status));
+  return j.data || [];
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+const fmt = (v, d = 2) => v == null || !isFinite(v) ? '—' : (+v).toLocaleString('zh-TW', { minimumFractionDigits:d, maximumFractionDigits:d });
+const fmtP = v => fmt(v, v >= 100 ? 1 : 2);
+const yi = v => !isFinite(v) ? '—' : v >= 1e8 ? fmt(v / 1e8, 2) + ' 億' : fmt(v / 1e4, 0) + ' 萬';
+const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const addDay = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const S = { info:[], quotes:{}, qDate:'', tab:'all', ind:'', q:'', cur:null, iv:LS.get('esb:iv', 'D'), rng:LS.get('esb:rng', 125), fav:new Set(LS.get('esb:fav', [])), hist:new Map() };
+function msg(t, bad){ const m = $('msg'); m.textContent = t || ''; m.className = bad ? 'bad' : ''; }
+
+/* ── 興櫃名單：TaiwanStockInfo 同一檔取最新那一列，type＝emerging 才算 ── */
+async function loadInfo(){
+  const c = LS.get('esb:info', null); if (c && c.d === today() && c.list && c.list.length) return c.list;
+  const rows = await fm({ dataset:'TaiwanStockInfo' }), last = new Map();
+  for (const r of rows){ const p = last.get(r.stock_id); if (!p || String(r.date) > String(p.date)) last.set(r.stock_id, r); }
+  const list = [...last.values()].filter(r => r.type === 'emerging').map(r => ({ id:r.stock_id, n:r.stock_name, ind:r.industry_category || '其他' })).sort((a, b) => a.id < b.id ? -1 : 1);
+  LS.set('esb:info', { d:today(), list }); return list;
+}
+/* ── 最近一個交易日的全市場行情（只留興櫃） ── */
+async function loadQuotes(ids){
+  let ds = []; try { ds = (await fm({ dataset:'TaiwanStockTradingDate', start_date:addDay(today(), -20) })).map(r => r.date).filter(d => d <= today()).sort(); } catch (e){}
+  if (!ds.length){ for (let k = 0; k < 10; k++) ds.unshift(addDay(today(), -k)); }
+  for (let k = ds.length - 1; k >= Math.max(0, ds.length - 5); k--){
+    const d = ds[k], ck = LS.get('esb:q', null); if (ck && ck.d === d) return ck;
+    let data = []; try { data = await fm({ dataset:'TaiwanStockPrice', start_date:d, end_date:d }); } catch (e){ if (/token|額度|權限|level|會員/i.test(e.message)) throw e; }
+    if (data.length > 300){ const q = {}; for (const r of data) if (ids.has(r.stock_id)) q[r.stock_id] = [+r.close || 0, +r.spread || 0, +r.Trading_money || 0, +r.Trading_Volume || 0, +r.max || 0, +r.min || 0, +r.Trading_turnover || 0];
+      const o = { d, q }; LS.set('esb:q', o); return o; }
+  }
+  return { d:'', q:{} };
+}
+function chgOf(q){ return q && q[0] > 0 && q[0] - q[1] > 0 ? q[1] / (q[0] - q[1]) * 100 : NaN; }
+function renderList(){
+  const box = $('list'), Q = S.quotes, qq = S.q.trim().toLowerCase();
+  let rows = S.info.filter(x => (!S.ind || x.ind === S.ind) && (!qq || x.id.includes(qq) || x.n.toLowerCase().includes(qq)));
+  if (S.tab === 'fav') rows = rows.filter(x => S.fav.has(x.id));
+  if ($('onlyTr').checked && S.tab !== 'fav' && !qq) rows = rows.filter(x => Q[x.id] && Q[x.id][0] > 0 && Q[x.id][3] > 0);
+  const key = { up:x => -(chgOf(Q[x.id]) || -999), dn:x => (chgOf(Q[x.id]) || 999), amt:x => -((Q[x.id] || [])[2] || 0) }[S.tab];
+  if (key) rows.sort((a, b) => key(a) - key(b));
+  $('lmsg').textContent = (S.qDate ? S.qDate + ' 收盤・' : '') + '興櫃共 ' + S.info.length + ' 檔，列出 ' + rows.length + ' 檔' + (S.tab === 'fav' && !S.fav.size ? '（還沒有自選：點清單左邊的星號加入）' : '');
+  box.innerHTML = rows.slice(0, 400).map(x => { const q = Q[x.id], c = chgOf(q), has = q && q[0] > 0 && q[3] > 0;
+    return '<div class="it' + (S.cur === x.id ? ' on' : '') + '" data-id="' + x.id + '"><button class="st' + (S.fav.has(x.id) ? ' on' : '') + '" data-star="' + x.id + '" title="自選">' + (S.fav.has(x.id) ? '★' : '☆') + '</button>' +
+      '<div class="nm"><b>' + esc(x.id) + '</b>' + esc(x.n) + '<small>' + esc(x.ind) + (has ? '・' + yi(q[2]) + '・' + fmt(q[3] / 1000, 0) + ' 張' : '・今天沒成交') + '</small></div>' +
+      '<div class="px">' + (q && q[0] > 0 ? fmtP(q[0]) : '—') + '<small class="' + (c > 0 ? 'up' : c < 0 ? 'dn' : 'dimtxt') + '">' + (isFinite(c) && has ? (c > 0 ? '+' : '') + c.toFixed(2) + '%' : '') + '</small></div></div>'; }).join('') || '<div class="note" style="padding:10px">沒有符合的股票</div>';
+}
+
+/* ── K 線 ── */
+let chart = null, sC, sV, sMA = [], sAvg;
+function initChart(){
+  const el = $('chart'), dark = matchMedia('(prefers-color-scheme: dark)').matches, css = getComputedStyle(document.documentElement);
+  chart = LightweightCharts.createChart(el, { autoSize:true, layout:{ background:{ color:'transparent' }, textColor:css.getPropertyValue('--muted').trim() },
+    grid:{ vertLines:{ color:dark ? '#1b2232' : '#eceff5' }, horzLines:{ color:dark ? '#1b2232' : '#eceff5' } }, rightPriceScale:{ borderColor:dark ? '#2e3a50' : '#cfd6e3' },
+    timeScale:{ borderColor:dark ? '#2e3a50' : '#cfd6e3' }, crosshair:{ mode:0 }, localization:{ locale:'zh-TW' } });
+  sC = chart.addCandlestickSeries({ upColor:'#ef5350', downColor:'#26a69a', borderUpColor:'#ef5350', borderDownColor:'#26a69a', wickUpColor:'#ef5350', wickDownColor:'#26a69a', priceLineVisible:true });
+  sV = chart.addHistogramSeries({ priceScaleId:'vol', priceFormat:{ type:'volume' }, lastValueVisible:false, priceLineVisible:false });
+  chart.priceScale('vol').applyOptions({ scaleMargins:{ top:0.8, bottom:0 } }); sC.priceScale().applyOptions({ scaleMargins:{ top:0.06, bottom:0.24 } });
+  sMA = [['#ffb74d', 5], ['#4dabf7', 20], ['#ba68c8', 60]].map(([c, n]) => ({ n, s:chart.addLineSeries({ color:c, lineWidth:1.5, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false }) }));
+  sAvg = chart.addLineSeries({ color:'rgba(150,160,180,.7)', lineWidth:1, lineStyle:2, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false });
+  chart.subscribeCrosshairMove(p => { const lg = $('legend'); if (!p || !p.time || !S.bars){ lg.textContent = ''; return; }
+    const b = S.bars.find(x => x.time === p.time); if (!b) return;
+    lg.innerHTML = esc(p.time) + '　開 ' + fmtP(b.open) + '　高 ' + fmtP(b.high) + '　低 ' + fmtP(b.low) + '　收 <b style="color:' + (b.close >= b.open ? 'var(--up)' : 'var(--down)') + '">' + fmtP(b.close) + '</b>　' + fmt(b.vol / 1000, 0) + ' 張　均 ' + fmtP(b.avg); });
+}
+async function loadHist(id){
+  if (S.hist.has(id)) return S.hist.get(id);
+  const data = await fm({ dataset:'TaiwanStockPrice', data_id:id, start_date:'2008-01-01', end_date:today() });
+  const rows = []; let prev = NaN;
+  for (const r of data.sort((a, b) => a.date < b.date ? -1 : 1)){
+    const c = +r.close, h = +r.max, l = +r.min, v = +r.Trading_Volume || 0, m = +r.Trading_money || 0; if (!(c > 0) || !(v > 0)) continue;   // 沒成交的日子跳過
+    const hi = h > 0 ? h : c, lo = l > 0 ? l : c, o = Math.min(hi, Math.max(lo, prev > 0 ? prev : c));
+    rows.push({ d:r.date, o, h:hi, l:lo, c, v, m }); prev = c; }
+  S.hist.set(id, rows); return rows;
+}
+function agg(rows, iv){
+  if (iv === 'D') return rows;
+  const key = d => { if (iv === 'M') return d.slice(0, 7); const t = Date.parse(d + 'T00:00:00Z'), w = new Date(t).getUTCDay() || 7; return new Date(t - (w - 1) * 864e5).toISOString().slice(0, 10); };
+  const out = []; let cur = null;
+  for (const r of rows){ const k = key(r.d); if (!cur || cur.k !== k){ cur = { k, d:r.d, o:r.o, h:r.h, l:r.l, c:r.c, v:0, m:0 }; out.push(cur); } cur.h = Math.max(cur.h, r.h); cur.l = Math.min(cur.l, r.l); cur.c = r.c; cur.v += r.v; cur.m += r.m; }
+  return out;
+}
+function drawChart(){
+  if (!S.cur || !S.rows) return; if (!chart) initChart();
+  const a = agg(S.rows, S.iv), bars = a.map(r => ({ time:r.d, open:r.o, high:r.h, low:r.l, close:r.c, vol:r.v, avg:r.v > 0 ? r.m / r.v : r.c }));
+  S.bars = bars;
+  sC.setData(bars.map(({ time, open, high, low, close }) => ({ time, open, high, low, close })));
+  sV.setData(bars.map(b => ({ time:b.time, value:b.vol / 1000, color:b.close >= b.open ? 'rgba(239,83,80,.45)' : 'rgba(38,166,154,.45)' })));
+  for (const { n, s } of sMA){ const d = []; let sum = 0; bars.forEach((b, i) => { sum += b.close; if (i >= n) sum -= bars[i - n].close; if (i >= n - 1) d.push({ time:b.time, value:sum / n }); }); s.setData(d); }
+  sAvg.setData(bars.map(b => ({ time:b.time, value:b.avg })));
+  const n = bars.length, show = +S.rng; if (show > 0 && n > 0) chart.timeScale().setVisibleLogicalRange({ from:Math.max(0, n - (S.iv === 'D' ? show : S.iv === 'W' ? Math.ceil(show / 5) : Math.ceil(show / 21))), to:n + 2 }); else chart.timeScale().fitContent();
+}
+function renderHead(){
+  const x = S.info.find(i => i.id === S.cur), q = S.quotes[S.cur], r = S.rows || [];
+  $('hName').textContent = x ? x.id + ' ' + x.n : S.cur; $('fav').hidden = false; $('fav').textContent = S.fav.has(S.cur) ? '★ 已在自選' : '☆ 加入自選';
+  $('toZs').hidden = false; $('toZs').href = 'zhanshen-me.html?s=' + encodeURIComponent(S.cur);
+  const L = r[r.length - 1], P = r[r.length - 2]; const c = L ? L.c : NaN, ch = L && P ? (L.c / P.c - 1) * 100 : NaN;
+  $('hPx').textContent = fmtP(c); $('hChg').innerHTML = isFinite(ch) ? '<span class="' + (ch > 0 ? 'up' : ch < 0 ? 'dn' : '') + '">' + (ch > 0 ? '+' : '') + fmt(L.c - P.c) + '（' + (ch > 0 ? '+' : '') + ch.toFixed(2) + '%）</span>' : '';
+  const y1 = addDay(today(), -365), last1 = r.filter(b => b.d >= y1), d20 = addDay(today(), -30), r20 = r.filter(b => b.d >= d20);
+  const hi = Math.max(...last1.map(b => b.h)), lo = Math.min(...last1.map(b => b.l)), amt20 = r20.reduce((s, b) => s + b.m, 0), vol20 = r20.reduce((s, b) => s + b.v, 0);
+  const kv = [['產業', x ? x.ind : '—'], ['最後成交日', L ? L.d : '—'], ['近一個月成交天數', r20.length + ' 天'], ['近一個月成交值', yi(amt20)], ['近一個月均價', vol20 ? fmtP(amt20 / vol20) : '—'],
+    ['一年最高', isFinite(hi) ? fmtP(hi) : '—'], ['一年最低', isFinite(lo) ? fmtP(lo) : '—'], ['離一年高點', isFinite(hi) && c ? ((c / hi - 1) * 100).toFixed(1) + '%' : '—'], ['今天成交', q && q[3] > 0 ? fmt(q[3] / 1000, 0) + ' 張・' + yi(q[2]) : '沒有成交']];
+  $('kv').innerHTML = kv.map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>').join('');
+}
+async function pick(id){
+  S.cur = id; history.replaceState(null, '', '#' + id); renderList(); msg('讀取 ' + id + ' 的歷史行情…');
+  try { S.rows = await loadHist(id); if (S.cur !== id) return; msg(S.rows.length ? '' : '這檔沒有成交紀錄');
+    renderHead(); drawChart(); if (innerWidth <= 900) $('head').scrollIntoView({ behavior:'smooth' }); }
+  catch (e){ msg(e.message === 'NOTOKEN' ? '請先貼上 FinMind token' : '讀取失敗：' + e.message, true); if (e.message === 'NOTOKEN') $('tokRow').hidden = false; }
+}
+async function boot(){
+  if (!token()){ $('tokRow').hidden = false; $('lmsg').textContent = '請先在右下貼上 FinMind token（或先在「我的戰神看盤」設定好，這裡會自動用同一組）'; return; }
+  try {
+    $('lmsg').textContent = '讀取興櫃名單…'; S.info = await loadInfo();
+    const inds = [...new Set(S.info.map(x => x.ind))].sort(); $('ind').innerHTML = '<option value="">全部產業</option>' + inds.map(i => '<option>' + esc(i) + '</option>').join('');
+    renderList(); $('lmsg').textContent = '讀取最新行情…';
+    const qd = await loadQuotes(new Set(S.info.map(x => x.id))); S.quotes = qd.q; S.qDate = qd.d; renderList();
+    const h = decodeURIComponent(location.hash.slice(1)); if (h) pick(h);
+  } catch (e){ $('lmsg').textContent = '載入失敗：' + e.message; }
+}
+$('list').addEventListener('click', e => { const st = e.target.closest('[data-star]'); if (st){ const id = st.dataset.star; S.fav.has(id) ? S.fav.delete(id) : S.fav.add(id); LS.set('esb:fav', [...S.fav]); renderList(); if (S.cur === id) renderHead(); return; }
+  const it = e.target.closest('.it'); if (it) pick(it.dataset.id); });
+$('fav').onclick = () => { const id = S.cur; if (!id) return; S.fav.has(id) ? S.fav.delete(id) : S.fav.add(id); LS.set('esb:fav', [...S.fav]); renderList(); renderHead(); };
+$('q').oninput = e => { S.q = e.target.value; renderList(); };
+$('ind').onchange = e => { S.ind = e.target.value; renderList(); };
+$('onlyTr').onchange = renderList;
+const segs = (id, key, cb) => { const el = $(id); el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(S[key]) === b.dataset.v)));
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v; LS.set('esb:' + key, S[key]); el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); cb(); }; };
+segs('tab', 'tab', renderList); segs('iv', 'iv', drawChart); segs('rng', 'rng', drawChart);
+$('tokSave').onclick = () => { const t = $('tok').value.trim(); if (!t) return; LS.set('esb:token', t); $('tokRow').hidden = true; boot(); };
+boot();
+</script>
+</body>
+</html>
