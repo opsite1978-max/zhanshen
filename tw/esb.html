@@ -24,7 +24,12 @@ main{display:grid;grid-template-columns:360px 1fr;gap:12px;padding:12px 16px;max
 input,select{font:inherit;background:var(--bg);border:1px solid var(--line2);border-radius:6px;padding:6px 8px;color:var(--fg);font-size:13px}
 #q{flex:1;min-width:120px}
 .seg{display:inline-flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden}
-.seg button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:6px 9px}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:6px 9px;white-space:nowrap}
+#iv{max-width:100%;overflow-x:auto}
+#chBox{border:2px solid var(--accent);border-radius:10px;padding:8px 10px;margin-top:8px}
+#chBox h3{margin:0 0 4px;font-size:15px;color:var(--accent)}
+.hl{animation:hl 1.6s}
+@keyframes hl{0%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:none}}
 #tab{display:flex;flex-wrap:wrap;width:100%} #tab button{flex:1 1 auto;white-space:nowrap;padding:6px 6px}
 .seg button+button{border-left:1px solid var(--line2)}
 .seg button[aria-pressed="true"]{background:var(--panel2);color:var(--accent);font-weight:700}
@@ -84,7 +89,7 @@ table.t th{color:var(--muted);font-weight:500}
 <header>
   <h1>興櫃看盤</h1><span class="sub">興櫃股票清單、篩選、K 線（資料來源 FinMind，收盤後約 17:30 更新）</span>
   <span class="spacer"></span>
-  <a class="btn" href="zhanshen-me.html">回我的戰神看盤</a>
+  <button class="pri" data-goch>🔍 通道底選股</button><a class="btn" href="zhanshen-me.html">回我的戰神看盤</a>
 </header>
 <main>
   <section class="card">
@@ -95,11 +100,13 @@ table.t th{color:var(--muted);font-weight:500}
       </div>
       <label class="note" style="margin:0"><input type="checkbox" id="onlyTr" checked> 只看今天有成交</label>
     </div>
+    <div id="chBox"><h3>🔍 TMA 通道底選股</h3>
     <div class="row" style="margin-top:6px"><button id="chScan" class="pri">掃描 TMA 通道底</button><span class="note" id="chMsg" style="margin:0"></span></div>
     <div class="row chopt">要碰到 <div class="seg" id="chLine"><button data-v="in">下內軌（進淺藍區）</button><button data-v="out">下外軌（最下緣）</button></div></div>
     <div class="row chopt">週期 <div class="seg" id="chIvs"><button data-v="15">15分</button><button data-v="30">30分</button><button data-v="60">60分</button><button data-v="D">日 K</button><button data-v="W">週 K</button></div><span>（可複選）</span></div>
     <div class="row chopt">近 <input type="number" id="chK" min="1" max="10" step="1"> 根內，最低價離線 ≤ <input type="number" id="chTol" min="-20" max="20" step="0.5"> %・分 K 掃前 <input type="number" id="chNI" min="0" max="300" step="10"> 檔
       <label><input type="checkbox" id="chVol"> 只留有成交量（近 30 天成交 ≥ 10 天）</label></div>
+    </div>
     <div class="row" style="margin-top:6px"><button id="scan">掃描清單的體質＋內部人</button><span class="note" id="smsg" style="margin:0"></span></div>
     <div class="note" id="lmsg">載入中…</div>
     <div id="list"></div>
@@ -111,7 +118,7 @@ table.t th{color:var(--muted);font-weight:500}
     <div class="row">
       <div class="seg" id="iv"><button data-v="1">1分</button><button data-v="5">5分</button><button data-v="15">15分</button><button data-v="30">30分</button><button data-v="60">60分</button><button data-v="D" aria-pressed="true">日 K</button><button data-v="W">週 K</button><button data-v="M">月 K</button></div>
       <div class="seg" id="rng"><button data-v="60">3 個月</button><button data-v="125" aria-pressed="true">半年</button><button data-v="250">1 年</button><button data-v="0">全部</button></div>
-      <div class="seg" id="mode"><button data-m="tma">TMA 平滑通道</button><button data-m="ma">均線</button></div><button id="cfgBtn">⚙ 主圖設定</button>
+      <div class="seg" id="mode"><button data-m="tma">TMA 平滑通道</button><button data-m="ma">均線</button></div><button id="cfgBtn">⚙ 主圖設定</button><button class="pri" data-goch>🔍 通道底選股</button>
     </div>
     <div id="cfg" class="cfgp" hidden></div>
     <div id="chart"><div id="legend"></div></div>
@@ -581,7 +588,9 @@ $('q').oninput = e => { S.q = e.target.value; renderList(); };
 $('ind').onchange = e => { S.ind = e.target.value; renderList(); };
 $('onlyTr').onchange = renderList;
 $('scan').onclick = scanFund;
-$('chScan').onclick = chScan; $('chK').value = S.chOpt.k; $('chTol').value = S.chOpt.tol; $('chVol').checked = !!S.chOpt.vol;
+$('chScan').onclick = chScan;
+document.querySelectorAll('[data-goch]').forEach(b => b.onclick = () => { const box = $('chBox'); box.scrollIntoView({ behavior:'smooth', block:'start' }); box.classList.remove('hl'); void box.offsetWidth; box.classList.add('hl');
+  if (Object.keys(S.ch.res).length){ S.tab = 'ch'; document.querySelectorAll('#tab button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === 'ch'))); renderList(); } }); $('chK').value = S.chOpt.k; $('chTol').value = S.chOpt.tol; $('chVol').checked = !!S.chOpt.vol;
 const chUpd = () => { S.chOpt.k = Math.max(1, Math.min(10, +$('chK').value || 3)); S.chOpt.tol = isFinite(+$('chTol').value) && $('chTol').value !== '' ? +$('chTol').value : 2; S.chOpt.vol = $('chVol').checked; saveCh(); renderList(); };
 $('chK').onchange = $('chTol').onchange = $('chVol').onchange = chUpd;
 const chSeg = () => { $('chIvs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(S.chOpt.ivs.includes(b.dataset.v)))); $('chLine').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.chOpt.line))); }; chSeg();
