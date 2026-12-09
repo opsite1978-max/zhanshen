@@ -148,6 +148,34 @@ body.simhud-on{padding-bottom:150px}
 #opsSec .seg button+button{border-left:1px solid var(--line2)}
 #opsSec .seg button[aria-pressed="true"]{background:var(--panel2);color:var(--accent);font-weight:700}
 #opsSec .buy{background:var(--jw3);border-color:var(--jw3);color:#fff;font-weight:700}
+#atmBox{display:flex;flex-direction:column;gap:10px}
+#atmSec .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#atmSec button{border:1px solid var(--line2);background:var(--panel2);border-radius:6px;padding:6px 12px;font-size:13px;color:var(--fg)}
+#atmSec .seg{display:flex;flex-wrap:wrap;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+#atmSec .seg button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:6px 10px}
+#atmSec .seg button+button{border-left:1px solid var(--line2)}
+#atmSec .seg button[aria-pressed="true"]{background:var(--panel2);color:var(--accent);font-weight:700}
+#atmSec .seg small{font-size:11px;color:var(--dim)}
+.atmhero{border:2px solid var(--line2);border-radius:10px;padding:10px 14px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.atmhero .st{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.atmhero .badge{font-size:18px;font-weight:700;padding:3px 14px;border-radius:999px;color:#fff;white-space:nowrap}
+.atmhero .act{font-size:15px;font-weight:600;line-height:1.5}
+.atmhero .why{font-size:13px;color:var(--muted);line-height:1.6}
+.atmhero .why b{color:var(--fg);font-family:var(--mono)}
+.atmwarn{border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn-fg);border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.5}
+.atmgauge{width:100%;height:78px;display:block}
+.atmcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.atmcard{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 12px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.atmcard.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.atmcard .t{font-size:12px;color:var(--muted);line-height:1.45}
+.atmcard .o{font-size:16px;font-weight:700;line-height:1.4} .atmcard .o.c{color:var(--up)} .atmcard .o.p{color:var(--down)}
+.atmcard .l{font-size:12.5px;display:flex;justify-content:space-between;gap:8px;align-items:baseline} .atmcard .l span{color:var(--muted)}
+.atmcard .l b{font-family:var(--mono);font-weight:600;text-align:right} .atmcard .l small{display:block;font-size:11px;color:var(--dim);font-weight:400}
+.atmpay{width:100%;height:220px;display:block;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.atmtab{min-width:560px} .atmtab td,.atmtab th{text-align:right;padding:4px 6px;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.atmtab td small{display:block;font-size:10.5px;color:var(--dim)} .atmtab td.k{text-align:center;font-weight:700}
+.atmtab tr.atm td{background:rgba(217,168,92,.12)} .atmtab td.pk{outline:2px solid var(--accent);outline-offset:-2px} .atmtab td.wall{background:rgba(255,202,40,.16)}
+.atmstat summary{cursor:pointer;font-size:13px;color:var(--muted);padding:4px 0}
 .opstab{min-width:600px} .opstab td{vertical-align:top;padding:6px 5px;white-space:nowrap} .opstab td:first-child{white-space:normal;min-width:150px} .opstab small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
 #vbSec .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #vbSec label{font-size:12.5px;color:var(--muted);display:flex;gap:5px;align-items:center}
@@ -395,8 +423,8 @@ legend{font:600 12px var(--sans);color:var(--accent);padding:0;margin-bottom:6px
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><h1 id="pageName">戰神看盤</h1><span class="sub">版本 12/02 18:30・台指選擇權篩選</span><button class="iconbtn install" id="btnInstall" hidden title="把「我的戰神」裝成手機／電腦上的獨立 App，和家人的戰神看盤分開">安裝成 App</button></div>
-    <nav class="chips"><a class="chip" href="/zhanshen/tw/chain.html" title="產業上中下游、龍頭績優股、各產業資金流向與主力買賣超">產業鏈</a><a class="chip" href="/zhanshen/tw/vwscreen.html">選股</a><a class="chip" href="/zhanshen/tw/bbscreen.html">大底選股</a><a class="chip" href="/zhanshen/tw/qzscreen.html">起漲選股</a><a class="chip" href="/zhanshen/tw/bdscreen.html">神奇波段選股</a><a class="chip" href="/zhanshen/tw/xdscreen.html">尋底選股</a><a class="chip" href="/zhanshen/tw/lxscreen.html">尋龍底選股</a><a class="chip" href="/zhanshen/tw/dgscreen.html" title="尋龍底 × 月週共振 × BotWT 超賣金叉，日週月三個週期一起看，找最悲觀的起漲點">獨孤九劍選股</a><a class="chip" id="navPush" href="/zhanshen/tw/push.html" title="目前這檔的流通股數、每漲 10% 要多少量與金額、波段大概在哪裡反轉">籌碼推升</a><a class="chip" href="/zhanshen/tw/dgchip.html" title="獨孤九劍＋籌碼收斂（大戶比例、股東人數、換手天數）">九劍籌碼選股</a><a class="chip" href="/zhanshen/tw/jlmj.html" title="九個訊號（尋龍底、月週共振、BotWT、神奇波段、量能情緒、超級震盪、B4 超賣轉折、籌碼收斂、低檔燃料足）一起找起漲點">九龍模金訣</a><a class="chip" href="/zhanshen/tw/sxd.html" title="每天收盤後掃全市場：今天出現尋底★、超級尋底★★／★★★ 的股票，含停損價和大盤順逆風">超級尋底選股</a><a class="chip" href="esb.html" title="興櫃股票清單、篩選（產業、漲跌、成交值、自選）和 K 線">興櫃看盤</a><a class="chip" href="elec.html" title="上市櫃電子股或全部股票：TMA 平滑通道看盤、分 K、附圖、通道底選股、體質與內部人">電子股／全部股票看盤</a><a class="chip" href="#opsSec" id="navOps" title="台指選擇權篩選：看方向該買哪一檔、賣方收租哪一組划算、週末收租值不值得做（用隱含波動率、theta、charm 和模擬）">選擇權篩選</a><a class="chip" href="#vbSec" id="navVb" title="VWB 第三通道到外通道之間或附近：小時、日、週 K 一起找，分成公司穩健、有成交量兩群">VWB 通道底選股</a><a class="chip" href="#jwSec" id="navJw" title="VWB 第三通道以下＋布林大底＋尋龍底＋神奇波段底同時出現：日 K、週 K、月 K 一起找最絕望、最常反彈的位置">絕望點選股</a><a class="chip" href="#ckSec" id="navCk" title="融資維持率、庫藏股、大戶與流通股數、本益比河流、預估 EPS、關鍵分點">個股體檢</a><a class="chip" href="/zhanshen/tw/lock.html" title="大戶、董監持股與流通股數＋獨孤九劍：找籌碼集中、好拉抬的底部股">鎖碼九劍選股</a><a class="chip" href="/zhanshen/tw/jgscreen.html">機構牛選股</a><a class="chip" href="/zhanshen/tw/fxpos.html">外資期現貨</a><a class="chip" id="calcLink" href="/zhanshen/tw/calc.html">獲利計算</a><a class="chip" href="overview.html">總覽</a><a class="chip" href="./">看盤</a></nav>
+    <div class="brand"><h1 id="pageName">戰神看盤</h1><span class="sub">版本 12/09 23:50・價平和噴出</span><button class="iconbtn install" id="btnInstall" hidden title="把「我的戰神」裝成手機／電腦上的獨立 App，和家人的戰神看盤分開">安裝成 App</button></div>
+    <nav class="chips"><a class="chip" href="/zhanshen/tw/chain.html" title="產業上中下游、龍頭績優股、各產業資金流向與主力買賣超">產業鏈</a><a class="chip" href="/zhanshen/tw/vwscreen.html">選股</a><a class="chip" href="/zhanshen/tw/bbscreen.html">大底選股</a><a class="chip" href="/zhanshen/tw/qzscreen.html">起漲選股</a><a class="chip" href="/zhanshen/tw/bdscreen.html">神奇波段選股</a><a class="chip" href="/zhanshen/tw/xdscreen.html">尋底選股</a><a class="chip" href="/zhanshen/tw/lxscreen.html">尋龍底選股</a><a class="chip" href="/zhanshen/tw/dgscreen.html" title="尋龍底 × 月週共振 × BotWT 超賣金叉，日週月三個週期一起看，找最悲觀的起漲點">獨孤九劍選股</a><a class="chip" id="navPush" href="/zhanshen/tw/push.html" title="目前這檔的流通股數、每漲 10% 要多少量與金額、波段大概在哪裡反轉">籌碼推升</a><a class="chip" href="/zhanshen/tw/dgchip.html" title="獨孤九劍＋籌碼收斂（大戶比例、股東人數、換手天數）">九劍籌碼選股</a><a class="chip" href="/zhanshen/tw/jlmj.html" title="九個訊號（尋龍底、月週共振、BotWT、神奇波段、量能情緒、超級震盪、B4 超賣轉折、籌碼收斂、低檔燃料足）一起找起漲點">九龍模金訣</a><a class="chip" href="/zhanshen/tw/sxd.html" title="每天收盤後掃全市場：今天出現尋底★、超級尋底★★／★★★ 的股票，含停損價和大盤順逆風">超級尋底選股</a><a class="chip" href="esb.html" title="興櫃股票清單、篩選（產業、漲跌、成交值、自選）和 K 線">興櫃看盤</a><a class="chip" href="elec.html" title="上市櫃電子股或全部股票：TMA 平滑通道看盤、分 K、附圖、通道底選股、體質與內部人">電子股／全部股票看盤</a><a class="chip" href="#atmSec" id="navAtm" title="價平和噴出：昨收 ± 一天預期波動＝賣方防線，越過就買順勢的 Call／Put；建議到期、履約價、價格、停利停損與損益圖">價平和噴出</a><a class="chip" href="#opsSec" id="navOps" title="台指選擇權篩選：看方向該買哪一檔、賣方收租哪一組划算、週末收租值不值得做（用隱含波動率、theta、charm 和模擬）">選擇權篩選</a><a class="chip" href="#vbSec" id="navVb" title="VWB 第三通道到外通道之間或附近：小時、日、週 K 一起找，分成公司穩健、有成交量兩群">VWB 通道底選股</a><a class="chip" href="#jwSec" id="navJw" title="VWB 第三通道以下＋布林大底＋尋龍底＋神奇波段底同時出現：日 K、週 K、月 K 一起找最絕望、最常反彈的位置">絕望點選股</a><a class="chip" href="#ckSec" id="navCk" title="融資維持率、庫藏股、大戶與流通股數、本益比河流、預估 EPS、關鍵分點">個股體檢</a><a class="chip" href="/zhanshen/tw/lock.html" title="大戶、董監持股與流通股數＋獨孤九劍：找籌碼集中、好拉抬的底部股">鎖碼九劍選股</a><a class="chip" href="/zhanshen/tw/jgscreen.html">機構牛選股</a><a class="chip" href="/zhanshen/tw/fxpos.html">外資期現貨</a><a class="chip" id="calcLink" href="/zhanshen/tw/calc.html">獲利計算</a><a class="chip" href="overview.html">總覽</a><a class="chip" href="./">看盤</a></nav>
     <form class="sym" id="symForm" autocomplete="off">
       <input id="symInput" list="symList" placeholder="代號或名稱，如 2408、南亞科" aria-label="股票代號" spellcheck="false">
       <button type="submit">載入</button>
@@ -491,6 +519,7 @@ legend{font:600 12px var(--sans);color:var(--accent);padding:0;margin-bottom:6px
     <button class="tog" id="togSF" aria-pressed="true" title="鯊魚鰭：依 B4 主線方向累加成交量，方向一換重新累加（±100 刻度）">鯊魚鰭</button>
     <button class="tog" id="togOP" aria-pressed="true" title="選擇權籌碼（台指期）：Call、Put 主動買賣金額，看資金押哪一邊">選擇權籌碼</button>
     <button class="tog" id="togOPV" aria-pressed="true" title="隱含波動率（台指期分 K）：臺指 VIX 與前一日高低">隱含波動率</button>
+    <button class="tog" id="togATM" aria-pressed="true" title="價平和噴出（台指期日 K、分 K）：現在走了幾倍「一天預期波動」；昨收 ± 1 倍＝賣方防線，越過標噴↑／噴↓，主圖畫防線和價平和上下緣">價平和噴出</button>
     <button class="tog" id="togSXD" aria-pressed="true" title="超級尋底：陰跌反轉突破＋尋龍底，21 日位置線上中下界">超級尋底</button>
     <button class="tog" id="togDX" aria-pressed="true" title="MultiColor DegenX：鎖碼／浮動／獲利三層，加上回測過的找底訊號">DegenX</button>
     <button class="tog" id="togIN" aria-pressed="true" title="主力意圖：法人、融資、融券借券、權證、股期、集保合成的籌碼震盪線（個股）">主力意圖</button>
@@ -500,6 +529,7 @@ legend{font:600 12px var(--sans);color:var(--accent);padding:0;margin-bottom:6px
     <button class="iconbtn" id="btnTidy" title="一鍵整理：每個圖的高度恢復預設、價格座標恢復自動、K 棒寬度恢復預設、回到最新一根。指標開關與設定不會變">一鍵整理</button>
     <button class="iconbtn" id="btnRefresh" title="重新向 FinMind 抓取最新資料">重新整理</button>
     <button class="iconbtn" id="btnOrder" title="調整副圖由上到下的順序">副圖順序</button>
+    <button class="tog" id="btnATM" aria-pressed="false" hidden title="價平和操作面板（台指期）：現在該不該買、買哪個到期哪個履約價的 Call／Put、多少錢、停利停損、損益圖">價平和操作</button>
     <button class="tog" id="btnSim" aria-pressed="false" title="模擬交易：現股、融資融券、期貨下單，即時損益、維持率、追繳（margin call）警示，還有回放練習抓轉折">模擬交易</button>
     <button class="iconbtn" id="btnBT" title="用這檔股票、這個週期的歷史資料，測試指標訊號進場、出場的績效">回測</button>
     <button class="iconbtn" id="btnSettings">指標設定</button>
@@ -552,6 +582,15 @@ legend{font:600 12px var(--sans);color:var(--accent);padding:0;margin-bottom:6px
       <button class="tog" id="togVbBody" aria-pressed="true">顯示</button>
     </div>
     <div id="vbBox"></div>
+  </section>
+
+  <section class="chipsec" id="atmSec" hidden>
+    <div class="head">
+      <h2>價平和噴出<span>昨收 ± 一天預期波動＝賣方防線；越過就買順勢的 Call／Put，到過熱線先獲利</span></h2>
+      <span class="spacer"></span>
+      <button class="tog" id="togAtmBody" aria-pressed="true">顯示</button>
+    </div>
+    <div id="atmBox"></div>
   </section>
 
   <section class="chipsec" id="opsSec">
@@ -1133,6 +1172,36 @@ SCHEMA.opv = { tab:'隱含波動率', title:'隱含波動率（只對應台指�
     {k:'cDn', l:'波動率下降', t:'color', d:'#d6dbe6'},
     {k:'cHi', l:'前一日高（H）', t:'color', d:'#2e7d32'},
     {k:'cLo', l:'前一日低（L）', t:'color', d:'#c62828'}
+  ]}
+]};
+SCHEMA.atm = { tab:'價平和噴出', title:'價平和噴出（只對應台指期，日 K、分 K 都能看）：價平和（價平買權＋賣權）就是市場替「之後會走多少」標的價。把它換成「一天預期波動」＝參考價 × 隱含波動率 ÷ √252（隱含波動率用剩 7 天以上那個到期的價平和反推），副圖的線＝現在離參考價走了幾倍。參考價：日盤用前一個交易日日盤收盤，夜盤用當天日盤收盤。【防線】± 1 倍：賣方用權利金守的範圍，越過時賣方要追價避險（Gamma），容易延續 → 標「噴↑／噴↓」，買順勢的 Call／Put。【過熱線】± 1.5 倍：用 2025/9～2026/11 台指期資料檢查，收盤超過 1.5 倍的隔天已經沒有延續優勢 → 有單分批獲利、沒單不追。【實測】盤中越過防線、隔天收盤平均再走約 0.2～0.4 倍（同方向比例約 56～62%）；開盤就跳空越過的延續比較好。反而「價平和壓得很低」本身不代表會噴：那段資料裡隱含波動率在 60 天低檔時，之後 1～2 天多半繼續安靜，所以這裡等越過防線才進場。面板「這套規則過去準不準」會用你這台裝置的資料即時重算。主圖：今天的防線（虛線）、最近到期的價平 ± 價平和（點線，結算損益兩平）。操作建議（到期、履約價、價格、停利停損、損益圖）在圖下方「價平和噴出」面板。', groups:[
+  { name:'計算', items:[
+    {k:'kTrig', l:'防線＝參考價 ± 幾倍一天預期波動', t:'float', d:1, min:0.3, max:3, step:0.1},
+    {k:'kHot', l:'過熱線＝參考價 ± 幾倍', t:'float', d:1.5, min:0.5, max:4, step:0.1},
+    {k:'rvN', l:'實際波動用最近幾天', t:'int', d:5, min:3, max:40},
+    {k:'days', l:'選擇權日資料補到最近幾個交易日', t:'int', d:60, min:20, max:250},
+    {k:'maxFetch', l:'每次最多向 FinMind 補幾天選擇權日資料（每天約 5 千筆；2026/11/23 以前用網站快照，不花額度）', t:'int', d:20, min:1, max:120}
+  ]},
+  { name:'建議單', items:[
+    {k:'dMain', l:'主要建議挑 Delta 多少的履約價（Delta＝指數漲 1 點、權利金大約動幾點）', t:'float', d:0.35, min:0.05, max:0.9, step:0.05},
+    {k:'dSafe', l:'穩健（靠近價平）的 Delta', t:'float', d:0.5, min:0.05, max:0.9, step:0.05},
+    {k:'dAgg', l:'積極（比較價外）的 Delta', t:'float', d:0.2, min:0.05, max:0.9, step:0.05},
+    {k:'minDays', l:'買單邊時，到期至少剩幾個交易日（不夠就用下一個到期）', t:'float', d:0.8, min:0, max:10, step:0.1},
+    {k:'minDaysS', l:'買雙向時，到期至少剩幾個交易日', t:'float', d:1.8, min:0, max:15, step:0.1},
+    {k:'stopPct', l:'權利金停損：虧幾 %', t:'int', d:50, min:10, max:90}
+  ]},
+  { name:'顯示', items:[
+    {k:'showMk', l:'標噴↑／噴↓（分 K 每個時段第一次越過防線；日 K 當天只有一邊越過）', t:'bool', d:true},
+    {k:'showHot', l:'也標過熱', t:'bool', d:false},
+    {k:'mainTrig', l:'主圖畫今天的防線', t:'bool', d:true},
+    {k:'mainHot', l:'主圖也畫過熱線', t:'bool', d:false},
+    {k:'mainBE', l:'主圖畫最近到期的價平 ± 價平和', t:'bool', d:true},
+    {k:'lineW', l:'線寬（分 K）', t:'float', d:1.8, min:0.5, max:5, step:0.1},
+    {k:'cLine', l:'防線內的線', t:'color', d:'#c9d1de'},
+    {k:'cUp', l:'噴出向上', t:'color', d:'#ff4d4f'},
+    {k:'cDn', l:'噴出向下', t:'color', d:'#26c281'},
+    {k:'cHot', l:'過熱', t:'color', d:'#b388ff'},
+    {k:'cBE', l:'價平和上下緣', t:'color', d:'#ffca28'}
   ]}
 ]};
 SCHEMA.cp = { tab:'抄底預警', title:'抄底預警（照你提供的通達信公式移植）：方塊柱＝趨勢（55 根位置的雙重平滑，用收盤價和開盤價各算一條，收盤那條高於前一根開盤那條＝紅，否則灰）；紅／綠柱＝多方／空方（34 根位置的 5 日平均減 20）；青線＝預警（平常 65，兩種順勢指標同時過熱 +15、同時超賣 −15）。抄底＝7、13、6 根強弱指標都很低、在 60 根區間最底部、離 30 天高點跌超過 20%、15 根隨機指標極低、大盤 14 根隨機指標低於 30、股價跌到近 30 根低點九成附近、而且有 50 根以上資料。公式裡的大盤用加權指數（第一次多用 1 個 FinMind 額度，之後每天更新一次）；流通股本用集保總股數（沒有集保資料的商品，改用前一根低點的九成）。分 K 的大盤數值用前一個交易日的。這個公式沒有回測過。', groups:[
@@ -2302,7 +2371,7 @@ for (const ind of Object.keys(SCHEMA)) P[ind] = Object.assign(defaults(ind), LS.
 if (P.kmo && !LS.get(PFX + 'mig:kmo1', false)){ P.kmo.showKDX = false; P.kmo.showMX = false; if (LS.get(PFX + 'p:kmo', null)) LS.set(PFX + 'p:kmo', P.kmo); LS.set(PFX + 'mig:kmo1', true); }
 
 const UI = Object.assign({
-  symbol:'2330', interval:'D', adj:false, showZ:true, showD:true, showBB:true, showVL:true, showChips:true, showTG:true, showIN:true, showDX:true, showJP:true, showBS:true, showMWR:true, showTMP:true, showML:true, showB4:true, showSF:true, showSXD:true, showOP:true, showOPV:true, showCP:true, showDK:true, showZXP:true, showLS:true, showMD:true, showBD:true, showKM:true, showKMO:true, showVXT:true, showDCO:true, showBWT:true, showYM:true, showSDB:true, showCCI:true, showKP:true, showJJ:true, showQJ:true, showCD:true, showSMI:true, showTP:true, showLBB:true, showWL:true, showSY:true, showHM:true, showVO:true, showBBX:true, showCAMO:true, showSO:true, showDZ:true, showLX:true, showLHB:true, showQLW:false, showJGN:true, live:true, subMarks:false, wFilter:'',
+  symbol:'2330', interval:'D', adj:false, showZ:true, showD:true, showBB:true, showVL:true, showChips:true, showTG:true, showIN:true, showDX:true, showJP:true, showBS:true, showMWR:true, showTMP:true, showML:true, showB4:true, showSF:true, showSXD:true, showOP:true, showOPV:true, showATM:true, atmOpen:true, showCP:true, showDK:true, showZXP:true, showLS:true, showMD:true, showBD:true, showKM:true, showKMO:true, showVXT:true, showDCO:true, showBWT:true, showYM:true, showSDB:true, showCCI:true, showKP:true, showJJ:true, showQJ:true, showCD:true, showSMI:true, showTP:true, showLBB:true, showWL:true, showSY:true, showHM:true, showVO:true, showBBX:true, showCAMO:true, showSO:true, showDZ:true, showLX:true, showLHB:true, showQLW:false, showJGN:true, live:true, subMarks:false, wFilter:'',
   token:'', start:'2000-01-01', showVolume:true, scaleAll:false, showZoom:false,
   theme:null, night:false, days:{}, weights:{ main:3, z:1.35, d:1.35 }
 }, LS.get(PFX + 'ui', {}));
@@ -2310,7 +2379,7 @@ if (!UI.theme){ try { UI.theme = JSON.parse(localStorage.getItem('twchart.settin
 if (!UI.nightV2){ UI.nightV2 = 1; UI.night = true; }
 if (!UI.viewV3){ UI.viewV3 = 1; UI.viewV2 = 1; for (const k of ['showZ', 'showD', 'showBB', 'showVL', 'showTG', 'showIN', 'showDX', 'showJP', 'showCP', 'showDK', 'showZXP']) UI[k] = true; }
 if (!UI.weights || !UI.weights.main) UI.weights = { main:3, z:1.35, d:1.35 };
-const DEF_W = Object.assign({ main:3, z:1.35, d:1.35, b4:2.2, sf:1.2, op:1.6, opv:1.0 }, { bb:1.1, vl:1.2, tg:1.2, in:1.3, dx:1.3, jp:1.3, cp:1.4, dk:1.3, zx:1.3, ls:1.3, md:1.4, bd:1.4, km:1.4, kmo:1.4, vxt:1.4, dco:1.4, bwt:1.4, ym:1.4, sdb:1.4, cci:1.4, kp:1.4, jj:1.3, qj:1.6, cd:1.4, smi:1.3, tp:1.3, lbb:1.5, wl:1.7, sy:1.6, hm:1.6, vo:1.5, bbx:1.2, camo:1.5, so:1.9, dz:1.6, lx:1.4, lhb:1.5, qlw:1.3 });
+const DEF_W = Object.assign({ main:3, z:1.35, d:1.35, b4:2.2, sf:1.2, op:1.6, opv:1.0, atm:1.5 }, { bb:1.1, vl:1.2, tg:1.2, in:1.3, dx:1.3, jp:1.3, cp:1.4, dk:1.3, zx:1.3, ls:1.3, md:1.4, bd:1.4, km:1.4, kmo:1.4, vxt:1.4, dco:1.4, bwt:1.4, ym:1.4, sdb:1.4, cci:1.4, kp:1.4, jj:1.3, qj:1.6, cd:1.4, smi:1.3, tp:1.3, lbb:1.5, wl:1.7, sy:1.6, hm:1.6, vo:1.5, bbx:1.2, camo:1.5, so:1.9, dz:1.6, lx:1.4, lhb:1.5, qlw:1.3 });
 UI.weights = Object.assign({}, DEF_W, UI.weights);
 for (const k in UI.weights) if (k !== 'main' && typeof UI.weights[k] === 'number') UI.weights[k] = Math.min(3.5, Math.max(0.6, UI.weights[k]));
 if (!LS.get(PFX + 'b4w', false)){ UI.weights.b4 = DEF_W.b4; UI.weights.sf = DEF_W.sf; LS.set(PFX + 'b4w', true); }
@@ -6057,7 +6126,7 @@ function recompute(){
   const rows0 = typeof simRows === 'function' ? simRows(RAW.rows) : RAW.rows;   // 回放練習：只用到目前這根
   B = makeBars(RAW.tf && RAW.tf !== 'D' ? rows0 : aggregate(rows0, iv), iv, RAW.sample);
   R = {};
-  for (const [k, fn] of [['vwb', calcVWB], ['vwz', calcVWZ], ['vwd', calcVWD], ['bbot', calcBBOT], ['valley', calcVALLEY], ['turtle', calcTURTLE], ['intent', calcINTENT], ['degen', calcDEGEN], ['jp', calcJP], ['bs', calcBS], ['mwr', calcMWR], ['tmp', calcTMP], ['ml', calcML], ['b4', calcB4], ['sf', calcSF], ['sxd', calcSXD], ['cp', calcCP], ['dk', calcDK], ['zx', calcZX], ['ls', calcLS], ['md', calcMD], ['bao', calcBAO], ['bd', calcBD], ['km', calcKM], ['kmo', calcKMO], ['vxt', calcVXT], ['dco', calcDCO], ['bwt', calcBWT], ['ym', calcYM], ['sdb', calcSDB], ['cci', calcCCI], ['fz', calcFZ], ['kp', calcKP], ['jj', calcJJ], ['qj', calcQJ], ['cd', calcCD], ['smi', calcSMI], ['tp', calcTP], ['lbb', calcLBB], ['wl', calcWL], ['sy', calcSY], ['hm', calcHM], ['vo', calcVO], ['xg', calcXG], ['camo', calcCAMO], ['so', calcSO], ['dz', calcDZ], ['lx', calcLX], ['lhb', calcLHB], ['jw', calcJW], ['op', calcOP], ['opv', calcOPV], ['bz', calcBZ], ['jgn', calcJGN], ['ql', calcQL], ['qlw', calcQLW], ['kui', calcKUI], ['hpm', calcHPM], ['jm', calcJM], ['ct', calcCT]]){
+  for (const [k, fn] of [['vwb', calcVWB], ['vwz', calcVWZ], ['vwd', calcVWD], ['bbot', calcBBOT], ['valley', calcVALLEY], ['turtle', calcTURTLE], ['intent', calcINTENT], ['degen', calcDEGEN], ['jp', calcJP], ['bs', calcBS], ['mwr', calcMWR], ['tmp', calcTMP], ['ml', calcML], ['b4', calcB4], ['sf', calcSF], ['sxd', calcSXD], ['cp', calcCP], ['dk', calcDK], ['zx', calcZX], ['ls', calcLS], ['md', calcMD], ['bao', calcBAO], ['bd', calcBD], ['km', calcKM], ['kmo', calcKMO], ['vxt', calcVXT], ['dco', calcDCO], ['bwt', calcBWT], ['ym', calcYM], ['sdb', calcSDB], ['cci', calcCCI], ['fz', calcFZ], ['kp', calcKP], ['jj', calcJJ], ['qj', calcQJ], ['cd', calcCD], ['smi', calcSMI], ['tp', calcTP], ['lbb', calcLBB], ['wl', calcWL], ['sy', calcSY], ['hm', calcHM], ['vo', calcVO], ['xg', calcXG], ['camo', calcCAMO], ['so', calcSO], ['dz', calcDZ], ['lx', calcLX], ['lhb', calcLHB], ['jw', calcJW], ['op', calcOP], ['opv', calcOPV], ['atm', calcATM], ['bz', calcBZ], ['jgn', calcJGN], ['ql', calcQL], ['qlw', calcQLW], ['kui', calcKUI], ['hpm', calcHPM], ['jm', calcJM], ['ct', calcCT]]){
     // 用到才算：只有開著的副圖／主圖標記會真的計算，關掉的指標不花時間（以前每次都把 39 個指標全部重算）
     const obj = R, bars = B, fix = v => { Object.defineProperty(obj, k, { value:v, writable:true, configurable:true, enumerable:true }); return v; };
     Object.defineProperty(obj, k, { configurable:true, enumerable:true, set:fix,
@@ -6065,6 +6134,7 @@ function recompute(){
   }
   if (RAW && FUTS[RAW.id] && UI.showVL){ cstLoad(); if (B.iv !== 'W' && B.iv !== 'M') flwLoad(); }
   R.mainExtra = [];
+  try { atmPanelSync(); } catch (e){}
   if (UI.subMarks && R.bwt && R.bwt.mk) for (const m of R.bwt.mk){ const k = R.mainExtra.filter(q => q.i === m.i && q.shape === m.shape).length; R.mainExtra.push(Object.assign({}, m, { dy:(m.shape === 'labelDown' ? -1 : 1) * k * 18 })); }
   if (UI.subMarks) for (const k of ['bbot', 'valley', 'turtle', 'intent', 'degen', 'jp', 'bs', 'mwr', 'tmp', 'ml', 'b4', 'sxd', 'cp', 'dk', 'zx', 'ls', 'md', 'bd', 'km', 'ym', 'sdb', 'cci', 'kp', 'jj', 'qj', 'cd', 'smi', 'tp', 'lbb', 'wl', 'sy', 'hm', 'vo', 'xg', 'camo', 'so', 'dz', 'lx', 'lhb']) if (R[k] && R[k].main) for (const m of R[k].main){ const up = ((k === 'bd' || k === 'km' || k === 'ym' || k === 'cci' || k === 'kp' || k === 'jj' || k === 'qj' || k === 'cd' || k === 'smi' || k === 'wl' || k === 'sy' || k === 'vo' || k === 'camo' || k === 'so' || k === 'dz') && m.text.includes('頂')) || (k === 'hm' && m.text.includes('大勢')) || (k === 'lbb' && m.text.startsWith('SELL')) || (k === 'bs' && m.text.startsWith('S')) || (k === 'mwr' && m.text.includes('頂')); R.mainExtra.push(up ? { i:m.i, y:B.h[m.i], shape:'labelDown', text:m.text, col:m.col, tcol:'#fff', size:0.85, dy:-4 } : { i:m.i, y:B.l[m.i], shape:'labelUp', text:m.text, col:m.col, tcol:'#000', size:0.85, dy:R.mainExtra.some(q => q.i === m.i) ? 20 : 4 }); }
   // 強勢起爆：K 棒下方紅箭頭「爆」，排在其他標記下面
@@ -6296,7 +6366,7 @@ function axisTag(v, color, txtColor, fmt){
   ctx.fillStyle = txtColor; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(fmt(v), W + 6, y + 0.5);
 }
 // 副圖左上角的指標名稱（例如「神奇波段」「尋龍底」）：預設不顯示，只留數值；可在「指標設定 → 資料與顯示」打開
-const PANE_NAMES = new Set(['DegenX', 'KD MACD', 'KD+MACD', 'L2 多空擺盪', 'VW Z PRO', 'VWD 9.1', '主力全景', '主力意圖', '主力抄底', '主力控盤', '均價成本', '多空趨勢', '宇宙動能', '尋龍底', '布林大底', '布林大底加強版', '布林谷底線', '庄現趨勢', '抄底預警', '拉升機會', '擒龍操盤王', '極品反彈', '精品BS', '月週共振', '個股溫度', '買賣力道', 'B4 通道', '鯊魚鰭', '超級尋底', '選擇權籌碼', '隱含波動率（臺指 VIX）', '發現短底', '神奇波段', '突破階梯', '紅持綠空', '聰明錢', '資金三線', '超級震盪', '量化MACD', '量能情緒', '鐵底風險', '黃柱MACD', '黑馬', '龍虎榜抄底', '龍頭CCI', '龜苓膏', '多空擺盪', '臺指波動率', '主週期', 'BotWT×3']);
+const PANE_NAMES = new Set(['價平和噴出', 'DegenX', 'KD MACD', 'KD+MACD', 'L2 多空擺盪', 'VW Z PRO', 'VWD 9.1', '主力全景', '主力意圖', '主力抄底', '主力控盤', '均價成本', '多空趨勢', '宇宙動能', '尋龍底', '布林大底', '布林大底加強版', '布林谷底線', '庄現趨勢', '抄底預警', '拉升機會', '擒龍操盤王', '極品反彈', '精品BS', '月週共振', '個股溫度', '買賣力道', 'B4 通道', '鯊魚鰭', '超級尋底', '選擇權籌碼', '隱含波動率（臺指 VIX）', '發現短底', '神奇波段', '突破階梯', '紅持綠空', '聰明錢', '資金三線', '超級震盪', '量化MACD', '量能情緒', '鐵底風險', '黃柱MACD', '黑馬', '龍虎榜抄底', '龍頭CCI', '龜苓膏', '多空擺盪', '臺指波動率', '主週期', 'BotWT×3']);
 function legend(lines, top){
   ctx.font = '11.5px "IBM Plex Mono", "Noto Sans TC", ui-monospace, monospace'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   // 副圖文字三段：完整（名稱＋數值）／只數值／全部隱藏（只隱藏副圖的，主圖不動）
@@ -6382,6 +6452,7 @@ function draw(){
     else if (p.id === 'sxd') drawSXD(p, i0, i1, ci);
     else if (p.id === 'op') drawOP(p, i0, i1, ci);
     else if (p.id === 'opv') drawOPV(p, i0, i1, ci);
+    else if (p.id === 'atm') drawATM(p, i0, i1, ci);
     else if (p.id === 'cci') drawCCI(p, i0, i1, ci);
     else if (p.id === 'kp') drawKP(p, i0, i1, ci);
     else if (p.id === 'jj') drawJJ(p, i0, i1, ci);
@@ -6625,6 +6696,7 @@ function drawMain(p, i0, i1, ci){
   }
 
   try { opDrawMain(); } catch (e){}
+  try { atmDrawMain(); } catch (e){}
   try { simDrawMain(i0, i1); } catch (e){}
 
   // legend
@@ -6703,6 +6775,7 @@ const PANES = [   // 畫的順序（由上到下）
   { id:'sxd', flag:'showSXD', btn:'SXD', name:'超級尋底', r:'sxd' },
   { id:'op', flag:'showOP', btn:'OP', name:'選擇權籌碼', r:'op', tx:true },
   { id:'opv', flag:'showOPV', btn:'OPV', name:'隱含波動率', r:'opv', tx:true },
+  { id:'atm', flag:'showATM', btn:'ATM', name:'價平和噴出', r:'atm', tx:true },
   { id:'cp', flag:'showCP', btn:'CP', name:'抄底預警', r:'cp', reload:true },
   { id:'dk', flag:'showDK', btn:'DK', name:'多空趨勢', r:'dk' },
   { id:'zx', flag:'showZXP', btn:'ZX', name:'庄現趨勢', r:'zx' },
@@ -10395,7 +10468,7 @@ function queueRecompute(){ clearTimeout(recTimer); recTimer = setTimeout(recompu
 
 function buildTabs(){
   const tabs = document.getElementById('tabs');
-  const list = [['vwb', 'VWB 主圖'], ['vwz', 'VW Z'], ['vwd', 'VWD'], ['bbot', '布林大底'], ['valley', '谷底線'], ['turtle', '龜苓膏'], ['intent', '主力意圖'], ['degen', 'DegenX'], ['jp', '極品反彈'], ['bs', '精品BS'], ['mwr', '月週共振'], ['tmp', '個股溫度'], ['ml', '買賣力道'], ['b4', 'B4 鯊魚鰭'], ['sxd', '超級尋底'], ['jw', '絕望點'], ['op', '選擇權籌碼'], ['opv', '隱含波動率'], ['cp', '抄底預警'], ['dk', '多空趨勢'], ['zx', '庄現趨勢'], ['ls', '拉升機會'], ['md', '量化MACD'], ['bao', '起爆'], ['bd', '神奇波段'], ['km', 'KD+MACD'], ['kmo', 'KD MACD 原版'], ['vxt', '波動率轉折'], ['dco', '主週期'], ['bwt', 'BotWT×3'], ['ym', '黃柱MACD'], ['sdb', '發現短底'], ['cci', '龍頭CCI'], ['fz', '反轉抄底'], ['kp', '主力控盤'], ['jj', '均價成本'], ['qj', '主力全景'], ['cd', '主力抄底'], ['smi', '聰明錢'], ['tp', '突破階梯'], ['lbb', '多空擺盪'], ['wl', '鐵底風險'], ['sy', '資金三線'], ['hm', '黑馬'], ['vo', '量能情緒'], ['xg', '布林大底加強版'], ['camo', '宇宙動能'], ['so', '超級震盪'], ['dz', '紅持綠空'], ['lx', '尋龍底'], ['lhb', '龍虎榜抄底'], ['hpm', 'HPM 通道'], ['jm', '操盤線'], ['ct', '週期通道'], ['jgn', '機構牛'], ['ql', '擒龍主圖'], ['qlw', '擒龍操盤王'], ['bz', '標準抄底'], ['kui', '一舉奪魁'], ['order', '副圖順序'], ['app', '資料與顯示']];
+  const list = [['vwb', 'VWB 主圖'], ['vwz', 'VW Z'], ['vwd', 'VWD'], ['bbot', '布林大底'], ['valley', '谷底線'], ['turtle', '龜苓膏'], ['intent', '主力意圖'], ['degen', 'DegenX'], ['jp', '極品反彈'], ['bs', '精品BS'], ['mwr', '月週共振'], ['tmp', '個股溫度'], ['ml', '買賣力道'], ['b4', 'B4 鯊魚鰭'], ['sxd', '超級尋底'], ['jw', '絕望點'], ['op', '選擇權籌碼'], ['opv', '隱含波動率'], ['atm', '價平和噴出'], ['cp', '抄底預警'], ['dk', '多空趨勢'], ['zx', '庄現趨勢'], ['ls', '拉升機會'], ['md', '量化MACD'], ['bao', '起爆'], ['bd', '神奇波段'], ['km', 'KD+MACD'], ['kmo', 'KD MACD 原版'], ['vxt', '波動率轉折'], ['dco', '主週期'], ['bwt', 'BotWT×3'], ['ym', '黃柱MACD'], ['sdb', '發現短底'], ['cci', '龍頭CCI'], ['fz', '反轉抄底'], ['kp', '主力控盤'], ['jj', '均價成本'], ['qj', '主力全景'], ['cd', '主力抄底'], ['smi', '聰明錢'], ['tp', '突破階梯'], ['lbb', '多空擺盪'], ['wl', '鐵底風險'], ['sy', '資金三線'], ['hm', '黑馬'], ['vo', '量能情緒'], ['xg', '布林大底加強版'], ['camo', '宇宙動能'], ['so', '超級震盪'], ['dz', '紅持綠空'], ['lx', '尋龍底'], ['lhb', '龍虎榜抄底'], ['hpm', 'HPM 通道'], ['jm', '操盤線'], ['ct', '週期通道'], ['jgn', '機構牛'], ['ql', '擒龍主圖'], ['qlw', '擒龍操盤王'], ['bz', '標準抄底'], ['kui', '一舉奪魁'], ['order', '副圖順序'], ['app', '資料與顯示']];
   tabs.innerHTML = list.map(([k, t]) => '<button role="tab" data-t="' + k + '" aria-selected="' + (k === activeTab) + '">' + t + '</button>').join('');
   tabs.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; activeTab = b.dataset.t; buildTabs(); buildBody(); };
 }
@@ -11435,6 +11508,516 @@ document.addEventListener('change', e => { const t = e.target; if (!t.closest ||
 document.getElementById('togOpsBody').onclick = () => { OPS_UI.open = !OPS_UI.open; opsSave(); opsRender(); };
 document.getElementById('navOps').addEventListener('click', e => { e.preventDefault(); OPS_UI.open = true; opsSave(); opsRender(); document.getElementById('opsSec').scrollIntoView({ behavior:'smooth' }); if (!OPS.chain) opsLoad(); });
 try { opsRender(); } catch (e){}
+
+/* ═════════════ 價平和噴出（台指選擇權）═════════════
+   想法：選擇權賣方收的權利金，就是市場替「之後會走多少」標的價。把它換成「一天的預期波動」＝昨收 × 隱含波動率 ÷ √252，
+   昨收 ± 1 倍就是今天賣方的防線（觸發線）。價格越過防線，賣方要追價避險，容易延續；超過 1.5 倍常常已經走完（過熱線）。
+   資料：台指期日線（FinMind，一次抓 400 天）、台指選擇權日資料（每天抓一次、只存摘要）；2025/8～2026/11/23 的隱含波動率
+   直接讀網站裡的快照（data/txo/iv.json），不花額度。盤中建議單用「台指選擇權篩選」同一份即時報價。 */
+var ATM = { tx:null, txP:null, txErr:'', txFail:0, hist:null, histP:null, histErr:'', histFail:0, msg:'', ser:null, fut:null, sel:'auto', card:0, poll:0, rT:0 };
+function atmDD(a, b){ return Math.round((dayMs(b) - dayMs(a)) / 864e5); }
+function atmLabel(code, exp){ const m = /^\d{6}([WF])?/.exec(String(code || '')), k = !m ? '' : !m[1] ? '月選' : m[1] === 'W' ? '週三' : '週五';
+  return (exp ? +exp.slice(5, 7) + '/' + +exp.slice(8, 10) : code) + (k ? '（' + k + '）' : ''); }
+function atmN(v, d){ return isFinite(v) ? v.toLocaleString('en-US', { minimumFractionDigits:d || 0, maximumFractionDigits:d || 0 }) : '—'; }
+function atmPt(v){ return isFinite(v) ? (v >= 100 ? atmN(v, 0) : v >= 10 ? atmN(v, 1) : atmN(v, 1)) : '—'; }
+// 跨式價格（買權＋賣權）反推隱含波動率
+function atmIVst(st, F, K, T){
+  if (!(st > 0) || !(F > 0) || !(T > 0) || st <= Math.abs(F - K) + 0.1) return NaN;
+  const f = s => b76(F, K, T, s, true) + b76(F, K, T, s, false);
+  if (f(5) < st) return NaN;
+  let lo = 0.005, hi = 5; for (let k = 0; k < 60; k++){ const m = (lo + hi) / 2; if (f(m) > st) hi = m; else lo = m; }
+  return (lo + hi) / 2;
+}
+// 一天的台指選擇權日資料 → 摘要（最近到期的價平、價平和、隱含波動率；剩 7 天以上那個到期的隱含波動率；未平倉最多的履約價）
+function atmSum(rows, d){
+  const ex = new Map();
+  for (const r of rows){
+    if (r.date && r.date !== d) continue;
+    if (r.trading_session && r.trading_session !== 'position') continue;
+    const code = String(r.contract_date || '').trim(), e = opExpiry(code); if (!e || e <= d) continue;
+    let g = ex.get(code); if (!g){ g = { code, exp:e, S:new Map(), oi:0 }; ex.set(code, g); }
+    const K = +r.strike_price, call = /^c/i.test(r.call_put), px = +r.settlement_price > 0 ? +r.settlement_price : +r.close > 0 ? +r.close : 0, oi = +r.open_interest || 0;
+    let s = g.S.get(K); if (!s){ s = { K, c:0, p:0, co:0, po:0 }; g.S.set(K, s); }
+    if (call){ s.c = px; s.co = oi; } else { s.p = px; s.po = oi; }
+    g.oi += oi;
+  }
+  const list = [...ex.values()].sort((a, b) => a.exp < b.exp ? -1 : 1);
+  const one = g => {
+    let best = null; for (const s of g.S.values()) if (s.c > 0 && s.p > 0){ const df = Math.abs(s.c - s.p); if (!best || df < best.df) best = { df, s }; }
+    if (!best) return null;
+    const F = best.s.K + best.s.c - best.s.p;
+    let a = null; for (const s of g.S.values()) if (s.c > 0 && s.p > 0 && (!a || Math.abs(s.K - F) < Math.abs(a.K - F))) a = s;
+    const T = Math.max(0.15, atmDD(d, g.exp) - 0.01) / 365, st = a.c + a.p, iv = atmIVst(st, F, a.K, T);
+    return { code:g.code, exp:g.exp, F:Math.round(F * 10) / 10, K:a.K, c:a.c, p:a.p, st:Math.round(st * 10) / 10, iv:isFinite(iv) ? Math.round(iv * 1e4) / 1e4 : null, n:weekdaysBetween(d, g.exp) };
+  };
+  const near = list.length ? one(list[0]) : null;
+  const g7 = list.find(g => atmDD(d, g.exp) >= 7), w = g7 ? one(g7) : null;
+  // 壓力、支撐：最近、而且未平倉夠多（至少最多那個的 30%）的到期
+  let cw = null, pw = null, cwOI = 0, pwOI = 0, wc = '';
+  if (near){ const mx = Math.max(...list.map(g => g.oi)), g = list.find(x => x.oi >= mx * 0.3) || list[0], F = near.F; wc = g.code;
+    for (const s of g.S.values()){ if (s.K >= F && s.co > cwOI){ cwOI = s.co; cw = s.K; } if (s.K <= F && s.po > pwOI){ pwOI = s.po; pw = s.K; } } }
+  const iv = w && w.iv > 0 ? w.iv : near && near.iv > 0 ? near.iv : null;
+  return { iv, c7:w ? w.code : '', near, cw, cwOI, pw, pwOI, wc };
+}
+
+// 台指期日線（日盤，近月接續）
+function atmTXLoad(){
+  if (ATM.txP || (ATM.txFail && Date.now() - ATM.txFail < 90e3)) return;
+  if (ATM.tx && Date.now() - ATM.tx.t < 10 * 60e3) return;
+  ATM.txP = (async () => {
+    const today = tpNow().date, c = ATM.tx || await DSTORE.get('atm:tx');
+    if (c && c.rows && c.rows.length && Date.now() - c.t < 10 * 60e3){ ATM.tx = c; return; }
+    if (c && c.rows) ATM.tx = c;
+    if (!getToken()) throw new Error('要先貼 FinMind 憑證');
+    const from = c && c.rows && c.rows.length ? shiftDay(c.rows[c.rows.length - 1][0], -7) : shiftDay(today, -420);
+    const data = await finmind({ dataset:'TaiwanFuturesDaily', data_id:'TX', start_date:from, end_date:today });
+    const rows = mergeRows(c && c.rows ? c.rows : [], futuresRows(data, false));
+    if (!rows.length) throw new Error('讀不到台指期日資料');
+    ATM.tx = { t:Date.now(), rows:rows.slice(-400) }; DSTORE.put('atm:tx', ATM.tx); ATM.txErr = '';
+  })().catch(e => { ATM.txErr = e.message; ATM.txFail = Date.now(); }).finally(() => { ATM.txP = null; ATM.ser = null; recomputeSoon(); atmRenderSoon(); });
+}
+// 每天的隱含波動率、價平和：先讀網站快照，再用 FinMind 補最近的日子（一天一次，只存摘要）
+function atmHistLoad(p){
+  if (ATM.histP || (ATM.histFail && Date.now() - ATM.histFail < 120e3)) return;
+  const now = tpNow(), chk = now.date + (now.mins >= 1000 ? 'b' : 'a');
+  if (ATM.hist && ATM.hist.chk === chk) return;
+  if (ATM.todayT && Date.now() - ATM.todayT < 15 * 60e3) return;     // 今天的選擇權日資料還沒公布：15 分鐘後再試
+  ATM.histP = (async () => {
+    const H = ATM.hist || await DSTORE.get('atm:hist') || { v:1, days:{} }; ATM.hist = H;
+    if (!H.seed){
+      try { const r = await fetch('data/txo/iv.json?t=' + now.date, { cache:'no-store' });
+        if (r.ok){ const j = await r.json(), ds = j.days || []; for (const x of ds) if (x.near > 0 && !H.days[x.d]) H.days[x.d] = { iv:x.near / 100, c7:x.nc, src:'s' }; H.seed = ds.length ? ds[ds.length - 1].d : '-'; } } catch (e){}
+      ATM.ser = null; recomputeSoon();
+    }
+    if (!getToken()) throw new Error('要先貼 FinMind 憑證，才能補最近幾天的選擇權資料');
+    const ds = await tradingDates(Math.max(20, p.days | 0));
+    const need = ds.filter(d => !H.days[d] && (d < now.date || now.mins >= 1000)).reverse().slice(0, Math.max(1, p.maxFetch | 0));
+    let k = 0, waitToday = false;
+    for (const d of need){
+      k++; ATM.msg = '補台指選擇權日資料 ' + k + '／' + need.length + '（' + d + '）'; atmRenderSoon();
+      let rows = await DSTORE.get('ops:d:' + d);
+      if (!rows || !rows.length) rows = await finmind({ dataset:'TaiwanOptionDaily', data_id:'TXO', start_date:d, end_date:d });
+      const sm = rows && rows.length ? atmSum(rows, d) : null;
+      if (d === now.date && (!sm || !sm.near)){ waitToday = true; continue; }   // 今天還沒公布，不要記成「沒資料」
+      H.days[d] = sm || { none:1 };
+      if (k % 3 === 0 || k === need.length){ DSTORE.put('atm:hist', H); ATM.ser = null; recomputeSoon(); }
+    }
+    const keys = Object.keys(H.days).sort(); if (keys.length > 520) for (const d of keys.slice(0, keys.length - 520)) delete H.days[d];
+    if (waitToday) ATM.todayT = Date.now(); else { H.chk = chk; ATM.todayT = 0; }
+    DSTORE.put('atm:hist', H); ATM.msg = ''; ATM.histErr = '';
+  })().catch(e => { ATM.histErr = e.message; ATM.histFail = Date.now(); ATM.msg = ''; }).finally(() => { ATM.histP = null; ATM.ser = null; recomputeSoon(); atmRenderSoon(); });
+}
+// 每天：預期波動、當天走了幾倍、實際波動、隱含波動率在 60 天裡的位置，再加上整段資料的統計
+function atmSeries(p){
+  const T = ATM.tx, H = ATM.hist; if (!T || !T.rows || T.rows.length < 30) return null;
+  const key = T.t + '|' + (H ? Object.keys(H.days).length + '|' + H.chk : 0) + '|' + p.kTrig + '|' + p.kHot + '|' + p.rvN;
+  if (ATM.ser && ATM.ser.key === key) return ATM.ser;
+  const rows = T.rows, n = rows.length, D = rows.map(r => r[0]), O = rows.map(r => r[1]), Hh = rows.map(r => r[2]), L = rows.map(r => r[3]), C = rows.map(r => r[4]);
+  const IV = nanArr(n), src = new Array(n).fill(''), NEAR = new Array(n).fill(null);
+  let lv = NaN, age = 9;
+  for (let i = 0; i < n; i++){ const h = H && H.days[D[i]];
+    if (h && h.iv > 0){ lv = h.iv; age = 0; src[i] = h.src === 's' ? 's' : 'f'; } else age++;
+    if (age <= 3) IV[i] = lv;
+    if (h && h.near) NEAR[i] = Object.assign({ cw:h.cw, pw:h.pw, cwOI:h.cwOI, pwOI:h.pwOI }, h.near); }
+  const EM = nanArr(n), Z = nanArr(n), ZH = nanArr(n), ZL = nanArr(n), ZO = nanArr(n), RV = nanArr(n), PCT = nanArr(n);
+  for (let i = 0; i < n; i++){
+    if (IV[i] > 0) EM[i] = C[i] * IV[i] / Math.sqrt(252);
+    if (i > 0 && EM[i - 1] > 0){ const e = EM[i - 1], c0 = C[i - 1]; Z[i] = (C[i] - c0) / e; ZH[i] = (Hh[i] - c0) / e; ZL[i] = (L[i] - c0) / e; ZO[i] = (O[i] - c0) / e; }
+  }
+  const N = Math.max(3, p.rvN | 0);
+  for (let i = N; i < n; i++){ let a = 0, b = 0;
+    for (let k = i - N + 1; k <= i; k++){ const x = Math.log(C[k] / C[k - 1]); a += x * x; const y = Math.log(Hh[k] / L[k]); b += y * y; }
+    RV[i] = Math.sqrt((a / N + b / N / (4 * Math.LN2)) / 2 * 252); }
+  for (let i = 0; i < n; i++){ if (!(IV[i] > 0)) continue; let m = 0, t = 0;
+    for (let k = Math.max(0, i - 59); k <= i; k++) if (IV[k] > 0){ t++; if (IV[k] <= IV[i]) m++; }
+    if (t >= 15) PCT[i] = m / t; }
+  // 統計（都用「倍預期波動」當單位）
+  const k = p.kTrig, hot = p.kHot, st = {};
+  const add = (g, v0, v1) => { const q = st[g] || (st[g] = { n:0, s0:0, p0:0, n0:0, s1:0, p1:0, n1:0 }); q.n++;
+    if (!isNaN(v0)){ q.n0++; q.s0 += v0; if (v0 > 0) q.p0++; } if (!isNaN(v1)){ q.n1++; q.s1 += v1; if (v1 > 0) q.p1++; } };
+  for (let i = 1; i < n - 1; i++){
+    const e = EM[i - 1]; if (!(e > 0)) continue;
+    const up = ZH[i] >= k, dn = ZL[i] <= -k;
+    if (up !== dn){ const s = up ? 1 : -1, trig = C[i - 1] + s * k * e;
+      if (ZO[i] * s >= k) add('gap', (C[i] - O[i]) * s / e, (C[i + 1] - O[i]) * s / e);
+      else add('touch', (C[i] - trig) * s / e, (C[i + 1] - trig) * s / e); }
+    const az = Math.abs(Z[i]), sg = Z[i] >= 0 ? 1 : -1, nx = (C[i + 1] - C[i]) * sg / e;
+    if (az >= hot) add('hot', NaN, nx); else if (az >= k) add('close', NaN, nx); else add('in', NaN, Math.abs(C[i + 1] - C[i]) / e - 0.798);
+    const e0 = EM[i];
+    if (e0 > 0 && i + 2 < n && PCT[i] >= 0){
+      const w1 = Math.abs(C[i + 1] - C[i]) >= e0 * 0.798 ? 1 : 0, w2 = Math.abs(C[i + 2] - C[i]) >= e0 * 0.798 * Math.SQRT2 ? 1 : 0;
+      for (const g of [PCT[i] < 0.3 ? 'sqLo' : PCT[i] >= 0.7 ? 'sqHi' : 'sqMid', 'sqAll']){ const q = st[g] || (st[g] = { n:0, w1:0, w2:0 }); q.n++; q.w1 += w1; q.w2 += w2; }
+    }
+  }
+  ATM.ser = { key, n, D, O, H:Hh, L, C, IV, src, NEAR, EM, Z, ZH, ZL, ZO, RV, PCT, st, idx:new Map(D.map((d, i) => [d, i])) };
+  return ATM.ser;
+}
+// 最後一個「日期 < x」（或 ≤ x）的位置
+function atmBefore(D, x, eq){ let lo = 0, hi = D.length - 1, ans = -1; while (lo <= hi){ const m = (lo + hi) >> 1; if (eq ? D[m] <= x : D[m] < x){ ans = m; lo = m + 1; } else hi = m - 1; } return ans; }
+// 今天日盤收盤價（日資料還沒公布時，從圖上的台指期 K 棒找）
+function atmTodayClose(){
+  if (!RAW || RAW.sample || !FUTS[RAW.id] || !B || !B.n) return NaN;
+  const today = tpNow().date;
+  for (let i = B.n - 1; i >= 0; i--){ const d = B.d[i]; if (d.slice(0, 10) < today) break; if (d.slice(0, 10) !== today) continue;
+    if (!B.intra) return B.c[i]; const t = d.slice(11, 16); if (t && t <= '13:45' && t >= '08:45') return B.c[i]; }
+  return NaN;
+}
+// 一個時段的參考：日盤＝前一個交易日的日盤收盤；夜盤＝同一天的日盤收盤
+function atmRef(s, sessDate, night){
+  let i = atmBefore(s.D, sessDate, night);
+  if (night && s.D[i] !== sessDate){
+    if (sessDate === tpNow().date){ const c = atmTodayClose(), iv = s.IV[s.n - 1]; if (c > 0 && iv > 0) return { d:sessDate, c, iv, em:c * iv / Math.sqrt(252), est:true, i:-1 }; }
+    return null;
+  }
+  if (i < 0 || !(s.EM[i] > 0)) return null;
+  return { d:s.D[i], c:s.C[i], iv:s.IV[i], em:s.EM[i], i };
+}
+// 現在這個時段的參考
+function atmRefNow(s){
+  const now = tpNow(), wk = now.dow >= 1 && now.dow <= 5;
+  if (wk && now.mins >= 825) return atmRef(s, now.date, true) || atmRef(s, now.date, false);
+  if ((now.dow >= 2 && now.dow <= 6) && now.mins < 302) return atmRef(s, shiftDay(now.date, now.dow === 1 ? -3 : -1), true) || atmRef(s, now.date, false);
+  return atmRef(s, now.date, false);
+}
+function atmSessLive(){ const { mins:m, dow } = tpNow(), wk = dow >= 1 && dow <= 5; if (wk && m >= 525 && m <= 825) return 'D'; if ((wk && m >= 900) || (dow >= 2 && dow <= 6 && m < 300)) return 'N'; return null; }
+
+function calcATM(B, p){
+  const n = B.n;
+  if (!RAW || RAW.sample || !FUTS[RAW.id]) return { error:'價平和噴出只對應台指期（大台、小台、微台）' };
+  if (B.iv === 'W' || B.iv === 'M') return { error:'價平和噴出請看日 K 或分 K（週、月 K 沒有意義）' };
+  atmTXLoad(); atmHistLoad(p);
+  const s = atmSeries(p);
+  if (!s) return { error:ATM.txErr || '台指期日資料載入中…' };
+  const k = p.kTrig, hot = p.kHot;
+  const Z = nanArr(n), ZH = nanArr(n), ZL = nanArr(n), REFC = nanArr(n), EMv = nanArr(n), brk = new Uint8Array(n), ev = [], sig = [], tag = Array.from({ length:n }, () => []);
+  const refs = new Array(n).fill(null), cache = new Map();
+  for (let i = 0; i < n; i++){
+    let ref;
+    if (B.intra){ const sk = opSessOf(B.d[i]); if (!cache.has(sk)) cache.set(sk, atmRef(s, sk.slice(0, 10), sk.endsWith('N'))); ref = cache.get(sk);
+      brk[i] = i === 0 || opSessOf(B.d[i - 1]) !== sk ? 1 : 0; }
+    else { const d = B.d[i].slice(0, 10); ref = atmRef(s, d, false); }
+    if (!ref) continue;
+    refs[i] = ref; REFC[i] = ref.c; EMv[i] = ref.em;
+    Z[i] = (B.c[i] - ref.c) / ref.em; ZH[i] = (B.h[i] - ref.c) / ref.em; ZL[i] = (B.l[i] - ref.c) / ref.em;
+  }
+  const cU = p.cUp, cD = p.cDn, mk = (i, up, t, col) => { ev.push({ i, y:up ? Math.max(Z[i], ZH[i] || Z[i]) : Math.min(Z[i], ZL[i] || Z[i]), shape:up ? 'labelDown' : 'labelUp', text:t, col, tcol:'#fff', size:0.85, dy:up ? -4 : 4 }); sig.push({ i, src:'價平和噴出', text:t, col }); tag[i].push([t, col]); };
+  if (p.showMk){
+    if (B.intra){
+      let fu = false, fd = false, hu = false, hd = false;
+      for (let i = 0; i < n; i++){ if (brk[i]){ fu = fd = hu = hd = false; } if (isNaN(Z[i])) continue;
+        if (!fu && Z[i] >= k){ fu = true; mk(i, true, '噴↑', cU); }
+        if (!fd && Z[i] <= -k){ fd = true; mk(i, false, '噴↓', cD); }
+        if (p.showHot && !hu && Z[i] >= hot){ hu = true; mk(i, true, '過熱', p.cHot); }
+        if (p.showHot && !hd && Z[i] <= -hot){ hd = true; mk(i, false, '過熱', p.cHot); } }
+    } else {
+      for (let i = 1; i < n; i++){ if (isNaN(Z[i])) continue; const up = ZH[i] >= k, dn = ZL[i] <= -k;
+        const lim = Math.max(2.2, hot + 0.7), tri = (u, t, c) => { ev.push({ i, y:u ? Math.min(lim, ZH[i]) : Math.max(-lim, ZL[i]), shape:u ? 'triDown' : 'triUp', col:c, size:0.75, dy:u ? -7 : 7 }); sig.push({ i, src:'價平和噴出', text:t, col:c }); tag[i].push([t + (Math.abs(Z[i]) >= k ? '（收盤也在防線外）' : '（收盤回到防線內）'), c]); };
+        if (up && !dn) tri(true, '噴↑ 盤中越過防線', cU); else if (dn && !up) tri(false, '噴↓ 盤中跌破防線', cD); else if (up && dn) tag[i].push(['上下都破（亂流，不算）', CC.axis]);
+        if (p.showHot && Math.abs(Z[i]) >= hot) tag[i].push(['收盤超過過熱線', p.cHot]); }
+    }
+  }
+  return { Z, ZH, ZL, REFC, EMv, refs, brk, ev, sig, tag, s, main:[] };
+}
+function drawATM(p, i0, i1, ci){
+  const r = R.atm, q = P.atm;
+  if (!r || r.error){ S = makeScale(p.top, p.h, -1, 1, 26, 6); legend([[['價平和噴出  ' + (r ? r.error : ''), r && /載入中/.test(r.error || '') ? CC.axis : '#ef6a5f']]], p.top); return; }
+  const k = q.kTrig, hot = q.kHot, lim = Math.max(2.2, hot + 0.7), light = UI.theme === 'light';
+  S = makeScale(p.top, p.h, ...rng('atm', -lim, lim), 24, 6);
+  const W = plotW(), hl = (v, col, w, dash) => { const y = Math.round(S.y(v)) + 0.5; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); ctx.setLineDash([]); };
+  // 防線之內（賣方區間）淡底色；防線、過熱線、0 軸
+  ctx.fillStyle = rgba(CC.axis, light ? 93 : 94); ctx.fillRect(0, S.y(k), W, S.y(-k) - S.y(k));
+  hl(0, rgba(CC.axis, 55), 1, [3, 3]);
+  hl(k, rgba(q.cUp, 20), 1.5); hl(-k, rgba(q.cDn, 20), 1.5);
+  hl(hot, rgba(q.cHot, 35), 1, [5, 4]); hl(-hot, rgba(q.cHot, 35), 1, [5, 4]);
+  const col = i => { const z = r.Z[i]; return z >= k ? q.cUp : z <= -k ? q.cDn : (light ? '#2a3140' : q.cLine); };
+  if (B.intra){
+    // 分 K：一條線，每個時段從 0 附近開始；超過防線的那段塗色
+    fillBetween(i => Math.max(r.Z[i], k), () => k, i => r.brk[i] ? null : rgba(q.cUp, light ? 72 : 70), i0, i1);
+    fillBetween(i => Math.min(r.Z[i], -k), () => -k, i => r.brk[i] ? null : rgba(q.cDn, light ? 72 : 70), i0, i1);
+    strokeSeries(i => r.Z[i], i => r.brk[i] ? null : col(i), i0, i1, q.lineW);
+  } else {
+    // 日 K：每天收盤走了幾倍（柱子），細線＝當天最高、最低走到哪裡
+    const bw = Math.max(1, Math.min(view.barW * 0.62, 12)), y0 = S.y(0);
+    for (let i = i0; i <= i1 && i < B.n; i++){ const z = r.Z[i]; if (isNaN(z)) continue;
+      const y = S.y(Math.max(-lim, Math.min(lim, z))), a = Math.abs(z) >= k ? 10 : 62;
+      if (view.barW >= 3 && !isNaN(r.ZH[i])){ ctx.strokeStyle = rgba(CC.axis, 55); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(i), S.y(Math.min(lim, r.ZH[i]))); ctx.lineTo(X(i), S.y(Math.max(-lim, r.ZL[i]))); ctx.stroke(); }
+      ctx.fillStyle = rgba(z >= 0 ? q.cUp : q.cDn, a); ctx.fillRect(X(i) - bw / 2, Math.min(y, y0), bw, Math.max(1, Math.abs(y - y0))); }
+  }
+  visibleMarkers(r.ev, i0, i1);
+  // 右邊座標：用最新時段的參考，直接寫價位
+  const lr = r.refs[B.n - 1] || r.refs[ci];
+  ctx.font = '11px "IBM Plex Mono", ui-monospace, monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  for (const [v, c] of [[hot, q.cHot], [k, q.cUp], [0, CC.axis], [-k, q.cDn], [-hot, q.cHot]]){
+    const y = S.y(v); if (y < S.top + 6 || y > S.top + S.h - 4) continue;
+    ctx.fillStyle = ink(c); ctx.fillText(lr ? fmtNum(lr.c + v * lr.em, 0) : (v > 0 ? '+' : '') + v, W + 6, y); }
+  const zl = r.Z[B.n - 1]; if (!isNaN(zl)) axisTag(Math.max(-lim, Math.min(lim, zl)), zl >= k ? q.cUp : zl <= -k ? q.cDn : (light ? '#2a3140' : '#5a6474'), '#fff', () => (zl >= 0 ? '+' : '') + zl.toFixed(2));
+  const z = r.Z[ci], rf = r.refs[ci], parts = [['價平和噴出', CC.axis]];
+  if (isNaN(z) || !rf) parts.push(['這根沒有參考（選擇權資料還沒補到這天）', CC.axis]);
+  else {
+    const st = z >= hot ? ['過熱：已走 ' + z.toFixed(2) + ' 倍，有單分批獲利、沒單不追', q.cHot] : z >= k ? ['噴出向上（越過防線）', q.cUp] : z <= -hot ? ['過熱：已跌 ' + (-z).toFixed(2) + ' 倍，有單分批獲利、沒單不追', q.cHot] : z <= -k ? ['噴出向下（跌破防線）', q.cDn] : Math.abs(z) >= 0.7 * k ? ['接近防線', '#ff9100'] : ['防線內（賣方區間）', CC.axis];
+    parts.push(['位置 ' + (z >= 0 ? '+' : '') + z.toFixed(2) + ' 倍', col(ci)], st, ['參考 ' + fmtNum(rf.c, 0) + (rf.est ? '（今日收盤估）' : ''), CC.axis], ['一天預期 ±' + fmtNum(rf.em, 0) + ' 點', CC.axis],
+      ['防線 ' + fmtNum(rf.c + k * rf.em, 0) + '／' + fmtNum(rf.c - k * rf.em, 0), CC.axis], ['隱含 ' + (rf.iv * 100).toFixed(1) + '%', CC.axis]);
+    if (rf.i >= 0 && r.s.RV[rf.i] > 0) parts.push(['實際 ' + (r.s.RV[rf.i] * 100).toFixed(1) + '%', CC.axis]);
+  }
+  for (const t of r.tag[ci] || []) parts.push(t);
+  if (ATM.msg) parts.push([ATM.msg, CC.axis]); else if (ATM.histErr) parts.push([ATM.histErr, '#ef6a5f']);
+  legend([parts], p.top);
+}
+// 主圖：今天的防線（觸發線）、過熱線，以及最近到期的價平 ± 價平和（結算損益兩平）
+function atmDrawMain(){
+  if (!UI.showATM || !P.atm || !RAW || RAW.sample || !FUTS[RAW.id] || !B || !B.n || B.iv === 'W' || B.iv === 'M') return;
+  const q = P.atm, s = atmSeries(q); if (!s) return;
+  const rf = atmRefNow(s); if (!rf) return;
+  const W = plotW(), lab = [];
+  const hl = (v, col, txt, wd, dash) => { if (!(v > 0)) return; const y = S.y(v); if (y < S.top || y > S.top + S.h) return;
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(W, Math.round(y) + 0.5); ctx.stroke(); ctx.restore();
+    lab.push([y, txt, col]); };
+  const k = q.kTrig, hot = q.kHot;
+  if (q.mainTrig){ hl(rf.c + k * rf.em, rgba(q.cUp, 15), '防線↑ ' + fmtNum(rf.c + k * rf.em, 0) + '（越過＝噴出，買 Call）', 1.6, [7, 4]); hl(rf.c - k * rf.em, rgba(q.cDn, 15), '防線↓ ' + fmtNum(rf.c - k * rf.em, 0) + '（跌破＝噴出，買 Put）', 1.6, [7, 4]); }
+  if (q.mainHot){ hl(rf.c + hot * rf.em, rgba(q.cHot, 30), '過熱 ' + fmtNum(rf.c + hot * rf.em, 0), 1, [2, 4]); hl(rf.c - hot * rf.em, rgba(q.cHot, 30), '過熱 ' + fmtNum(rf.c - hot * rf.em, 0), 1, [2, 4]); }
+  if (q.mainBE){ const nb = atmNearBand(s); if (nb){ hl(nb.K + nb.st, rgba(q.cBE, 25), '價平和上緣 ' + fmtNum(nb.K + nb.st, 0) + '（' + atmLabel(nb.code, nb.exp) + ' 結算）', 1, [1, 3]); hl(nb.K - nb.st, rgba(q.cBE, 25), '價平和下緣 ' + fmtNum(nb.K - nb.st, 0), 1, [1, 3]); } }
+  ctx.font = '600 11px "Noto Sans TC", sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  lab.sort((a, b) => a[0] - b[0]); for (let j = 1; j < lab.length; j++) if (lab[j][0] - lab[j - 1][0] < 17) lab[j][0] = lab[j - 1][0] + 17;
+  for (const [y, t, c] of lab){ const tw = ctx.measureText(t).width; ctx.fillStyle = rgba(CC.bg || '#0d1016', 20); ctx.fillRect(6, y - 8, tw + 8, 16); ctx.fillStyle = ink(c); ctx.fillText(t, 10, y + 0.5); }
+}
+// 最近到期的價平、價平和：有即時報價用即時，否則用最新一天的結算價
+function atmNearBand(s){
+  const C = OPS.chain, today = tpNow().date;
+  if (C && C.exps && C.exps.length && Date.now() - C.at < 30 * 60e3){
+    const g = C.exps.find(x => x.tdays >= 0.3) || C.exps[0], r = g.rows.find(x => x.K === g.atmK);
+    if (r && r.C.mid > 0 && r.P.mid > 0) return { code:g.code, exp:g.exp, K:r.K, st:r.C.mid + r.P.mid, live:C.live, n:g.tdays }; }
+  for (let i = s.n - 1; i >= Math.max(0, s.n - 4); i--){ const nr = s.NEAR[i]; if (nr && nr.exp > today || (nr && nr.exp === today && tpNow().mins < 810)) return Object.assign({ live:false }, nr); }
+  return null;
+}
+
+/* ───── 價平和操作面板 ───── */
+function atmRenderSoon(){ clearTimeout(ATM.rT); ATM.rT = setTimeout(() => { try { atmRender(); } catch (e){ const b = document.getElementById('atmBox'); if (b) b.innerHTML = '<div class="atmwarn">面板錯誤：' + esc(e.message) + '</div>'; } }, 120); }
+function atmIsTX(){ return !!(RAW && !RAW.sample && FUTS[RAW.id]); }
+function atmPanelSync(){
+  const sec = document.getElementById('atmSec'); if (!sec) return;
+  const on = atmIsTX(); sec.hidden = !on; const bt = document.getElementById('btnATM'); if (bt){ bt.hidden = !on; bt.setAttribute('aria-pressed', String(!!UI.atmOpen)); }
+  if (!on) return;
+  atmTXLoad(); atmHistLoad(P.atm);
+  if (UI.atmOpen && getToken() && !OPS.busy && (!OPS.chain || Date.now() - OPS.chain.at > (atmSessLive() ? 120e3 : 30 * 60e3)) && Date.now() - ATM.poll > 60e3){ ATM.poll = Date.now(); opsLoad().finally(atmRenderSoon); }
+  atmRenderSoon();
+}
+// 盤中：面板打開、看著這頁時每 90 秒更新一次選擇權報價（圖上的台指期本來就每 30 秒更新）
+setInterval(() => { try {
+  if (!UI.atmOpen || !atmIsTX() || document.hidden || OPS.busy || !getToken() || !atmSessLive()) return;
+  const sec = document.getElementById('atmSec'); if (!sec || sec.hidden) return;
+  if (Date.now() - ATM.poll < 90e3) { atmRenderSoon(); return; }
+  ATM.poll = Date.now(); opsLoad().finally(atmRenderSoon);
+} catch (e){} }, 15e3);
+// 現在的台指期價格：圖上的即時 K 棒（台指期才有）
+function atmPxNow(rf){
+  if (atmIsTX() && B && B.n){ const d = B.d[B.n - 1].slice(0, 10); if (d >= rf.d || B.intra) return { px:B.c[B.n - 1], src:UI.live && LIVE.t && LIVE.id === RAW.id ? '即時 ' + LIVE.t.slice(0, 5) : '圖上最後一根' }; }
+  return { px:rf.c, src:'參考價' };
+}
+function atmPick(g, call, delta, Fx){
+  let best = null;
+  for (const r of g.rows){ const o = call ? r.C : r.P; if (!(r.iv > 0) || !(o.mid > 0)) continue;
+    const dl = Math.abs(b76g(Fx, r.K, g.T, r.iv, call).delta), df = Math.abs(dl - delta);
+    if (!best || df < best.df) best = { df, r }; }
+  return best && best.r;
+}
+const atmAsk = o => o.ask > 0 && o.bid > 0 && o.ask >= o.bid ? o.ask : o.mid;
+function atmCard(title, g, r, call, cx, at){
+  const o = call ? r.C : r.P, s = call ? 1 : -1, Fx = g.F + ((at != null ? at : cx.px) - cx.px);
+  const px = at != null ? Math.max(0.1, b76(Fx, r.K, g.T, r.iv, call)) : atmAsk(o);
+  const be = r.K + s * px, tgt = cx.ref + s * cx.hot * cx.em, Tn = Math.max(g.T - 0.3 / 365, 0.1 / 365);
+  const valT = b76(g.F + (tgt - cx.px), r.K, Tn, r.iv, call), gk = b76g(Fx, r.K, g.T, r.iv, call);
+  const sd = r.iv * Math.sqrt(g.T), d2 = (Math.log(Fx / be) - sd * sd / 2) / sd;
+  return { title, g, K:r.K, call, px, bid:o.bid, ask:o.ask, delta:gk.delta, theta:gk.theta, oi:o.oi, be, tgt, valT, stop:cx.ref + s * (cx.k - 0.3) * cx.em,
+    pWin:call ? ONC(d2) : ONC(-d2), at, legs:[{ K:r.K, call, px, q:1, iv:r.iv }] };
+}
+function atmSpread(title, g, call, cx){
+  const a = atmPick(g, call, 0.5, g.F), b = atmPick(g, call, 0.2, g.F); if (!a || !b || a.K === b.K) return null;
+  const oa = call ? a.C : a.P, ob = call ? b.C : b.P, pa = atmAsk(oa), pb = ob.bid > 0 ? ob.bid : ob.mid, debit = pa - pb, w = Math.abs(b.K - a.K);
+  if (!(debit > 0)) return null;
+  return { title, g, spread:true, call, K:a.K, K2:b.K, px:debit, maxP:w - debit, be:a.K + (call ? 1 : -1) * debit, legs:[{ K:a.K, call, px:pa, q:1, iv:a.iv }, { K:b.K, call, px:pb, q:-1, iv:b.iv }] };
+}
+function atmStraddle(title, g, cx){
+  const r = g.rows.reduce((a, x) => !a || Math.abs(x.K - g.F) < Math.abs(a.K - g.F) ? x : a, null); if (!r) return null;
+  const c = atmAsk(r.C), p = atmAsk(r.P), cost = c + p; if (!(cost > 0)) return null;
+  const Tn = Math.max(g.T - 1 / 365, 0.15 / 365), mv = cx.hot * cx.em, v = x => b76(g.F + x, r.K, Tn, r.iv, true) + b76(g.F + x, r.K, Tn, r.iv, false);
+  return { title, g, straddle:true, K:r.K, px:cost, c, p, beU:r.K + cost, beD:r.K - cost, valMove:(v(mv) + v(-mv)) / 2, valFlat:v(0), legs:[{ K:r.K, call:true, px:c, q:1, iv:r.iv }, { K:r.K, call:false, px:p, q:1, iv:r.iv }] };
+}
+function atmState(){
+  const p = P.atm, s = atmSeries(p); if (!s) return null;
+  const rf = atmRefNow(s); if (!rf) return { s, err:'選擇權資料還沒補到最近的交易日' };
+  const { px, src } = atmPxNow(rf), k = p.kTrig, hot = p.kHot, z = (px - rf.c) / rf.em, li = s.n - 1;
+  const st = z >= hot ? 'hotUp' : z >= k ? 'up' : z <= -hot ? 'hotDn' : z <= -k ? 'dn' : Math.abs(z) >= 0.7 * k ? 'near' : 'range';
+  const iv = rf.iv, rv = s.RV[rf.i >= 0 ? rf.i : li], pct = s.PCT[rf.i >= 0 ? rf.i : li];
+  return { s, rf, px, src, z, st, k, hot, em:rf.em, ref:rf.c, iv, rv, pct, cheap:rv / iv, live:atmSessLive() };
+}
+function atmCardsFor(A, C){
+  const p = P.atm, cx = { px:A.px, ref:A.ref, em:A.em, k:A.k, hot:A.hot }, out = [];
+  if (!C || !C.exps || !C.exps.length) return out;
+  const g1 = ATM.sel !== 'auto' && C.exps.find(x => x.code === ATM.sel) || C.exps.find(g => g.tdays >= p.minDays) || C.exps[0];
+  const g2 = ATM.sel !== 'auto' && C.exps.find(x => x.code === ATM.sel) || C.exps.find(g => g.tdays >= p.minDaysS) || g1;
+  const one = (t, call, dl, at) => { const Fx = g1.F + ((at != null ? at : A.px) - A.px), r = atmPick(g1, call, dl, Fx); return r ? atmCard(t, g1, r, call, cx, at) : null; };
+  if (A.st === 'up' || A.st === 'dn'){ const call = A.st === 'up';
+    out.push(one('主要建議', call, p.dMain), one('穩健（價平附近，比較不怕時間）', call, p.dSafe), one('積極（便宜、要走得遠）', call, p.dAgg)); }
+  else if (A.st === 'hotUp' || A.st === 'hotDn'){ const call = A.st === 'hotUp';
+    out.push(atmSpread('沒單想追：改用價差（買一檔、賣一檔，成本低、不怕回檔殺波動）', g1, call, cx)); }
+  else {
+    const up = A.ref + A.k * A.em, dn = A.ref - A.k * A.em;
+    out.push(one('條件單：漲過 ' + atmN(up) + ' 才買', true, p.dMain, up), one('條件單：跌破 ' + atmN(dn) + ' 才買', false, p.dMain, dn));
+    out.push(atmStraddle('雙向（不猜方向，事件前）', g2, cx));
+  }
+  return out.filter(Boolean);
+}
+function atmRender(){
+  const box = document.getElementById('atmBox'), sec = document.getElementById('atmSec'); if (!box || !sec || sec.hidden) return;
+  document.getElementById('togAtmBody').setAttribute('aria-pressed', String(!!UI.atmOpen)); box.hidden = !UI.atmOpen; if (!UI.atmOpen) return;
+  const ae = document.activeElement; if (ae && box.contains(ae) && /INPUT|SELECT/.test(ae.tagName)) return;
+  const p = P.atm, A = atmState(), C = OPS.chain;
+  if (!A){ box.innerHTML = '<div class="note2">' + esc(ATM.txErr || ATM.msg || '台指期日資料載入中…') + '</div>'; return; }
+  if (A.err){ box.innerHTML = '<div class="note2">' + esc(A.err + (ATM.msg ? '・' + ATM.msg : '') + (ATM.histErr ? '・' + ATM.histErr : '')) + '</div>'; return; }
+  const k = A.k, hot = A.hot, up = A.ref + k * A.em, dn = A.ref - k * A.em, hu = A.ref + hot * A.em, hd = A.ref - hot * A.em;
+  const BADGE = { up:['噴出向上', 'var(--up)'], dn:['噴出向下', 'var(--down)'], hotUp:['過熱（漲太多）', '#8e24aa'], hotDn:['過熱（跌太多）', '#8e24aa'], near:['接近防線', '#ff9100'], range:['防線內・等待', '#5d6676'] }[A.st];
+  const ACT = {
+    up:'買 Call（看漲買權）：越過賣方防線 ' + atmN(up) + '，賣方要追價避險',
+    dn:'買 Put（看跌賣權）：跌破賣方防線 ' + atmN(dn) + '，賣方要追價避險',
+    hotUp:'已漲 ' + A.z.toFixed(2) + ' 倍預期：手上的 Call 分批獲利；沒單不追，要追用價差',
+    hotDn:'已跌 ' + (-A.z).toFixed(2) + ' 倍預期：手上的 Put 分批獲利；沒單不追，要追用價差',
+    near:(A.z > 0 ? '離防線↑ 還差 ' + atmN(up - A.px) + ' 點' : '離防線↓ 還差 ' + atmN(A.px - dn) + ' 點') + '：先把條件單準備好，越過才進場',
+    range:'在賣方防線之內，不追：漲過 ' + atmN(up) + ' 買 Call、跌破 ' + atmN(dn) + ' 買 Put' }[A.st];
+  const nb = atmNearBand(A.s), stt = A.s.st, f = (q, a) => q && q['n' + a] ? (q['s' + a] / q['n' + a] >= 0 ? '+' : '') + (q['s' + a] / q['n' + a]).toFixed(2) + ' 倍・' + Math.round(q['p' + a] / q['n' + a] * 100) + '%' : '—';
+  const warn = [];
+  if (A.pct >= 0.8 && A.cheap < 0.85) warn.push('選擇權偏貴（隱含波動率在近 60 天的高檔、又比實際波動高）：買方容易「看對還虧」，口數減半或改用價差。');
+  if (A.pct <= 0.2) warn.push('價平和壓得很低（隱含波動率在近 60 天低檔）：權利金便宜，但歷史上 1～2 天內常常繼續安靜，別因為便宜就提前買，等越過防線。');
+  const cards = atmCardsFor(A, C);
+  if (cards.length && cards[0].g && cards[0].g.tdays < 1) warn.push('最近的到期 ' + atmLabel(cards[0].g.code, cards[0].g.exp) + ' 剩不到 1 個交易日，時間價值掉最快；除非是買樂透，請在上面改選下一個到期。');
+  if (ATM.card >= cards.length) ATM.card = 0;
+  let h = '<div class="atmhero" style="border-color:' + BADGE[1] + '"><div class="st"><span class="badge" style="background:' + BADGE[1] + '">' + BADGE[0] + '</span><span class="act">' + esc(ACT) + '</span></div>' +
+    '<div class="why">台指期 <b>' + atmN(A.px) + '</b>（' + esc(A.src) + '）・參考 ' + atmN(A.ref) + '（' + A.rf.d.slice(5).replace('-', '/') + (A.rf.est ? ' 收盤估' : ' 日盤收盤') + '）・位置 <b>' + (A.z >= 0 ? '+' : '') + A.z.toFixed(2) + ' 倍</b>一天預期波動（±' + atmN(A.em) + ' 點）' +
+    (A.live ? '' : '・現在沒有開盤，價格是最後成交') + '</div></div>';
+  for (const w of warn) h += '<div class="atmwarn">' + esc(w) + '</div>';
+  h += '<canvas class="atmgauge" id="atmGauge"></canvas>';
+  h += '<div class="valsum">' +
+    '<div class="vt"><div class="k">防線↑（買 Call 觸發）</div><div class="v" style="color:var(--up)">' + atmN(up) + '</div><div class="s">過熱 ' + atmN(hu) + '</div></div>' +
+    '<div class="vt"><div class="k">防線↓（買 Put 觸發）</div><div class="v" style="color:var(--down)">' + atmN(dn) + '</div><div class="s">過熱 ' + atmN(hd) + '</div></div>' +
+    '<div class="vt"><div class="k">一天預期波動</div><div class="v">±' + atmN(A.em) + '</div><div class="s">隱含波動率 ' + (A.iv * 100).toFixed(1) + '%（剩 7 天以上那個到期）</div></div>' +
+    (nb ? '<div class="vt"><div class="k">價平和・' + esc(atmLabel(nb.code, nb.exp)) + '</div><div class="v">' + atmPt(nb.st) + '</div><div class="s">價平 ' + atmN(nb.K) + '・結算區間 ' + atmN(nb.K - nb.st) + '～' + atmN(nb.K + nb.st) + (nb.live ? '（即時）' : '（結算價）') + '</div></div>' : '') +
+    '<div class="vt"><div class="k">便宜度（實際 ÷ 隱含）</div><div class="v">' + (isFinite(A.cheap) ? A.cheap.toFixed(2) : '—') + '</div><div class="s">實際波動 ' + (A.rv * 100).toFixed(1) + '%（近 ' + p.rvN + ' 天）；&gt;1 選擇權便宜、&lt;0.8 偏貴</div></div>' +
+    '<div class="vt"><div class="k">價平和壓縮程度</div><div class="v">' + (isFinite(A.pct) ? Math.round(A.pct * 100) + '%' : '—') + '</div><div class="s">隱含波動率在近 60 天的位置；越低＝價平和壓得越扁</div></div>' +
+    '</div>';
+  // 合約選擇
+  const exps = C && C.exps ? C.exps : [];
+  h += '<div class="row"><span class="note2">到期：</span><div class="seg"><button data-atm="sel" data-v="auto" aria-pressed="' + (ATM.sel === 'auto') + '">自動</button>' +
+    exps.map(g => '<button data-atm="sel" data-v="' + esc(g.code) + '" aria-pressed="' + (ATM.sel === g.code) + '">' + esc(atmLabel(g.code, g.exp)) + '<small> 剩' + g.tdays.toFixed(1) + '天</small></button>').join('') + '</div>' +
+    '<button data-atm="load">' + (OPS.busy ? '讀取中…' : '更新報價') + '</button><span class="note2">' + esc(OPS.msg || (getToken() ? '' : '先到「指標設定 → 資料與顯示」貼上 FinMind 憑證')) + '</span></div>';
+  if (!C) h += '<div class="note2">按「更新報價」讀台指選擇權報價後，這裡會列出要買哪一個到期、哪個履約價的 Call／Put、多少錢、到哪裡停利停損。</div>';
+  if (cards.length){
+    h += '<div class="atmcards">' + cards.map((c, j) => atmCardHTML(c, j, A)).join('') + '</div>';
+    h += '<canvas class="atmpay" id="atmPay"></canvas><div class="note2" id="atmPayNote"></div>';
+    const g = cards[ATM.card].g; if (g) h += atmChainHTML(g, cards, A);
+  }
+  // 歷史統計
+  const sq = k2 => stt[k2] ? Math.round(stt[k2].w1 / stt[k2].n * 100) + '%／' + Math.round(stt[k2].w2 / stt[k2].n * 100) + '%（' + stt[k2].n + ' 天）' : '—';
+  h += '<details class="atmstat"><summary>這套規則過去準不準（用這台裝置的台指期＋隱含波動率資料，從 ' + (A.s.D.find((d, i) => A.s.EM[i] > 0) || '') + ' 起算）</summary>' +
+    '<div class="vtabw"><table class="vtab"><thead><tr><th>情況</th><th>次數</th><th>當天收盤</th><th>隔天收盤</th></tr></thead><tbody>' +
+    '<tr><td>盤中越過防線（沒跳空），從防線價進場</td><td>' + (stt.touch ? stt.touch.n : 0) + '</td><td>' + f(stt.touch, 0) + '</td><td>' + f(stt.touch, 1) + '</td></tr>' +
+    '<tr><td>開盤就跳空越過防線，從開盤價進場</td><td>' + (stt.gap ? stt.gap.n : 0) + '</td><td>' + f(stt.gap, 0) + '</td><td>' + f(stt.gap, 1) + '</td></tr>' +
+    '<tr><td>收盤在 ' + k + '～' + hot + ' 倍之間，隔天同方向</td><td>' + (stt.close ? stt.close.n : 0) + '</td><td>—</td><td>' + f(stt.close, 1) + '</td></tr>' +
+    '<tr><td>收盤超過 ' + hot + ' 倍（過熱），隔天同方向</td><td>' + (stt.hot ? stt.hot.n : 0) + '</td><td>—</td><td>' + f(stt.hot, 1) + '</td></tr>' +
+    '</tbody></table></div><p class="note2">數字＝平均走了幾倍「一天預期波動」・往有利方向的比例。正的、比例超過 55% 才算有延續；過熱那一列通常接近 0，代表已經走完。</p>' +
+    '<div class="vtabw"><table class="vtab"><thead><tr><th>價平和壓縮程度</th><th>買雙向：隔天／兩天後走超過價平和的比例</th></tr></thead><tbody>' +
+    '<tr><td>壓得很扁（近 60 天最低 30%）</td><td>' + sq('sqLo') + '</td></tr><tr><td>中間</td><td>' + sq('sqMid') + '</td></tr><tr><td>很高（近 60 天最高 30%）</td><td>' + sq('sqHi') + '</td></tr><tr><td>全部</td><td>' + sq('sqAll') + '</td></tr>' +
+    '</tbody></table></div><p class="note2">如果「壓得很扁」那一列沒有比「全部」高，就代表「價平和低就會噴」在這段資料裡不成立，等越過防線再進場比較實在。</p></details>';
+  h += '<p class="note2">怎麼算：一天預期波動＝參考價 × 隱含波動率 ÷ √252（約等於價平和換算成一天、再除以 0.8）。防線＝參考價 ± ' + k + ' 倍、過熱＝± ' + hot + ' 倍，可在「指標設定 → 價平和噴出」改。' +
+    '建議單的價格：盤中用賣價（買得到的價格），沒開盤用結算價；條件單是「如果漲到防線」用隱含波動率不變估的價格。到期賺錢機率是市場定價隱含的機率，不是預測。僅供研究參考，不是投資建議。</p>';
+  if (ATM.msg || ATM.histErr) h += '<div class="note2">' + esc(ATM.msg || ATM.histErr) + '</div>';
+  box.innerHTML = h;
+  atmGauge(A); if (cards.length) atmPayoff(cards[ATM.card], A);
+}
+function atmCardHTML(c, j, A){
+  const L = (a, b) => '<div class="l"><span>' + a + '</span><b>' + b + '</b></div>', ex = atmLabel(c.g.code, c.g.exp), d = c.call ? 'c' : 'p';
+  let h = '<div class="atmcard' + (j === ATM.card ? ' sel' : '') + '" data-atm="card" data-v="' + j + '"><div class="t">' + esc(c.title) + '</div>';
+  if (c.straddle){
+    h += '<div class="o">買 ' + esc(ex) + ' ' + atmN(c.K) + ' Call＋Put</div>' + L('成本', atmPt(c.px) + ' 點＝' + atmN(c.px * 50) + ' 元') +
+      L('損益兩平（到期）', atmN(c.beD) + '／' + atmN(c.beU)) + L('明天走 ±' + A.hot + ' 倍時約值', atmPt(c.valMove) + ' 點（' + (c.valMove / c.px).toFixed(2) + ' 倍）') + L('明天不動約值', atmPt(c.valFlat) + ' 點') +
+      '<div class="t">適合：週四晚上美國數據、法說、財報前，而且選擇權不貴（便宜度 ≥ 1）。平常日買雙向，多數時候是賣方贏。</div>';
+  } else if (c.spread){
+    h += '<div class="o ' + d + '">買 ' + esc(ex) + ' ' + atmN(c.K) + (c.call ? ' Call' : ' Put') + '<br>賣 ' + atmN(c.K2) + (c.call ? ' Call' : ' Put') + '</div>' +
+      L('成本（淨付）', atmPt(c.px) + ' 點＝' + atmN(c.px * 50) + ' 元') + L('最多賺', atmPt(c.maxP) + ' 點＝' + atmN(c.maxP * 50) + ' 元') + L('損益兩平', atmN(c.be)) +
+      '<div class="t">已經漲（跌）超過 ' + A.hot + ' 倍，歷史上隔天沒有延續優勢；手上有單的先獲利一半。</div>';
+  } else {
+    h += '<div class="o ' + d + '">' + (c.at != null ? '到了再' : '') + '買 ' + esc(ex) + ' ' + atmN(c.K) + (c.call ? ' Call' : ' Put') + '</div>' +
+      L(c.at != null ? '觸發時約' : '價格', atmPt(c.px) + ' 點＝' + atmN(c.px * 50) + ' 元／口' + (c.at == null && c.bid > 0 && c.ask > 0 ? '<small>（買 ' + atmPt(c.bid) + '／賣 ' + atmPt(c.ask) + '）</small>' : '')) +
+      L('到期損益兩平', atmN(c.be)) + L('停利：指數到 ' + atmN(c.tgt), '當天到約值 ' + atmPt(c.valT) + ' 點（' + (c.valT / c.px).toFixed(1) + ' 倍）') +
+      L('停損', '指數回到 ' + atmN(c.stop) + ' 或權利金剩 ' + atmPt(c.px * (1 - P.atm.stopPct / 100))) +
+      L('Delta／每天時間價值', (c.delta >= 0 ? '+' : '') + c.delta.toFixed(2) + '／' + atmPt(c.theta) + ' 點') + L('到期賺錢機率（市場定價）', Math.round(c.pWin * 100) + '%');
+  }
+  return h + '</div>';
+}
+function atmChainHTML(g, cards, A){
+  const picks = new Set(); for (const c of cards) if (c.g === g) for (const l of c.legs) picks.add(l.K + (l.call ? 'c' : 'p'));
+  const rows = g.rows.slice().sort((a, b) => a.K - b.K), ai = Math.max(0, rows.findIndex(r => r.K === g.atmK)), pk = rows.map((r, j) => picks.has(r.K + 'c') || picks.has(r.K + 'p') ? j : -1).filter(j => j >= 0);
+  const keep = new Set(); for (let j = ai - 6; j <= ai + 6; j++) keep.add(j); for (const j of pk) for (let d = -1; d <= 1; d++) keep.add(j + d);
+  const sel = [...keep].filter(j => j >= 0 && j < rows.length).sort((a, b) => a - b).map(j => ({ gap:false, j, r:rows[j] }));
+  for (let m = 1; m < sel.length; m++) if (sel[m].j - sel[m - 1].j > 1) sel[m].gap = true;
+  const mxC = Math.max(...g.rows.map(r => r.C.oi || 0)), mxP = Math.max(...g.rows.map(r => r.P.oi || 0));
+  const td = (o, key) => '<td' + (picks.has(key) ? ' class="pk"' : '') + '>' + atmPt(o.mid) + (o.bid > 0 && o.ask > 0 ? '<small>' + atmPt(o.bid) + '／' + atmPt(o.ask) + '</small>' : '') + '</td>';
+  return '<div class="vtabw"><table class="vtab atmtab"><thead><tr><th>Call 未平倉</th><th>Call 價</th><th>Delta</th><th>履約價</th><th>Delta</th><th>Put 價</th><th>Put 未平倉</th></tr></thead><tbody>' +
+    sel.map(x => { const r = x.r; return (x.gap ? '<tr><td colspan="7" style="text-align:center;color:var(--dim)">⋯</td></tr>' : '') + '<tr' + (r.K === g.atmK ? ' class="atm"' : '') + '><td' + (r.C.oi === mxC ? ' class="wall"' : '') + '>' + atmN(r.C.oi || 0) + '</td>' + td(r.C, r.K + 'c') + '<td>' + (r.C.g ? r.C.g.delta.toFixed(2) : '—') + '</td>' +
+      '<td class="k">' + atmN(r.K) + (r.K === g.atmK ? '<small>價平</small>' : '') + '</td><td>' + (r.P.g ? r.P.g.delta.toFixed(2) : '—') + '</td>' + td(r.P, r.K + 'p') + '<td' + (r.P.oi === mxP ? ' class="wall"' : '') + '>' + atmN(r.P.oi || 0) + '</td></tr>'; }).join('') +
+    '</tbody></table></div><p class="note2">' + esc(atmLabel(g.code, g.exp)) + '・剩 ' + g.tdays.toFixed(1) + ' 個交易日・價平隱含波動率 ' + (g.atmIV * 100).toFixed(1) + '%。框起來＝建議單用到的履約價；未平倉底色＝這個到期未平倉最多（賣方最想守的位置）。價格下面小字是買價／賣價。</p>';
+}
+function atmCanvas(id, hpx){
+  const cv2 = document.getElementById(id); if (!cv2) return null;
+  const dpr = window.devicePixelRatio || 1, w = cv2.clientWidth || 600, h = hpx;
+  cv2.width = Math.round(w * dpr); cv2.height = Math.round(h * dpr); const g = cv2.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h };
+}
+// 儀表：現在在預期波動的第幾倍
+function atmGauge(A){
+  const o = atmCanvas('atmGauge', 84); if (!o) return; const { g, w, h } = o, q = P.atm, lim = Math.max(2.2, A.hot + 0.6), pad = 14, X2 = v => pad + (v + lim) / (2 * lim) * (w - pad * 2), y0 = 34, bh = 14;
+  const cs = getComputedStyle(document.documentElement), fg = cs.getPropertyValue('--fg').trim() || '#d6dce6', mu = cs.getPropertyValue('--muted').trim() || '#8892a3';
+  const seg = (a, b, c) => { g.fillStyle = c; g.fillRect(X2(a), y0, X2(b) - X2(a), bh); };
+  seg(-lim, -A.hot, rgba(q.cHot, 45)); seg(-A.hot, -A.k, rgba(q.cDn, 35)); seg(-A.k, A.k, rgba('#8892a3', 75)); seg(A.k, A.hot, rgba(q.cUp, 35)); seg(A.hot, lim, rgba(q.cHot, 45));
+  g.font = '11px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'top';
+  for (const v of [-A.hot, -A.k, 0, A.k, A.hot]){ const x = X2(v); g.strokeStyle = mu; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y0 - 3); g.lineTo(x, y0 + bh + 3); g.stroke();
+    g.textBaseline = 'bottom'; g.fillStyle = mu; g.fillText(atmN(A.ref + v * A.em), x, y0 - 4); g.textBaseline = 'top'; }
+  g.textBaseline = 'top'; g.font = '11px "Noto Sans TC", sans-serif'; g.fillStyle = mu; g.fillText('過熱', X2(-(A.hot + lim) / 2), 2); g.fillText('噴↓ 買 Put', X2(-(A.k + A.hot) / 2), 2); g.fillText('賣方防線內', X2(-A.k / 2), 2); g.fillText('賣方防線內', X2(A.k / 2), 2); g.fillText('噴↑ 買 Call', X2((A.k + A.hot) / 2), 2); g.fillText('過熱', X2((A.hot + lim) / 2), 2);
+  const zc = Math.max(-lim, Math.min(lim, A.z)), x = X2(zc), col = A.z >= A.k ? q.cUp : A.z <= -A.k ? q.cDn : fg;
+  g.fillStyle = col; g.beginPath(); g.moveTo(x, y0 + bh + 1); g.lineTo(x - 7, y0 + bh + 12); g.lineTo(x + 7, y0 + bh + 12); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(x - 2, y0 - 2); g.lineTo(x + 2, y0 - 2); g.lineTo(x + 2, y0 + bh + 2); g.lineTo(x - 2, y0 + bh + 2); g.closePath(); g.fill();
+  g.textBaseline = 'top'; g.font = '600 12px "IBM Plex Mono", monospace'; const t = atmN(A.px) + '（' + (A.z >= 0 ? '+' : '') + A.z.toFixed(2) + ' 倍）', tw = g.measureText(t).width;
+  g.textAlign = 'left'; g.fillText(t, Math.max(2, Math.min(w - tw - 2, x - tw / 2)), y0 + bh + 15);
+}
+// 損益圖：到期（實線）、明天（虛線）
+function atmPayoff(c, A){
+  const o = atmCanvas('atmPay', 220); if (!o) return; const { g, w, h } = o, q = P.atm, gg = c.g;
+  const cs = getComputedStyle(document.documentElement), fg = cs.getPropertyValue('--fg').trim() || '#d6dce6', mu = cs.getPropertyValue('--muted').trim() || '#8892a3', ln = cs.getPropertyValue('--line2').trim() || '#323c4c';
+  const span = Math.max(2.6 * A.em, ...c.legs.map(l => Math.abs(l.K - A.px) + 1.2 * A.em)), x0 = A.px - span, x1 = A.px + span, Tn = Math.max(gg.T - 1 / 365, 0.15 / 365);
+  const pnl = (x, t) => c.legs.reduce((s, l) => { const F = gg.F + (x - A.px), v = t > 0 ? b76(F, l.K, t, l.iv, l.call) : Math.max(0, l.call ? x - l.K : l.K - x); return s + l.q * (v - l.px) * 50; }, 0);
+  const N = 160, xs = [], e1 = [], e2 = []; for (let j = 0; j <= N; j++){ const x = x0 + (x1 - x0) * j / N; xs.push(x); e1.push(pnl(x, 0)); e2.push(pnl(x, Tn)); }
+  let mn = Math.min(...e1, ...e2, 0), mx = Math.max(...e1, ...e2, 0); const pd = (mx - mn) * 0.08 || 1000; mn -= pd; mx += pd;
+  const L = 58, Rr = 10, T0 = 10, Bm = 24, PX = x => L + (x - x0) / (x1 - x0) * (w - L - Rr), PY = v => T0 + (mx - v) / (mx - mn) * (h - T0 - Bm);
+  g.font = '11px "IBM Plex Mono", monospace'; g.fillStyle = mu; g.textAlign = 'right'; g.textBaseline = 'middle';
+  const stp = niceStep(mx - mn, 5); for (let v = Math.ceil(mn / stp) * stp; v <= mx; v += stp){ const y = PY(v); g.strokeStyle = v === 0 ? mu : ln; g.lineWidth = v === 0 ? 1.2 : 0.6; g.beginPath(); g.moveTo(L, y); g.lineTo(w - Rr, y); g.stroke(); g.fillText((v / 1e4).toFixed(Math.abs(stp) < 1e4 ? 1 : 0) + '萬', L - 4, y); }
+  const vline = (x, col, t, dash) => { if (x < x0 || x > x1) return; const X0 = PX(x); g.strokeStyle = col; g.lineWidth = 1; g.setLineDash(dash || []); g.beginPath(); g.moveTo(X0, T0); g.lineTo(X0, h - Bm); g.stroke(); g.setLineDash([]); g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(t, X0, h - Bm + 4); };
+  vline(A.px, fg, '現價 ' + atmN(A.px)); vline(A.ref + A.k * A.em, q.cUp, '防線 ' + atmN(A.ref + A.k * A.em), [4, 3]); vline(A.ref - A.k * A.em, q.cDn, '防線 ' + atmN(A.ref - A.k * A.em), [4, 3]);
+  const curve = (arr, col, dash, wd) => { g.strokeStyle = col; g.lineWidth = wd; g.setLineDash(dash || []); g.beginPath(); arr.forEach((v, j) => { const X0 = PX(xs[j]), Y0 = PY(v); j ? g.lineTo(X0, Y0) : g.moveTo(X0, Y0); }); g.stroke(); g.setLineDash([]); };
+  curve(e2, rgba('#ff9100', 10), [5, 4], 1.6); curve(e1, c.call === false || (c.straddle) ? (c.straddle ? fg : q.cDn) : q.cUp, null, 2.2);
+  const n0 = document.getElementById('atmPayNote');
+  if (n0){ const cost = c.legs.reduce((s, l) => s + l.q * l.px * 50, 0), lo = Math.min(...e1);
+    n0.textContent = '損益圖（每組 1 口，未扣手續費、稅）：實線＝放到結算、虛線＝明天同一時間（隱含波動率不變）。這組成本 ' + atmN(cost) + ' 元，最多虧 ' + atmN(-lo) + ' 元。點上面其他卡片可以換圖。'; }
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-atm]'); if (!t || !document.getElementById('atmBox').contains(t)) return;
+  const k = t.dataset.atm;
+  if (k === 'load'){ ATM.poll = Date.now(); opsLoad().finally(atmRenderSoon); atmRenderSoon(); return; }
+  if (k === 'sel'){ ATM.sel = t.dataset.v; ATM.card = 0; atmRenderSoon(); return; }
+  if (k === 'card'){ ATM.card = +t.dataset.v || 0; atmRenderSoon(); }
+});
+document.getElementById('togAtmBody').onclick = () => { UI.atmOpen = !UI.atmOpen; saveUI(); atmPanelSync(); };
+document.getElementById('btnATM').onclick = () => { UI.atmOpen = true; saveUI(); atmPanelSync(); document.getElementById('atmSec').scrollIntoView({ behavior:'smooth', block:'start' }); };
+window.addEventListener('resize', () => { if (UI.atmOpen && atmIsTX()) atmRenderSoon(); });
+
+document.getElementById('navAtm').addEventListener('click', e => { e.preventDefault(); UI.atmOpen = true; saveUI(); if (!atmIsTX()){ loadSymbol('TX'); setTimeout(() => { const el = document.getElementById('atmSec'); if (el && !el.hidden) el.scrollIntoView({ behavior:'smooth' }); }, 2500); return; } atmPanelSync(); document.getElementById('atmSec').scrollIntoView({ behavior:'smooth' }); });
+try { atmPanelSync(); } catch (e){}
 
 
 
