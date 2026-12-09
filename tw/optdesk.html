@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1016">
+<title>選擇權操盤台</title>
+<link rel="manifest" href="manifest-od.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-me-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-me-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="操盤台">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* 一頁作戰畫面：上面固定狀態列，左邊（手機：上面）圖和建議，右邊（手機：下面）下單、持倉、提醒。 */
+:root{
+  --bg:#0d1016; --panel:#141922; --panel2:#1a202b; --line:#252d3a; --line2:#323c4c;
+  --fg:#d6dce6; --muted:#8892a3; --dim:#5d6676; --accent:#d9a85c;
+  --up:#e5484d; --down:#2fb67c; --hot:#b388ff; --near:#ff9100; --be:#ffca28;
+  --warn-bg:#1b1810; --warn-line:#574a1f; --warn-fg:#ecd68e;
+  --sans:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--sans)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent)}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px 6px;padding-top:max(10px,env(safe-area-inset-top))}
+.top h1{font-size:18px;margin:0;font-weight:700}
+.top .sub{font-size:12px;color:var(--muted)}
+.top .sp{flex:1}
+.btn{border:1px solid var(--line2);background:var(--panel2);border-radius:6px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.btn.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#1a1206;font-weight:700}
+.btn.buy{background:var(--up);border-color:var(--up);color:#fff;font-weight:700}
+.btn.bput{background:var(--down);border-color:var(--down);color:#fff;font-weight:700}
+.btn.sm{padding:3px 9px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:default}
+.status{position:sticky;top:0;z-index:20;background:rgba(13,16,22,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:8px 14px;display:flex;flex-direction:column;gap:6px}
+.srow{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.badge{font-size:16px;font-weight:700;padding:3px 14px;border-radius:999px;color:#fff;white-space:nowrap;background:#5d6676}
+.px{font:600 24px var(--mono)} .chg{font:500 14px var(--mono)}
+.kv{font-size:12px;color:var(--muted);white-space:nowrap} .kv b{font:600 14px var(--mono);color:var(--fg)}
+.act{font-size:14px;font-weight:600}
+.gauge{width:100%;height:46px;display:block}
+.msg{font-size:12px;color:var(--muted)} .msg.err{color:#ef6a5f}
+@media (max-width:700px){ .status{padding:6px 10px;gap:3px} .px{font-size:20px} .badge{font-size:14px;padding:2px 10px} .act{font-size:13px;flex-basis:100%} #sKv{flex-wrap:nowrap;overflow-x:auto;gap:12px;scrollbar-width:none} #sKv::-webkit-scrollbar{display:none} .gauge{height:40px} .top{padding:8px 10px 4px} .top h1{font-size:16px} main{padding:10px 8px 40px} }
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px 14px 40px;max-width:1700px;margin:0 auto}
+@media (min-width:1050px){ main{grid-template-columns:minmax(0,1.55fr) minmax(360px,1fr)} }
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.card h2{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.card h2 small{font-weight:400;color:var(--muted);font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--muted);padding:5px 10px;font-size:13px}
+.seg button+button{border-left:1px solid var(--line2)}
+.seg button.on{background:var(--panel2);color:var(--accent);font-weight:700}
+.seg small{font-size:10.5px;color:var(--dim)}
+#cv{width:100%;height:440px;display:block;touch-action:pan-y}
+@media (max-width:700px){ #cv{height:360px} }
+.warn{border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn-fg);border-radius:8px;padding:6px 10px;font-size:13px;margin-bottom:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:10px}
+.oc{border:1px solid var(--line2);border-radius:10px;background:var(--panel2);padding:9px 11px;display:flex;flex-direction:column;gap:3px}
+.oc .t{font-size:12px;color:var(--muted)} .oc .o{font-size:16px;font-weight:700} .oc .o.c{color:var(--up)} .oc .o.p{color:var(--down)}
+.oc .l{display:flex;justify-content:space-between;gap:8px;font-size:12.5px} .oc .l span{color:var(--muted)} .oc .l b{font-family:var(--mono);font-weight:600;text-align:right}
+.oc .btns{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+label.f{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}
+label.f input,label.f select{background:var(--bg);border:1px solid var(--line2);border-radius:5px;padding:5px 7px;font-family:var(--mono);font-size:13px;min-width:0}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;align-items:end}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{color:var(--muted);font-weight:500} td:first-child,th:first-child{text-align:left;white-space:normal}
+td small{display:block;font-size:10.5px;color:var(--dim)}
+.tw{overflow-x:auto}
+.pos{border:1px solid var(--line2);border-radius:10px;padding:8px 10px;background:var(--panel2);display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
+.pos .h{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.pos .n{font-weight:700} .pos .pl{font:700 17px var(--mono)}
+.bar{position:relative;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;width:3px;background:var(--fg)}
+.up{color:var(--up)} .dn{color:var(--down)} .mut{color:var(--muted)}
+.log{font-size:12.5px;display:flex;flex-direction:column;gap:3px;max-height:240px;overflow:auto}
+.log small{color:var(--dim);font-family:var(--mono);margin-right:6px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));z-index:60;display:flex;flex-direction:column;gap:6px;width:min(480px,calc(100% - 20px))}
+#toast div{background:#222a38;border:1px solid var(--accent);border-radius:8px;padding:9px 12px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line2);border-radius:10px;width:min(560px,calc(100% - 24px));max-height:85vh}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h3{margin:4px 0 8px;font-size:14px;color:var(--accent)}
+.note{font-size:12px;color:var(--muted);line-height:1.6;margin:6px 0 0}
+.chk{display:flex;gap:6px;align-items:center;font-size:13px;margin:3px 0}
+</style>
+</head>
+<body>
+<header class="top">
+  <div><h1>選擇權操盤台</h1><div class="sub">台指期價平和防線・選擇權模擬下單・提醒</div></div>
+  <span class="sp"></span>
+  <button class="btn" id="btnAlert" title="越過防線、到過熱線、條件單成交、持倉碰到停利停損時：聲音、震動、通知">🔔 提醒</button>
+  <button class="btn" id="btnSet">設定</button>
+  <a class="btn" href="zhanshen-me.html" style="text-decoration:none">回戰神看盤</a>
+</header>
+
+<div class="status" id="status">
+  <div class="srow" id="sTop"><span class="badge" id="sBadge">載入中</span><span class="px" id="sPx">—</span><span class="chg" id="sChg"></span><span class="act" id="sAct"></span></div>
+  <canvas class="gauge" id="gauge"></canvas>
+  <div class="srow" id="sKv"></div>
+  <div class="msg" id="sMsg"></div>
+</div>
+
+<main>
+  <div class="col">
+    <div class="card">
+      <div class="row" style="margin-bottom:6px">
+        <div class="seg" id="tfSeg"><button data-v="1">1 分</button><button data-v="3">3 分</button><button data-v="5">5 分</button></div>
+        <div class="seg" id="ssSeg"><button data-v="1">本時段</button><button data-v="2">兩個時段</button><button data-v="3">三個時段</button></div>
+        <span class="msg" id="cNote"></span>
+      </div>
+      <canvas id="cv"></canvas>
+      <p class="note">上圖：台指期分 K。紅虛線＝防線↑（越過買 Call）、綠虛線＝防線↓（跌破買 Put）、紫點線＝過熱線、黃點線＝最近到期的價平 ± 價平和；每個時段的防線各自用自己的參考價算。下圖：現在走了幾倍「一天預期波動」，±1 防線、±1.5 過熱。手指或滑鼠移到圖上看每一根。</p>
+    </div>
+    <div class="card">
+      <h2>現在怎麼做 <small id="sugNote"></small></h2>
+      <div id="sug"></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <h2>下單（模擬）<small>不會送到券商，只在這台裝置記帳</small></h2>
+      <div id="ticket"></div>
+    </div>
+    <div class="card">
+      <h2>持倉 <small id="posSum"></small></h2>
+      <div id="pending"></div>
+      <div id="pos"></div>
+    </div>
+    <div class="card">
+      <h2>已平倉 <small id="clSum"></small></h2>
+      <div id="closed"></div>
+    </div>
+    <div class="card">
+      <h2>提醒紀錄</h2>
+      <div class="log" id="alog"></div>
+    </div>
+  </div>
+</main>
+<div id="toast"></div>
+
+<dialog id="setDlg">
+  <form method="dialog" id="setForm"></form>
+</dialog>
+
+<script>
+'use strict';
+/* ═════════════ 基本工具 ═════════════ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e){} } };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function tpNow(){ const d = new Date(Date.now() + 8 * 3600e3); return { date:d.toISOString().slice(0, 10), dow:d.getUTCDay(), mins:d.getUTCHours() * 60 + d.getUTCMinutes(), ms:+d }; }
+const dayMs = s => Date.parse(s + 'T00:00:00Z'), isoDay = ms => new Date(ms).toISOString().slice(0, 10), shiftDay = (d, n) => isoDay(dayMs(d) + n * 864e5);
+function wdBetween(a, b){ let n = 0, x = a; while (x < b){ x = shiftDay(x, 1); const w = new Date(dayMs(x)).getUTCDay(); if (w && w !== 6) n++; } return n; }
+const N0 = v => isFinite(v) ? Math.round(v).toLocaleString('en-US') : '—';
+const PT = v => !isFinite(v) ? '—' : Math.abs(v) >= 100 ? N0(v) : (Math.round(v * 10) / 10).toLocaleString('en-US', { minimumFractionDigits:1, maximumFractionDigits:1 });
+const SG = v => (v > 0 ? '+' : v < 0 ? '−' : '') + N0(Math.abs(v));
+const hm = ms => { const d = new Date(ms + 8 * 3600e3); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+function erf(x){ const t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; }
+const NC = x => 0.5 * (1 + erf(x / Math.SQRT2)), NP = x => Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+function b76(F, K, T, s, call){ if (!(T > 0) || !(s > 0)) return Math.max(0, call ? F - K : K - F); const v = s * Math.sqrt(T), d1 = (Math.log(F / K) + 0.5 * v * v) / v, d2 = d1 - v; return call ? F * NC(d1) - K * NC(d2) : K * NC(-d2) - F * NC(-d1); }
+function b76g(F, K, T, s, call){ const v = s * Math.sqrt(T), d1 = (Math.log(F / K) + 0.5 * v * v) / v, pd = NP(d1); return { delta:call ? NC(d1) : NC(d1) - 1, theta:-F * pd * s / (2 * Math.sqrt(T)) / 365 }; }
+function b76iv(px, F, K, T, call){ const intr = Math.max(0, call ? F - K : K - F); if (!(px > intr + 0.05) || !(T > 0)) return NaN; let lo = 0.01, hi = 4; for (let k = 0; k < 60; k++){ const m = (lo + hi) / 2; if (b76(F, K, T, m, call) > px) hi = m; else lo = m; } return (lo + hi) / 2; }
+function ivStraddle(st, F, K, T){ if (!(st > 0) || !(T > 0) || st <= Math.abs(F - K) + 0.1) return NaN; const f = s => b76(F, K, T, s, true) + b76(F, K, T, s, false); if (f(5) < st) return NaN; let lo = 0.005, hi = 5; for (let k = 0; k < 60; k++){ const m = (lo + hi) / 2; if (f(m) > st) hi = m; else lo = m; } return (lo + hi) / 2; }
+// 合約代號 → 結算日：月選＝第三個週三；W n＝第 n 個週三；F n＝第 n 個週五
+function opExpiry(code){ const m = /^(\d{4})(\d{2})(?:([WF])(\d))?$/.exec(String(code).trim()); if (!m) return null; const y = +m[1], mo = +m[2], want = m[3] === 'F' ? 5 : 3, nth = m[3] ? +m[4] : 3; let c = 0;
+  for (let d = 1; d <= 31; d++){ const t = Date.UTC(y, mo - 1, d); if (new Date(t).getUTCMonth() !== mo - 1) break; if (new Date(t).getUTCDay() === want && ++c === nth) return isoDay(t); } return null; }
+function opProduct(code){ const m = /^(\d{4})(\d{2})(?:([WF])(\d))?$/.exec(String(code).trim()); if (!m) return null; const y = +m[1], mo = +m[2], n = +m[4];
+  return { prod:!m[3] ? 'TXO' : m[3] === 'W' ? 'TX' + n : 'TX' + ('UVXYZ'[n - 1] || ''), cl:'ABCDEFGHIJKL'[mo - 1] + (y % 10), pl:'MNOPQRSTUVWX'[mo - 1] + (y % 10) }; }
+function expLabel(code, exp){ const m = /^\d{6}([WF])?/.exec(String(code || '')), k = !m ? '' : !m[1] ? '月選' : m[1] === 'W' ? '週三' : '週五'; return (exp ? +exp.slice(5, 7) + '/' + +exp.slice(8, 10) : code) + (k ? '（' + k + '）' : ''); }
+
+/* ═════════════ 設定 ═════════════ */
+const DEF = { kTrig:1, kHot:1.5, near:0.85, rvN:5, futSec:10, optSec:45, tf:1, sess:2, qty:1, fee:25, stopPct:50, dMain:0.35, dSafe:0.5, dAgg:0.2, minDays:0.8, minDaysS:1.8,
+  aTrig:true, aHot:true, aNear:false, aPos:true, aPend:true, sound:true, vib:true, notify:false, autoExit:false, autoFill:true, token:'' };
+const SET = Object.assign({}, DEF, LS.get('od:set', {}));
+const saveSet = () => LS.set('od:set', SET);
+function token(){ if ((SET.token || '').trim()) return SET.token.trim(); const u = LS.get('me:ui', null) || LS.get('zs:ui', null); return u && u.token ? String(u.token).trim() : ''; }
+
+/* ═════════════ FinMind ═════════════ */
+const API = 'https://api.finmindtrade.com/api/v4/';
+const Q = { n:0, hour:0 };
+async function fm(params, tries = 2){
+  const q = new URLSearchParams(params), tk = token(); if (tk) q.set('token', tk);
+  let r; try { r = await fetch(API + 'data?' + q); } catch (e){ if (tries > 1){ await sleep(1500); return fm(params, tries - 1); } throw new Error('連不到 FinMind（網路、或憑證失效）'); }
+  cnt();
+  const j = await r.json().catch(() => null);
+  if (r.status === 402 || (j && j.status === 402)) throw new Error('本小時 FinMind 額度用完了');
+  if (!r.ok || !j || j.status !== 200) throw new Error('FinMind：' + ((j && j.msg) || r.status));
+  return j.data || [];
+}
+async function snap(path, id){
+  const r = await fetch(API + path + '?' + new URLSearchParams({ data_id:id, token:token() }), { cache:'no-store' }); cnt();
+  const j = await r.json().catch(() => null);
+  if (r.status === 402 || (j && j.status === 402)) throw new Error('本小時 FinMind 額度用完了');
+  if (!r.ok || !j || j.status !== 200) throw new Error((j && j.msg) || ('即時報價 ' + r.status));
+  return j.data || [];
+}
+function cnt(){ const h = Math.floor(Date.now() / 3600e3); if (Q.hour !== h){ Q.hour = h; Q.n = 0; } Q.n++; }
+// 小資料庫（這台裝置）
+// 讀戰神看盤的資料庫時只讀、不建立（不能替它建一個缺資料表的空資料庫）
+const DB = (() => { let p = null; const open = (name, own) => new Promise(res => { try { const r = indexedDB.open(name, 1); r.onupgradeneeded = () => { if (!own){ try { r.transaction.abort(); } catch (e){} return; } if (!r.result.objectStoreNames.contains('d')) r.result.createObjectStore('d'); }; r.onsuccess = () => res(r.result); r.onerror = r.onblocked = () => res(null); } catch (e){ res(null); } });
+  const db = () => p || (p = open('od-cache', true));
+  const get = async (k, name) => { const d = name ? await open(name) : await db(); if (!d) return null; return new Promise(res => { try { if (!d.objectStoreNames.contains('d')) return res(null); const q = d.transaction('d').objectStore('d').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e){ res(null); } }); };
+  const put = async (k, v) => { const d = await db(); if (!d) return; try { d.transaction('d', 'readwrite').objectStore('d').put(v, k); } catch (e){} };
+  return { get, put }; })();
+
+/* ═════════════ 資料 ═════════════ */
+const ST = { tx:null, hist:null, chain:null, bars:new Map(), fut:null, err:'', note:'', busy:{}, dates:null, lastOpt:0, lastFut:0, lastK:0, need:new Set() };
+const sessLive = () => { const { mins:m, dow } = tpNow(), wk = dow >= 1 && dow <= 5; if (wk && m >= 525 && m <= 825) return 'D'; if ((wk && m >= 900) || (dow >= 2 && dow <= 6 && m < 300)) return 'N'; return null; };
+async function tradeDates(){
+  if (ST.dates && Date.now() - ST.dates.t < 3600e3) return ST.dates.ds;
+  const today = tpNow().date; let ds = [];
+  try { ds = [...new Set((await fm({ dataset:'TaiwanStockTradingDate', start_date:shiftDay(today, -60) })).map(r => r.date))].filter(d => d <= today).sort(); } catch (e){}
+  if (!ds.length){ for (let t = dayMs(today) - 60 * 864e5; t <= dayMs(today); t += 864e5){ const w = new Date(t).getUTCDay(); if (w && w !== 6) ds.push(isoDay(t)); } }
+  const w = tpNow(); if (w.dow >= 1 && w.dow <= 5 && w.mins >= 525 && ds[ds.length - 1] < today) ds.push(today);
+  ST.dates = { t:Date.now(), ds }; return ds;
+}
+// 台指期日線（日盤；每天取成交量最大的月合約）
+async function loadTX(){
+  const c = ST.tx || await DB.get('tx');
+  if (c && Date.now() - c.t < 10 * 60e3){ ST.tx = c; return; }
+  const today = tpNow().date, data = await fm({ dataset:'TaiwanFuturesDaily', data_id:'TX', start_date:shiftDay(today, -200), end_date:today });
+  const best = new Map();
+  for (const r of data){ const cd = String(r.contract_date || '').trim(); if (!/^\d{6}$/.test(cd) || !(+r.close > 0)) continue; if (r.trading_session && r.trading_session !== 'position') continue;
+    const v = +r.volume || 0, b = best.get(r.date); if (!b || v > b.v) best.set(r.date, { v, row:[r.date, +r.open || +r.close, +r.max || +r.close, +r.min || +r.close, +r.close] }); }
+  const rows = [...best.values()].map(x => x.row).sort((a, b) => a[0] < b[0] ? -1 : 1);
+  if (!rows.length) throw new Error('讀不到台指期日資料');
+  ST.tx = { t:Date.now(), rows }; DB.put('tx', ST.tx);
+}
+// 一天的選擇權日資料摘要：剩 7 天以上那個到期的價平隱含波動率、最近到期的價平與價平和
+function summarize(rows, d){
+  const ex = new Map();
+  for (const r of rows){ if (r.date && r.date !== d) continue; if (r.trading_session && r.trading_session !== 'position') continue;
+    const code = String(r.contract_date || '').trim(), e = opExpiry(code); if (!e || e <= d) continue;
+    let g = ex.get(code); if (!g){ g = { code, exp:e, S:new Map() }; ex.set(code, g); }
+    const K = +r.strike_price, call = /^c/i.test(r.call_put), px = +r.settlement_price > 0 ? +r.settlement_price : +r.close > 0 ? +r.close : 0;
+    let s = g.S.get(K); if (!s){ s = { K, c:0, p:0 }; g.S.set(K, s); } if (call) s.c = px; else s.p = px; }
+  const list = [...ex.values()].sort((a, b) => a.exp < b.exp ? -1 : 1);
+  const one = g => { let b = null; for (const s of g.S.values()) if (s.c > 0 && s.p > 0 && (!b || Math.abs(s.c - s.p) < b.df)) b = { df:Math.abs(s.c - s.p), s }; if (!b) return null;
+    const F = b.s.K + b.s.c - b.s.p; let a = null; for (const s of g.S.values()) if (s.c > 0 && s.p > 0 && (!a || Math.abs(s.K - F) < Math.abs(a.K - F))) a = s;
+    const T = Math.max(0.15, (dayMs(g.exp) - dayMs(d)) / 864e5 - 0.01) / 365; return { code:g.code, exp:g.exp, K:a.K, st:a.c + a.p, iv:ivStraddle(a.c + a.p, F, a.K, T) }; };
+  const near = list.length ? one(list[0]) : null, g7 = list.find(g => (dayMs(g.exp) - dayMs(d)) / 864e5 >= 7), w = g7 ? one(g7) : null;
+  return { iv:w && w.iv > 0 ? w.iv : near && near.iv > 0 ? near.iv : null, near };
+}
+async function optDaily(d){
+  let rows = await DB.get('od:' + d); if (rows && rows.length) return rows;
+  rows = await DB.get('ops:d:' + d, 'zsdata-me');               // 戰神看盤「選擇權篩選」抓過的就直接用
+  if (!rows || !rows.length) rows = await fm({ dataset:'TaiwanOptionDaily', data_id:'TXO', start_date:d, end_date:d });
+  if (rows && rows.length){ DB.put('od:' + d, rows); }
+  return rows || [];
+}
+// 每天的隱含波動率：網站快照＋戰神看盤算好的摘要＋最近幾天自己補
+async function loadHist(){
+  const now = tpNow(), chk = now.date + (now.mins >= 1000 ? 'b' : 'a');
+  if (ST.hist && ST.hist.chk === chk) return;
+  const H = ST.hist || await DB.get('hist') || { days:{} };
+  if (!H.seed){ try { const r = await fetch('data/txo/iv.json?t=' + now.date, { cache:'no-store' }); if (r.ok){ const j = await r.json(); for (const x of j.days || []) if (x.near > 0 && !H.days[x.d]) H.days[x.d] = { iv:x.near / 100 }; H.seed = 1; } } catch (e){} }
+  try { const z = await DB.get('atm:hist', 'zsdata-me'); if (z && z.days) for (const [d, v] of Object.entries(z.days)) if (v && v.iv > 0 && !H.days[d]) H.days[d] = { iv:v.iv, near:v.near || null }; } catch (e){}
+  ST.hist = H;
+  const ds = (await tradeDates()).slice(-20), need = ds.filter(d => !H.days[d] && (d < now.date || now.mins >= 1000)).reverse().slice(0, 12);
+  let waitToday = false;
+  for (const d of need){ ST.note = '補選擇權日資料 ' + d; paintStatus();
+    const rows = await optDaily(d), sm = rows.length ? summarize(rows, d) : null;
+    if (d === now.date && !(sm && sm.near)){ waitToday = true; continue; }
+    H.days[d] = sm || { none:1 }; }
+  if (!waitToday) H.chk = chk; ST.note = ''; DB.put('hist', H);
+}
+// 選擇權報價：前一個交易日的結算價、未平倉＋盤中即時報價
+async function loadChain(liveOnly){
+  const now = tpNow(), today = now.date, ds = await tradeDates();
+  let C = ST.chain;
+  if (!C || !liveOnly || C.day !== today){
+    let d0 = '', rows = [];
+    for (let k = ds.length - 1; k >= 0 && !rows.length; k--){ if (ds[k] > today || (ds[k] === today && now.mins < 1000)) continue; d0 = ds[k]; rows = await optDaily(d0); }
+    if (!rows.length) throw new Error('讀不到台指選擇權日資料');
+    const ex = new Map();
+    for (const r of rows){ if (r.trading_session && r.trading_session !== 'position') continue; const code = String(r.contract_date || '').trim(), e = opExpiry(code); if (!e || e < today) continue;
+      const g = ex.get(code) || { code, exp:e, rows:new Map() }; ex.set(code, g);
+      const K = +r.strike_price, call = /^c/i.test(r.call_put), row = g.rows.get(K) || { K, C:{}, P:{} }; g.rows.set(K, row);
+      Object.assign(call ? row.C : row.P, { settle:+r.settlement_price || +r.close || 0, oi:+r.open_interest || 0 }); }
+    C = { day:today, d0, exps:[...ex.values()].sort((a, b) => a.exp < b.exp ? -1 : 1).filter(g => g.exp > today || now.mins < 810).slice(0, 5), live:false, at:0 };
+    if (!ST.hist || !ST.hist.days[d0]){ const H = ST.hist || { days:{} }; H.days[d0] = summarize(rows, d0); ST.hist = H; }
+  }
+  // 即時報價：最近兩個到期＋持倉、條件單用到的到期
+  if (sessLive() && token()){
+    const want = new Set(C.exps.slice(0, 2).map(g => g.code)); for (const c of ST.need) want.add(c);
+    const prods = new Map(); for (const g of C.exps) if (want.has(g.code)){ const lp = opProduct(g.code); if (lp){ if (!prods.has(lp.prod)) prods.set(lp.prod, []); prods.get(lp.prod).push([g, lp]); } }
+    for (const [prod, list] of prods){ try { const sn = await snap('taiwan_options_snapshot', prod);
+      for (const r of sn){ const m = /^[A-Z0-9]{3}(\d+)([A-X])(\d)$/.exec(r.options_id || ''); if (!m) continue; const suf = m[2] + m[3];
+        for (const [g, lp] of list){ if (suf !== lp.cl && suf !== lp.pl) continue; const K = +m[1], call = suf === lp.cl, row = g.rows.get(K) || { K, C:{}, P:{} }; g.rows.set(K, row);
+          Object.assign(call ? row.C : row.P, { bid:+r.buy_price || 0, ask:+r.sell_price || 0, last:+r.close || 0, lt:Date.now() }); C.live = true; } } } catch (e){ ST.err = e.message; } }
+  }
+  // 遠期價（買賣權平價）、隱含波動率、Delta
+  const nowMs = Date.now() + 8 * 3600e3;
+  for (const g of C.exps){
+    g.T = Math.max(0.3 / 365, (dayMs(g.exp) + 13.5 * 3600e3 - nowMs) / (365 * 864e5));
+    g.tdays = Math.max(0.1, wdBetween(today, g.exp) + (now.dow >= 1 && now.dow <= 5 && now.mins < 825 ? (825 - Math.max(525, now.mins)) / 300 : 0));
+    const fresh = o => o.lt && Date.now() - o.lt < 10 * 60e3;
+    const mid = o => fresh(o) && o.bid > 0 && o.ask > 0 && o.ask >= o.bid ? (o.bid + o.ask) / 2 : fresh(o) && o.last > 0 ? o.last : o.settle || 0;
+    const rows = [...g.rows.values()].sort((a, b) => a.K - b.K);
+    let best = null; for (const r of rows){ const c = mid(r.C), p = mid(r.P); if (c > 0 && p > 0 && (!best || Math.abs(c - p) < best.d)) best = { d:Math.abs(c - p), F:r.K + c - p }; }
+    g.F = best ? best.F : NaN;
+    for (const r of rows){ r.C.mid = mid(r.C); r.P.mid = mid(r.P); r.C.live = fresh(r.C) && r.C.bid > 0; r.P.live = fresh(r.P) && r.P.bid > 0;
+      const oc = r.K >= g.F; r.iv = g.F > 0 ? b76iv(oc ? r.C.mid : r.P.mid, g.F, r.K, g.T, oc) : NaN; }
+    g.list = rows.filter(r => r.iv > 0);
+    const atm = g.list.reduce((a, r) => !a || Math.abs(r.K - g.F) < Math.abs(a.K - g.F) ? r : a, null); g.atmK = atm ? atm.K : NaN; g.atmIV = atm ? atm.iv : NaN;
+  }
+  C.at = Date.now(); ST.chain = C; ST.lastOpt = Date.now();
+}
+// 分 K：FinMind 一分 K（某一天＝00:00～05:00 前一晚夜盤後段、08:45～13:45 日盤、15:00 以後當晚夜盤）
+async function loadBars(){
+  const ds = await tradeDates(), now = tpNow(), days = ds.slice(-3);
+  if (now.mins < 300 && !days.includes(now.date) && now.dow >= 2 && now.dow <= 6) days.push(now.date);
+  for (const d of days){
+    const stable = d < shiftDay(now.date, -1), key = 'k:' + d; let rows = stable ? await DB.get(key) : null;
+    if (!rows){ try { const raw = await fm({ dataset:'TaiwanFuturesKBar', data_id:'TX', start_date:d, end_date:d });
+        const vol = new Map(); for (const r of raw){ const c = String(r.contract_date || '').trim(); if (/^\d{6}$/.test(c)) vol.set(c, (vol.get(c) || 0) + (+r.volume || 0)); }
+        const top = [...vol.keys()].sort((a, b) => vol.get(b) - vol.get(a))[0];
+        rows = raw.filter(r => String(r.contract_date || '').trim() === top && +r.close > 0).map(r => { const p = String(r.minute || '').split(' ').pop().split(':'); return [+p[0] * 60 + +p[1], +r.open, +r.high, +r.low, +r.close]; });
+        if (stable && rows.length) DB.put(key, rows); } catch (e){ rows = []; ST.err = e.message; } }
+    for (const [m, o, h, l, c] of rows){ const t = dayMs(d) + m * 60e3; if (!ST.bars.has(t)) ST.bars.set(t, [o, h, l, c]); }
+  }
+  ST.lastK = Date.now();
+}
+const sessOf = t => { const d = isoDay(t), m = Math.round((t - dayMs(d)) / 60e3); if (m < 300) return 'N:' + shiftDay(d, -1); if (m >= 900) return 'N:' + d; return 'D:' + d; };
+// 即時台指期：每 10 秒一次，順便接成一分 K
+async function pollFut(){
+  if (!sessLive() || !token()) return;
+  const rows = await snap('taiwan_futures_snapshot', 'TX');
+  const tm = r => Date.parse(String(r.date).slice(0, 19).replace(' ', 'T') + '+08:00') || 0;
+  const c = rows.filter(r => /^[A-Z0-9]{3}[A-L]\d$/.test(r.futures_id) && r.close > 0); if (!c.length) return;
+  const newest = Math.max(...c.map(tm)), q = c.filter(r => newest - tm(r) < 10 * 60e3).sort((a, b) => b.total_volume - a.total_volume)[0]; if (!q) return;
+  const t = tm(q) + 8 * 3600e3, mt = Math.floor(t / 60e3) * 60e3, px = +q.close;
+  ST.fut = { px, t:Date.now(), at:t };
+  const b = ST.bars.get(mt); if (b){ b[1] = Math.max(b[1], px); b[2] = Math.min(b[2], px); b[3] = px; } else ST.bars.set(mt, [px, px, px, px]);
+  ST.lastFut = Date.now();
+}
+
+/* ═════════════ 計算：參考價、一天預期波動、位置 ═════════════ */
+function ivOn(d){ const H = ST.hist; if (!H) return NaN; const ks = Object.keys(H.days).filter(k => k <= d && H.days[k].iv > 0).sort(); const k = ks[ks.length - 1]; return k && (dayMs(d) - dayMs(k)) / 864e5 <= 6 ? H.days[k].iv : NaN; }
+function ivPct(d){ const H = ST.hist; if (!H) return NaN; const ks = Object.keys(H.days).filter(k => k <= d && H.days[k].iv > 0).sort().slice(-60); if (ks.length < 15) return NaN; const v = H.days[ks[ks.length - 1]].iv; return ks.filter(k => H.days[k].iv <= v).length / ks.length; }
+function dayClose(d){
+  const r = ST.tx && ST.tx.rows.find(x => x[0] === d); if (r) return r[4];
+  let best = null; for (const [t, b] of ST.bars){ const m = Math.round((t - dayMs(d)) / 60e3); if (isoDay(t) === d && m >= 525 && m <= 825 && (!best || t > best[0])) best = [t, b[3]]; }
+  return best && tpNow().date === d && tpNow().mins >= 825 ? best[1] : NaN;
+}
+// 某個時段的參考：日盤用前一個交易日日盤收盤，夜盤用當天日盤收盤
+const refCache = new Map();
+function refOf(sess){
+  const hit = refCache.get(sess); if (hit && Date.now() - hit.t < 30e3) return hit.v;
+  const [k, d] = sess.split(':'); let rd = d;
+  if (k === 'D'){ const rows = ST.tx ? ST.tx.rows : []; let x = null; for (const r of rows) if (r[0] < d) x = r[0]; rd = x; }
+  let v = null;
+  if (rd){ const c = dayClose(rd); let iv = ivOn(rd); if (!(iv > 0) && ST.chain){ const g7 = ST.chain.exps.find(g => g.tdays >= 4); if (g7 && g7.atmIV > 0) iv = g7.atmIV; }
+    if (c > 0 && iv > 0) v = { d:rd, c, iv, em:c * iv / Math.sqrt(252), sess }; }
+  if (v) refCache.set(sess, { t:Date.now(), v }); return v;
+}
+function curSess(){ const n = tpNow(), m = n.mins, wk = n.dow >= 1 && n.dow <= 5;
+  if (m < 300 && n.dow >= 2 && n.dow <= 6) return 'N:' + shiftDay(n.date, -1);   // 半夜：前一晚的夜盤
+  if (wk && m >= 825) return 'N:' + n.date;                                     // 日盤收盤後：今晚夜盤（參考＝今天日盤收盤）
+  if (wk) return 'D:' + n.date;
+  // 週末：下一個日盤
+  let d = n.date; do { d = shiftDay(d, 1); } while ([0, 6].includes(new Date(dayMs(d)).getUTCDay())); return 'D:' + d; }
+function lastPx(){ if (ST.fut && Date.now() - ST.fut.t < 5 * 60e3) return { px:ST.fut.px, src:'即時 ' + hm(ST.fut.at - 8 * 3600e3) };
+  let t = -1, px = NaN; for (const [k, b] of ST.bars) if (k > t){ t = k; px = b[3]; }
+  if (px > 0) return { px, src:'最後成交 ' + hm(t - 8 * 3600e3) };
+  const r = ST.tx && ST.tx.rows[ST.tx.rows.length - 1]; return { px:r ? r[4] : NaN, src:'日線收盤' }; }
+function state(){
+  const sess = curSess(), rf = refOf(sess); if (!rf) return null;
+  const { px, src } = lastPx(); if (!(px > 0)) return null;
+  const k = SET.kTrig, hot = SET.kHot, z = (px - rf.c) / rf.em;
+  const st = z >= hot ? 'hotUp' : z >= k ? 'up' : z <= -hot ? 'hotDn' : z <= -k ? 'dn' : Math.abs(z) >= SET.near * k ? 'near' : 'range';
+  // 實際波動（近幾天）
+  let rv = NaN; const rows = ST.tx ? ST.tx.rows.filter(r => r[0] <= rf.d) : [], n = SET.rvN | 0;
+  if (rows.length > n + 1){ let a = 0, b = 0; for (let i = rows.length - n; i < rows.length; i++){ const x = Math.log(rows[i][4] / rows[i - 1][4]); a += x * x; const y = Math.log(rows[i][2] / rows[i][3]); b += y * y; } rv = Math.sqrt((a / n + b / n / (4 * Math.LN2)) / 2 * 252); }
+  return { sess, rf, px, src, z, st, k, hot, em:rf.em, ref:rf.c, iv:rf.iv, rv, pct:ivPct(rf.d), up:rf.c + k * rf.em, dn:rf.c - k * rf.em, hu:rf.c + hot * rf.em, hd:rf.c - hot * rf.em, live:sessLive() };
+}
+function nearBand(){
+  const C = ST.chain; if (!C || !C.exps.length) return null;
+  const g = C.exps.find(x => x.tdays >= 0.3) || C.exps[0], r = g.list && g.list.find(x => x.K === g.atmK);
+  return r && r.C.mid > 0 && r.P.mid > 0 ? { code:g.code, exp:g.exp, K:r.K, st:r.C.mid + r.P.mid } : null;
+}
+
+/* ═════════════ 建議單 ═════════════ */
+const ask = o => o.live && o.ask > 0 ? o.ask : o.mid, bidOf = o => o.live && o.bid > 0 ? o.bid : o.mid;
+function pick(g, call, delta, Fx){ let best = null; for (const r of g.list || []){ const o = call ? r.C : r.P; if (!(o.mid > 0)) continue; const df = Math.abs(Math.abs(b76g(Fx, r.K, g.T, r.iv, call).delta) - delta); if (!best || df < best.df) best = { df, r }; } return best && best.r; }
+function card(title, g, r, call, A, at){
+  const o = call ? r.C : r.P, s = call ? 1 : -1, Fx = g.F + ((at != null ? at : A.px) - A.px);
+  const px = at != null ? Math.max(0.1, b76(Fx, r.K, g.T, r.iv, call)) : ask(o), be = r.K + s * px, tgt = A.ref + s * A.hot * A.em;
+  const valT = b76(g.F + (tgt - A.px), r.K, Math.max(g.T - 0.3 / 365, 0.1 / 365), r.iv, call), gk = b76g(Fx, r.K, g.T, r.iv, call), sd = r.iv * Math.sqrt(g.T), d2 = (Math.log(Fx / be) - sd * sd / 2) / sd;
+  return { kind:at != null ? 'cond' : 'one', title, code:g.code, exp:g.exp, g, K:r.K, call, px, bid:o.bid, ask:o.ask, live:o.live, delta:gk.delta, theta:gk.theta, be, tgt, valT, stop:A.ref + s * (A.k - 0.3) * A.em, pWin:call ? NC(d2) : NC(-d2), at, dir:s,
+    legs:[{ code:g.code, exp:g.exp, K:r.K, call, q:1 }] };
+}
+function spread(title, g, call, A){ const a = pick(g, call, 0.5, g.F), b = pick(g, call, 0.2, g.F); if (!a || !b || a.K === b.K) return null;
+  const pa = ask(call ? a.C : a.P), pb = bidOf(call ? b.C : b.P), debit = pa - pb; if (!(debit > 0)) return null; const s = call ? 1 : -1;
+  return { kind:'spread', title, code:g.code, exp:g.exp, g, K:a.K, K2:b.K, call, px:debit, maxP:Math.abs(b.K - a.K) - debit, be:a.K + s * debit, tgt:A.ref + s * (A.hot + 0.5) * A.em, stop:A.ref + s * (A.k - 0.3) * A.em, dir:s,
+    legs:[{ code:g.code, exp:g.exp, K:a.K, call, q:1 }, { code:g.code, exp:g.exp, K:b.K, call, q:-1 }] }; }
+function straddle(title, g, A){ const r = (g.list || []).reduce((a, x) => !a || Math.abs(x.K - g.F) < Math.abs(a.K - g.F) ? x : a, null); if (!r) return null;
+  const c = ask(r.C), p = ask(r.P), cost = c + p; if (!(cost > 0)) return null;
+  const Tn = Math.max(g.T - 1 / 365, 0.15 / 365), mv = A.hot * A.em, v = x => b76(g.F + x, r.K, Tn, r.iv, true) + b76(g.F + x, r.K, Tn, r.iv, false);
+  return { kind:'straddle', title, code:g.code, exp:g.exp, g, K:r.K, px:cost, beU:r.K + cost, beD:r.K - cost, valMove:(v(mv) + v(-mv)) / 2, valFlat:v(0), tgt:NaN, stop:NaN, dir:0,
+    legs:[{ code:g.code, exp:g.exp, K:r.K, call:true, q:1 }, { code:g.code, exp:g.exp, K:r.K, call:false, q:1 }] }; }
+let SEL = LS.get('od:sel', 'auto');
+function cardsFor(A){
+  const C = ST.chain, out = []; if (!C || !C.exps.length) return out;
+  const forced = SEL !== 'auto' && C.exps.find(x => x.code === SEL);
+  const g1 = forced || C.exps.find(g => g.tdays >= SET.minDays && g.list && g.list.length) || C.exps[0], g2 = forced || C.exps.find(g => g.tdays >= SET.minDaysS && g.list && g.list.length) || g1;
+  if (!g1 || !g1.list || !g1.list.length) return out;
+  const one = (t, call, dl, at) => { const Fx = g1.F + ((at != null ? at : A.px) - A.px), r = pick(g1, call, dl, Fx); return r ? card(t, g1, r, call, A, at) : null; };
+  if (A.st === 'up' || A.st === 'dn'){ const call = A.st === 'up'; out.push(one('主要建議', call, SET.dMain), one('穩健（靠近價平）', call, SET.dSafe), one('積極（便宜、要走得遠）', call, SET.dAgg)); }
+  else if (A.st === 'hotUp' || A.st === 'hotDn') out.push(spread('沒單想追：改用價差', g1, A.st === 'hotUp', A));
+  else { out.push(one('條件單：漲過 ' + N0(A.up) + ' 才買', true, SET.dMain, A.up), one('條件單：跌破 ' + N0(A.dn) + ' 才買', false, SET.dMain, A.dn), straddle('雙向（不猜方向，事件前）', g2, A)); }
+  return out.filter(Boolean);
+}
+
+/* ═════════════ 模擬帳：持倉、條件單、已平倉 ═════════════ */
+const BOOK = Object.assign({ pos:[], pend:[], closed:[] }, LS.get('od:book', {}));
+const saveBook = () => LS.set('od:book', BOOK);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function quote(leg){ const C = ST.chain; if (!C) return null; const g = C.exps.find(x => x.code === leg.code); if (!g) return null; const r = g.rows.get(leg.K); if (!r) return null; return { o:leg.call ? r.C : r.P, g, r }; }
+const feeOf = px => (+SET.fee || 0) + Math.round(px * 50 * 0.001);
+// 進場：買在賣價、賣在買價
+function openLegs(c, qty, note){
+  const grp = uid(), A = state(); let ok = 0;
+  for (const l of c.legs){ const q = quote(l); if (!q) continue; const px = l.q > 0 ? ask(q.o) : bidOf(q.o); if (!(px > 0)) continue;
+    BOOK.pos.push({ id:uid(), grp, t:Date.now(), code:l.code, exp:l.exp, K:l.K, call:l.call, q:l.q * qty, entry:px, idx:A ? A.px : NaN, tgt:c.tgt, stop:c.stop, stopPx:l.q > 0 && c.kind === 'one' ? px * (1 - SET.stopPct / 100) : NaN, dir:c.dir, title:note || c.title, fee:feeOf(px) * Math.abs(l.q * qty) }); ok++; }
+  saveBook(); return ok;
+}
+function closePos(p, px, why){ const q = quote(p), today = tpNow().date, lp = lastPx().px;
+  let ex = px != null ? px : q ? (p.q > 0 ? bidOf(q.o) : ask(q.o)) : NaN;
+  if (!(ex >= 0) && p.exp <= today && lp > 0){ ex = Math.max(0, p.call ? lp - p.K : p.K - lp); why = why || '到期結算（用台指期 ' + N0(lp) + ' 估）'; }
+  if (!(ex >= 0)) ex = p.entry;
+  const fee = p.fee + feeOf(ex) * Math.abs(p.q), pl = (ex - p.entry) * p.q * 50 - fee;
+  BOOK.closed.unshift({ id:p.id, t0:p.t, t1:Date.now(), code:p.code, exp:p.exp, K:p.K, call:p.call, q:p.q, entry:p.entry, exit:ex, pl, why:why || '手動平倉', title:p.title });
+  BOOK.pos = BOOK.pos.filter(x => x.id !== p.id); BOOK.closed = BOOK.closed.slice(0, 300); saveBook(); }
+function posMark(p){ const q = quote(p); if (!q) return null; const now = p.q > 0 ? bidOf(q.o) : ask(q.o); return { now, pl:(now - p.entry) * p.q * 50 - p.fee - feeOf(now) * Math.abs(p.q), live:q.o.live }; }
+
+/* ═════════════ 提醒 ═════════════ */
+const ALOG = LS.get('od:alog', []);
+const fired = LS.get('od:fired', {});
+let actx = null;
+function beep(kind){ if (!SET.sound) return; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const seq = kind === 'up' ? [660, 880, 1100] : kind === 'dn' ? [880, 660, 440] : [740, 740];
+  seq.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.0001, actx.currentTime + i * 0.18); g.gain.exponentialRampToValueAtTime(0.25, actx.currentTime + i * 0.18 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + i * 0.18 + 0.16); o.connect(g).connect(actx.destination); o.start(actx.currentTime + i * 0.18); o.stop(actx.currentTime + i * 0.18 + 0.17); }); } catch (e){} }
+function alertOnce(key, text, kind){
+  if (fired[key]) return; fired[key] = Date.now();
+  const ks = Object.keys(fired); if (ks.length > 400) for (const k of ks.sort((a, b) => fired[a] - fired[b]).slice(0, 200)) delete fired[k];
+  LS.set('od:fired', fired);
+  ALOG.unshift([Date.now(), text, kind]); ALOG.length = Math.min(ALOG.length, 200); LS.set('od:alog', ALOG);
+  beep(kind); if (SET.vib && navigator.vibrate) try { navigator.vibrate(kind === 'pos' ? [200, 100, 200, 100, 200] : [250, 120, 250]); } catch (e){}
+  if (SET.notify && 'Notification' in window && Notification.permission === 'granted'){ try { const n = new Notification('選擇權操盤台', { body:text, tag:key, renotify:true, icon:'icon-me-192.png' }); n.onclick = () => { window.focus(); n.close(); }; } catch (e){
+      if (navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('選擇權操盤台', { body:text, tag:key, icon:'icon-me-192.png' })).catch(() => {}); } }
+  const t = document.createElement('div'); t.textContent = text; $('toast').appendChild(t); setTimeout(() => t.remove(), 9000);
+  paintLog();
+}
+function checkAlerts(A){
+  if (!A || !A.live) return;
+  const s = A.sess;
+  if (SET.aTrig){ if (A.z >= A.k) alertOnce(s + ':up', '噴↑ 越過防線 ' + N0(A.up) + '（台指期 ' + N0(A.px) + '）：考慮買 Call', 'up');
+    if (A.z <= -A.k) alertOnce(s + ':dn', '噴↓ 跌破防線 ' + N0(A.dn) + '（台指期 ' + N0(A.px) + '）：考慮買 Put', 'dn'); }
+  if (SET.aHot){ if (A.z >= A.hot) alertOnce(s + ':hu', '過熱：已漲到 ' + A.z.toFixed(2) + ' 倍，Call 分批獲利、沒單不追', 'pos'); if (A.z <= -A.hot) alertOnce(s + ':hd', '過熱：已跌到 ' + (-A.z).toFixed(2) + ' 倍，Put 分批獲利、沒單不追', 'pos'); }
+  if (SET.aNear){ if (A.z >= SET.near * A.k && A.z < A.k) alertOnce(s + ':nu', '接近防線↑：還差 ' + N0(A.up - A.px) + ' 點', 'near'); if (A.z <= -SET.near * A.k && A.z > -A.k) alertOnce(s + ':nd', '接近防線↓：還差 ' + N0(A.px - A.dn) + ' 點', 'near'); }
+  // 條件單：越過觸發價就照當時的賣價模擬成交
+  for (const o of BOOK.pend.slice()){
+    const hit = o.dir > 0 ? A.px >= o.at : A.px <= o.at; if (!hit) continue;
+    if (!SET.autoFill){ alertOnce('pd:' + o.id, '條件單到價：' + o.text + '（沒有自動成交，請自己決定）', o.dir > 0 ? 'up' : 'dn'); continue; }
+    const q = quote(o.legs[0]); if (!q || !(ask(q.o) > 0)) continue;
+    const n = openLegs({ legs:o.legs, tgt:o.tgt, stop:o.stop, dir:o.dir, kind:'one', title:o.text }, o.qty, '條件單 ' + o.text);
+    BOOK.pend = BOOK.pend.filter(x => x.id !== o.id); saveBook();
+    if (SET.aPend && n) alertOnce('pf:' + o.id, '條件單成交：' + o.text + ' @ ' + PT(ask(q.o)), o.dir > 0 ? 'up' : 'dn');
+  }
+  // 持倉：碰到停利、停損
+  for (const p of BOOK.pos.slice()){
+    const m = posMark(p), why = [];
+    if (p.dir && isFinite(p.tgt) && (p.dir > 0 ? A.px >= p.tgt : A.px <= p.tgt)) why.push(['停利：指數到 ' + N0(p.tgt), 'tp']);
+    if (p.dir && isFinite(p.stop) && (p.dir > 0 ? A.px <= p.stop : A.px >= p.stop) && Date.now() - p.t > 60e3) why.push(['停損：指數回到 ' + N0(p.stop), 'sl']);
+    if (m && m.live && isFinite(p.stopPx) && p.q > 0 && m.now <= p.stopPx) why.push(['停損：權利金剩 ' + PT(m.now), 'slp']);
+    for (const [w, k] of why){ if (SET.aPos) alertOnce('ps:' + p.id + ':' + k, (p.call ? 'Call ' : 'Put ') + N0(p.K) + ' ' + w + (SET.autoExit ? '，已模擬平倉' : ''), 'pos');
+      if (SET.autoExit && BOOK.pos.some(x => x.id === p.id)) closePos(p, null, w); }
+  }
+}
+
+/* ═════════════ 畫面：狀態列 ═════════════ */
+function paintStatus(){
+  const A = state(), b = $('sBadge');
+  const msg = [ST.err && ('⚠ ' + ST.err), ST.note, !token() && '找不到 FinMind 憑證：請先在戰神看盤「設定」貼上，或在這頁「設定」貼', 'FinMind 本小時約用 ' + Q.n + ' 次'].filter(Boolean).join('・');
+  $('sMsg').textContent = msg; $('sMsg').className = 'msg' + (ST.err ? ' err' : '');
+  if (!A){ b.textContent = '載入中'; return; }
+  const BG = { up:['噴出向上', 'var(--up)'], dn:['噴出向下', 'var(--down)'], hotUp:['過熱（漲太多）', 'var(--hot)'], hotDn:['過熱（跌太多）', 'var(--hot)'], near:['接近防線', 'var(--near)'], range:['防線內・等待', '#5d6676'] }[A.st];
+  const ACT = { up:'買 Call：越過防線 ' + N0(A.up), dn:'買 Put：跌破防線 ' + N0(A.dn), hotUp:'Call 分批獲利，沒單不追', hotDn:'Put 分批獲利，沒單不追',
+    near:A.z > 0 ? '離防線↑ 差 ' + N0(A.up - A.px) + ' 點，準備好條件單' : '離防線↓ 差 ' + N0(A.px - A.dn) + ' 點，準備好條件單', range:'不追：漲過 ' + N0(A.up) + ' 買 Call、跌破 ' + N0(A.dn) + ' 買 Put' }[A.st];
+  b.textContent = BG[0]; b.style.background = BG[1];
+  $('sPx').textContent = N0(A.px); const d = A.px - A.ref; $('sChg').innerHTML = '<span class="' + (d >= 0 ? 'up' : 'dn') + '">' + SG(d) + '（' + (A.z >= 0 ? '+' : '') + A.z.toFixed(2) + ' 倍）</span>';
+  $('sAct').textContent = ACT;
+  const nb = nearBand(), sl = { D:'日盤', N:'夜盤' }[A.sess[0]];
+  $('sKv').innerHTML = [['防線↑', '<span class="up">' + N0(A.up) + '</span>'], ['防線↓', '<span class="dn">' + N0(A.dn) + '</span>'], ['過熱', N0(A.hu) + '／' + N0(A.hd)], ['一天預期', '±' + N0(A.em)],
+    ['參考', N0(A.ref) + '<small class="mut">（' + A.rf.d.slice(5).replace('-', '/') + ' 日盤收）</small>'], ['隱含／實際', (A.iv * 100).toFixed(1) + '%／' + (isFinite(A.rv) ? (A.rv * 100).toFixed(1) + '%' : '—')],
+    nb ? ['價平和 ' + expLabel(nb.code, nb.exp), PT(nb.st) + '<small class="mut">（' + N0(nb.K - nb.st) + '～' + N0(nb.K + nb.st) + '）</small>'] : null,
+    [sl + (A.live ? '・開盤中' : '・收盤'), A.src]].filter(Boolean).map(([k, v]) => '<span class="kv">' + k + ' <b>' + v + '</b></span>').join('');
+  gauge(A);
+}
+function canvasOf(id){ const c = $(id), dpr = window.devicePixelRatio || 1, w = c.clientWidth || 600, h = c.clientHeight || 100; if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)){ c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); } const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); return { g, w, h }; }
+function gauge(A){
+  const { g, w } = canvasOf('gauge'), lim = Math.max(2.2, A.hot + 0.6), pad = 10, X = v => pad + (v + lim) / (2 * lim) * (w - 2 * pad), y0 = 16, bh = 10;
+  const seg = (a, b, c) => { g.fillStyle = c; g.fillRect(X(a), y0, X(b) - X(a), bh); };
+  seg(-lim, -A.hot, 'rgba(179,136,255,.55)'); seg(-A.hot, -A.k, 'rgba(47,182,124,.65)'); seg(-A.k, A.k, 'rgba(136,146,163,.25)'); seg(A.k, A.hot, 'rgba(229,72,77,.65)'); seg(A.hot, lim, 'rgba(179,136,255,.55)');
+  g.font = '10.5px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = '#8892a3';
+  let lx = -1e9; for (const v of [-A.hot, -A.k, 0, A.k, A.hot]){ const x = X(v); if (x - lx < 46) continue; g.fillText(N0(A.ref + v * A.em), x, y0 - 2); lx = x; }
+  const x = X(Math.max(-lim, Math.min(lim, A.z))); g.fillStyle = A.z >= A.k ? '#ff6b6f' : A.z <= -A.k ? '#3fd18f' : '#d6dce6';
+  g.beginPath(); g.moveTo(x, y0 + bh); g.lineTo(x - 6, y0 + bh + 10); g.lineTo(x + 6, y0 + bh + 10); g.closePath(); g.fill(); g.fillRect(x - 1.5, y0 - 2, 3, bh + 4);
+}
+
+/* ═════════════ 畫面：分 K＋震盪圖 ═════════════ */
+let HOV = null;
+function buildView(){
+  const tf = +SET.tf || 1, ts = [...ST.bars.keys()].sort((a, b) => a - b);
+  const sess = []; for (const t of ts){ const s = sessOf(t); if (sess[sess.length - 1] !== s) sess.push(s); }
+  const keep = new Set(sess.slice(-Math.max(1, SET.sess | 0))), out = [], start = new Map();
+  for (const t of ts){ const s = sessOf(t); if (!keep.has(s)) continue; const b = ST.bars.get(t);
+    const st0 = start.has(s) ? start.get(s) : (start.set(s, t), t), k = Math.floor((t - st0) / 60e3 / tf), key = s + '|' + k, last = out[out.length - 1];
+    if (last && last.key === key){ last.h = Math.max(last.h, b[1]); last.l = Math.min(last.l, b[2]); last.c = b[3]; }
+    else out.push({ key, s, t, o:b[0], h:b[1], l:b[2], c:b[3] }); }
+  for (const x of out){ const rf = refOf(x.s); x.rf = rf; x.z = rf ? (x.c - rf.c) / rf.em : NaN; }
+  return out;
+}
+function paintChart(){
+  const { g, w, h } = canvasOf('cv'), V = buildView(), A = state();
+  const AX = 62, W = w - AX, pH = Math.round(h * 0.66), oT = pH + 8, oH = h - oT - 16;
+  if (!V.length){ g.fillStyle = '#8892a3'; g.font = '13px "Noto Sans TC", sans-serif'; g.fillText(token() ? '分 K 載入中…（收盤後或假日會顯示最近的時段）' : '需要 FinMind 憑證', 12, 24); return; }
+  const n = V.length, bw = W / n, X = i => (i + 0.5) * bw;
+  let mn = Infinity, mx = -Infinity; for (const b of V){ mn = Math.min(mn, b.l); mx = Math.max(mx, b.h); }
+  const lv = []; const ls = V[n - 1].rf; if (ls){ lv.push(ls.c + SET.kTrig * ls.em, ls.c - SET.kTrig * ls.em); }
+  for (const v of lv){ mn = Math.min(mn, v); mx = Math.max(mx, v); }
+  const pd = (mx - mn) * 0.06 || 10; mn -= pd; mx += pd;
+  const Y = v => 6 + (mx - v) / (mx - mn) * (pH - 12);
+  // 價格格線
+  g.font = '11px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  const step = niceStep(mx - mn, Math.max(3, Math.floor(pH / 50)));
+  for (let v = Math.ceil(mn / step) * step; v <= mx; v += step){ const y = Math.round(Y(v)) + 0.5; g.strokeStyle = '#1c2230'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.fillStyle = '#8892a3'; g.fillText(N0(v), W + 6, y); }
+  // 時段分隔與各自的防線
+  const segs = []; for (let i = 0; i < n; i++){ if (!i || V[i].s !== V[i - 1].s) segs.push({ s:V[i].s, a:i, b:i, rf:V[i].rf }); else segs[segs.length - 1].b = i; }
+  for (const sg of segs){
+    const x0 = sg.a * bw, x1 = (sg.b + 1) * bw;
+    if (sg.a){ g.strokeStyle = '#323c4c'; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0, h); g.stroke(); g.setLineDash([]); }
+    g.fillStyle = '#5d6676'; g.font = '11px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.fillText((sg.s[0] === 'D' ? '日盤 ' : '夜盤 ') + sg.s.slice(7).replace('-', '/'), x0 + 4, pH - 8);
+    const rf = sg.rf; if (!rf) continue;
+    const hl = (v, col, dash, wd) => { const y = Math.round(Y(v)) + 0.5; if (y < 2 || y > pH - 2) return; g.strokeStyle = col; g.lineWidth = wd || 1.3; g.setLineDash(dash); g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.setLineDash([]); };
+    hl(rf.c, 'rgba(136,146,163,.6)', [1, 3], 1); hl(rf.c + SET.kTrig * rf.em, 'rgba(229,72,77,.9)', [7, 4], 1.5); hl(rf.c - SET.kTrig * rf.em, 'rgba(47,182,124,.9)', [7, 4], 1.5);
+    hl(rf.c + SET.kHot * rf.em, 'rgba(179,136,255,.7)', [2, 4]); hl(rf.c - SET.kHot * rf.em, 'rgba(179,136,255,.7)', [2, 4]);
+  }
+  // 價平 ± 價平和（最新）
+  const nb = nearBand(); if (nb) for (const v of [nb.K + nb.st, nb.K - nb.st]){ const y = Math.round(Y(v)) + 0.5; if (y < 2 || y > pH - 2) continue; g.strokeStyle = 'rgba(255,202,40,.7)'; g.setLineDash([1, 3]); g.lineWidth = 1; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.setLineDash([]); }
+  // 持倉的停利停損（指數）
+  for (const p of BOOK.pos) for (const [v, c] of [[p.tgt, 'rgba(217,168,92,.75)'], [p.stop, 'rgba(239,106,95,.75)']]){ if (!isFinite(v)) continue; const y = Math.round(Y(v)) + 0.5; if (y < 2 || y > pH - 2) continue; g.strokeStyle = c; g.setLineDash([4, 2]); g.beginPath(); g.moveTo(W * 0.6, y); g.lineTo(W, y); g.stroke(); g.setLineDash([]); }
+  // K 棒
+  const cw = Math.max(1, Math.min(bw * 0.7, 9));
+  for (let i = 0; i < n; i++){ const b = V[i], up = b.c >= b.o, col = up ? '#e5484d' : '#2fb67c', x = X(i);
+    g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(x) + 0.5, Y(b.h)); g.lineTo(Math.round(x) + 0.5, Y(b.l)); g.stroke();
+    g.fillStyle = col; const y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c)); g.fillRect(x - cw / 2, y1, cw, Math.max(1, y2 - y1)); }
+  // 右邊價位標籤
+  const tag = (v, col, txt) => { const y = Y(v); if (y < 6 || y > pH - 6) return; g.fillStyle = col; g.fillRect(W + 1, y - 8, AX - 2, 16); g.fillStyle = '#fff'; g.font = '600 11px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.fillText(txt || N0(v), W + 5, y + 0.5); };
+  if (ls){ tag(ls.c + SET.kTrig * ls.em, '#b73a3e'); tag(ls.c - SET.kTrig * ls.em, '#23885c'); }
+  tag(V[n - 1].c, '#3a4456');
+  // 震盪圖
+  const lim = Math.max(2.2, SET.kHot + 0.7), OY = v => oT + (lim - Math.max(-lim, Math.min(lim, v))) / (2 * lim) * oH;
+  g.fillStyle = 'rgba(136,146,163,.07)'; g.fillRect(0, OY(SET.kTrig), W, OY(-SET.kTrig) - OY(SET.kTrig));
+  for (const [v, c, d] of [[0, '#5d6676', [3, 3]], [SET.kTrig, '#e5484d', []], [-SET.kTrig, '#2fb67c', []], [SET.kHot, '#b388ff', [5, 4]], [-SET.kHot, '#b388ff', [5, 4]]]){
+    const y = Math.round(OY(v)) + 0.5; g.strokeStyle = c; g.lineWidth = 1; g.setLineDash(d); g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.setLineDash([]);
+    g.fillStyle = c; g.font = '10.5px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.fillText((v > 0 ? '+' : '') + v, W + 6, y); }
+  g.lineWidth = 1.8;
+  for (let i = 1; i < n; i++){ const a = V[i - 1], b = V[i]; if (a.s !== b.s || isNaN(a.z) || isNaN(b.z)) continue; g.strokeStyle = b.z >= SET.kTrig ? '#ff6b6f' : b.z <= -SET.kTrig ? '#3fd18f' : '#c9d1de'; g.beginPath(); g.moveTo(X(i - 1), OY(a.z)); g.lineTo(X(i), OY(b.z)); g.stroke(); }
+  // 噴↑／噴↓：每個時段第一次越過
+  let seen = {}; g.font = '600 10.5px "Noto Sans TC", sans-serif'; g.textAlign = 'center';
+  for (let i = 0; i < n; i++){ const b = V[i]; if (isNaN(b.z)) continue; const k = SET.kTrig;
+    for (const [cond, key, txt, col, dy] of [[b.z >= k, 'u', '噴↑', '#e5484d', -8], [b.z <= -k, 'd', '噴↓', '#2fb67c', 10]]){ if (!cond || seen[b.s + key]) continue; seen[b.s + key] = 1;
+      const y = OY(b.z) + dy; g.fillStyle = col; const tw = g.measureText(txt).width + 8; g.fillRect(X(i) - tw / 2, y - 7, tw, 14); g.fillStyle = '#fff'; g.fillText(txt, X(i), y + 0.5); } }
+  // 時間軸
+  g.fillStyle = '#5d6676'; g.font = '10.5px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'top';
+  const every = Math.max(1, Math.ceil(70 / bw)); for (let i = 0; i < n; i += every) g.fillText(hm(V[i].t - 8 * 3600e3), X(i), h - 13);
+  // 十字線
+  if (HOV != null && HOV >= 0 && HOV < n){ const b = V[HOV], x = Math.round(X(HOV)) + 0.5; g.strokeStyle = 'rgba(214,220,230,.35)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h - 14); g.stroke();
+    const t = hm(b.t - 8 * 3600e3) + '  開 ' + N0(b.o) + ' 高 ' + N0(b.h) + ' 低 ' + N0(b.l) + ' 收 ' + N0(b.c) + '  位置 ' + (isNaN(b.z) ? '—' : (b.z >= 0 ? '+' : '') + b.z.toFixed(2) + ' 倍');
+    g.font = '11px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.textBaseline = 'middle'; const tw = g.measureText(t).width; g.fillStyle = 'rgba(20,25,34,.92)'; g.fillRect(4, 4, tw + 10, 18); g.fillStyle = '#d6dce6'; g.fillText(t, 9, 13.5); }
+  ST.view = { n, bw, W };
+  $('cNote').textContent = (A ? '最新位置 ' + (A.z >= 0 ? '+' : '') + A.z.toFixed(2) + ' 倍' : '') + (ST.lastFut ? '・台指期 ' + hm(ST.lastFut) + ' 更新' : '');
+}
+function niceStep(range, count){ const raw = range / Math.max(1, count), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+$('cv').addEventListener('pointermove', e => { if (!ST.view) return; const r = e.target.getBoundingClientRect(), x = e.clientX - r.left; HOV = x < ST.view.W ? Math.floor(x / ST.view.bw) : null; paintChart(); });
+$('cv').addEventListener('pointerleave', () => { HOV = null; paintChart(); });
+
+/* ═════════════ 畫面：建議、下單、持倉 ═════════════ */
+function paintSug(){
+  const A = state(), box = $('sug'); if (!A){ box.innerHTML = '<div class="msg">' + esc(ST.err || '資料載入中…') + '</div>'; return; }
+  const C = ST.chain, warn = [];
+  if (A.pct >= 0.8 && A.rv / A.iv < 0.85) warn.push('選擇權偏貴（隱含波動率在近 60 天高檔、又比實際波動高）：買方容易看對還虧，口數減半或用價差。');
+  if (A.pct <= 0.2) warn.push('價平和壓得很低：權利金便宜，但歷史上 1～2 天內常常繼續安靜，等越過防線再進場。');
+  const cards = cardsFor(A);
+  if (cards.length && cards[0].g.tdays < 1) warn.push('最近的到期剩不到 1 個交易日，時間價值掉最快；除非買樂透，請改選下一個到期。');
+  let h = warn.map(w => '<div class="warn">' + esc(w) + '</div>').join('');
+  h += '<div class="row" style="margin-bottom:8px"><span class="msg">到期：</span><div class="seg"><button data-sel="auto" class="' + (SEL === 'auto' ? 'on' : '') + '">自動</button>' +
+    (C ? C.exps.map(g => '<button data-sel="' + esc(g.code) + '" class="' + (SEL === g.code ? 'on' : '') + '">' + esc(expLabel(g.code, g.exp)) + '<small> 剩' + g.tdays.toFixed(1) + '天</small></button>').join('') : '') + '</div>' +
+    '<span class="msg">' + (C ? (C.live ? '即時報價 ' + hm(C.at) : '用 ' + C.d0 + ' 結算價（現在沒有即時報價）') : '讀取選擇權報價中…') + '</span></div>';
+  h += '<div class="cards">' + cards.map((c, j) => cardHTML(c, j)).join('') + '</div>';
+  if (C && !cards.length) h += '<div class="msg">這個到期沒有可用的報價。</div>';
+  box.innerHTML = h; ST.cards = cards;
+  $('sugNote').textContent = { up:'越過防線↑', dn:'跌破防線↓', hotUp:'過熱', hotDn:'過熱', near:'接近防線', range:'防線內' }[A.st];
+}
+function cardHTML(c, j){
+  const L = (a, b) => '<div class="l"><span>' + a + '</span><b>' + b + '</b></div>', ex = expLabel(c.code, c.exp), q = +SET.qty || 1;
+  let h = '<div class="oc"><div class="t">' + esc(c.title) + '</div>';
+  if (c.kind === 'straddle'){
+    h += '<div class="o">買 ' + esc(ex) + ' ' + N0(c.K) + ' Call＋Put</div>' + L('成本', PT(c.px) + ' 點＝' + N0(c.px * 50) + ' 元') + L('損益兩平（到期）', N0(c.beD) + '／' + N0(c.beU)) +
+      L('明天走 ±' + SET.kHot + ' 倍約值', PT(c.valMove) + ' 點（' + (c.valMove / c.px).toFixed(2) + ' 倍）') + L('明天不動約值', PT(c.valFlat) + ' 點') + '<div class="t">事件前、選擇權不貴時才考慮；平常日多半是賣方贏。</div>';
+  } else if (c.kind === 'spread'){
+    h += '<div class="o ' + (c.call ? 'c' : 'p') + '">買 ' + N0(c.K) + '／賣 ' + N0(c.K2) + (c.call ? ' Call' : ' Put') + '</div><div class="t">' + esc(ex) + '</div>' + L('淨成本', PT(c.px) + ' 點＝' + N0(c.px * 50) + ' 元') + L('最多賺', PT(c.maxP) + ' 點＝' + N0(c.maxP * 50) + ' 元') + L('損益兩平', N0(c.be));
+  } else {
+    h += '<div class="o ' + (c.call ? 'c' : 'p') + '">' + (c.at != null ? '到了再' : '') + '買 ' + esc(ex) + ' ' + N0(c.K) + (c.call ? ' Call' : ' Put') + '</div>' +
+      L(c.at != null ? '觸發時約' : '價格', PT(c.px) + ' 點＝' + N0(c.px * 50) + ' 元' + (c.at == null && c.live ? '<small>買 ' + PT(c.bid) + '／賣 ' + PT(c.ask) + '</small>' : '')) +
+      L('到期損益兩平', N0(c.be)) + L('停利：指數 ' + N0(c.tgt), '當天到約 ' + PT(c.valT) + ' 點（' + (c.valT / c.px).toFixed(1) + ' 倍）') + L('停損', '指數 ' + N0(c.stop) + ' 或剩 ' + PT(c.px * (1 - SET.stopPct / 100))) +
+      L('Delta／每天時間價值', (c.delta >= 0 ? '+' : '') + c.delta.toFixed(2) + '／' + PT(c.theta)) + L('到期賺錢機率（市場定價）', Math.round(c.pWin * 100) + '%');
+  }
+  const cls = c.kind === 'straddle' ? 'pri' : c.call ? 'buy' : 'bput';
+  h += '<div class="btns">' + (c.kind === 'cond' ? '<button class="btn ' + cls + '" data-cond="' + j + '">設成條件單（' + q + ' 口）</button>' : '<button class="btn ' + cls + '" data-buy="' + j + '">模擬' + (c.kind === 'spread' ? '下單' : '買進') + ' ' + q + ' 口</button>') +
+    '<button class="btn sm" data-tk="' + j + '">帶到下單區</button></div>';
+  return h + '</div>';
+}
+// 下單區：手動挑合約
+const TK = Object.assign({ code:'', call:true, K:0, qty:1, px:'', tgt:'', stop:'' }, LS.get('od:tk', {}));
+function paintTicket(){
+  const C = ST.chain, box = $('ticket'); if (!C || !C.exps.length){ box.innerHTML = '<div class="msg">讀取選擇權報價中…</div>'; return; }
+  const ae = document.activeElement; if (ae && box.contains(ae) && /INPUT|SELECT/.test(ae.tagName)) return;
+  let g = C.exps.find(x => x.code === TK.code); if (!g){ g = C.exps.find(x => x.tdays >= SET.minDays) || C.exps[0]; TK.code = g.code; }
+  const rows = (g.list && g.list.length ? g.list : [...g.rows.values()]).slice().sort((a, b) => a.K - b.K), ai = Math.max(0, rows.findIndex(r => r.K === g.atmK)), sel = rows.slice(Math.max(0, ai - 20), ai + 21);
+  if (!sel.some(r => r.K === TK.K)) TK.K = g.atmK || (sel[0] && sel[0].K);
+  const r = g.rows.get(TK.K), o = r ? (TK.call ? r.C : r.P) : null, A = state();
+  const auto = o ? ask(o) : NaN, s = TK.call ? 1 : -1;
+  const tgt = A ? A.ref + s * A.hot * A.em : NaN, stop = A ? A.ref + s * (A.k - 0.3) * A.em : NaN;
+  box.innerHTML = '<div class="tgrid">' +
+    '<label class="f">到期<select id="tkCode">' + C.exps.map(x => '<option value="' + esc(x.code) + '"' + (x.code === g.code ? ' selected' : '') + '>' + esc(expLabel(x.code, x.exp)) + ' 剩' + x.tdays.toFixed(1) + '天</option>').join('') + '</select></label>' +
+    '<label class="f">買權／賣權<select id="tkCP"><option value="c"' + (TK.call ? ' selected' : '') + '>Call（看漲）</option><option value="p"' + (TK.call ? '' : ' selected') + '>Put（看跌）</option></select></label>' +
+    '<label class="f">履約價<select id="tkK">' + sel.map(x => { const oo = TK.call ? x.C : x.P; return '<option value="' + x.K + '"' + (x.K === TK.K ? ' selected' : '') + '>' + N0(x.K) + (x.K === g.atmK ? ' 價平' : '') + '　' + PT(ask(oo)) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f">口數<input id="tkQ" type="number" min="1" step="1" value="' + (TK.qty || 1) + '"></label>' +
+    '<label class="f">價格（空白＝賣價）<input id="tkPx" type="number" step="0.1" placeholder="' + PT(auto) + '" value="' + esc(TK.px) + '"></label>' +
+    '<label class="f">停利：指數<input id="tkT" type="number" step="1" placeholder="' + N0(tgt) + '" value="' + esc(TK.tgt) + '"></label>' +
+    '<label class="f">停損：指數<input id="tkS" type="number" step="1" placeholder="' + N0(stop) + '" value="' + esc(TK.stop) + '"></label>' +
+    '</div><div class="row" style="margin-top:8px"><button class="btn ' + (TK.call ? 'buy' : 'bput') + '" id="tkBuy">模擬買進</button>' +
+    '<span class="msg">' + (o ? (o.live ? '買 ' + PT(o.bid) + '／賣 ' + PT(o.ask) : '結算價 ' + PT(o.settle)) + (r && r.iv > 0 ? '・隱含 ' + (r.iv * 100).toFixed(1) + '%' : '') + (r && r.iv > 0 && g.F > 0 ? '・Delta ' + b76g(g.F, r.K, g.T, r.iv, TK.call).delta.toFixed(2) : '') : '') + '</span></div>';
+  const keep = () => { TK.qty = Math.max(1, +$('tkQ').value || 1); TK.px = $('tkPx').value; TK.tgt = $('tkT').value; TK.stop = $('tkS').value; LS.set('od:tk', TK); };
+  $('tkCode').onchange = e => { keep(); TK.code = e.target.value; TK.K = 0; LS.set('od:tk', TK); ST.need.add(TK.code); paintTicket(); };
+  $('tkCP').onchange = e => { keep(); TK.call = e.target.value === 'c'; TK.tgt = TK.stop = ''; LS.set('od:tk', TK); paintTicket(); };
+  $('tkK').onchange = e => { keep(); TK.K = +e.target.value; TK.px = ''; LS.set('od:tk', TK); paintTicket(); };
+  for (const id of ['tkQ', 'tkPx', 'tkT', 'tkS']) $(id).onchange = keep;
+  $('tkBuy').onclick = () => { keep(); if (!o) return; const px = +TK.px > 0 ? +TK.px : auto; if (!(px > 0)){ toast('沒有價格，等報價出來再下'); return; }
+    BOOK.pos.push({ id:uid(), grp:uid(), t:Date.now(), code:g.code, exp:g.exp, K:TK.K, call:TK.call, q:TK.qty, entry:px, idx:A ? A.px : NaN, tgt:+TK.tgt || tgt, stop:+TK.stop || stop, stopPx:px * (1 - SET.stopPct / 100), dir:s, title:'手動', fee:feeOf(px) * TK.qty });
+    saveBook(); TK.px = ''; LS.set('od:tk', TK); toast('已模擬買進 ' + expLabel(g.code, g.exp) + ' ' + N0(TK.K) + (TK.call ? ' Call' : ' Put') + ' ' + TK.qty + ' 口 @ ' + PT(px)); paintAll(); };
+}
+function paintPos(){
+  const A = state();
+  $('pending').innerHTML = BOOK.pend.map(o => '<div class="pos"><div class="h"><span class="n">⏳ 條件單：' + esc(o.text) + '</span><button class="btn sm" data-unpend="' + o.id + '">取消</button></div>' +
+    '<div class="msg">台指期' + (o.dir > 0 ? '漲過 ' : '跌破 ') + N0(o.at) + (A ? '（現在 ' + N0(A.px) + '，差 ' + N0(Math.abs(o.at - A.px)) + ' 點）' : '') + ' 就' + (SET.autoFill ? '照當時賣價模擬買進' : '提醒') + ' ' + o.qty + ' 口</div></div>').join('');
+  let tot = 0;
+  const today = tpNow().date;
+  $('pos').innerHTML = BOOK.pos.length ? BOOK.pos.map(p => { const m = posMark(p); if (m) tot += m.pl;
+    const exp = p.exp < today || (p.exp === today && tpNow().mins >= 825);
+    const rng = isFinite(p.tgt) && isFinite(p.stop) && A ? (A.px - p.stop) / (p.tgt - p.stop) : NaN;
+    return '<div class="pos"><div class="h"><span class="n ' + (p.call ? 'up' : 'dn') + '">' + (p.q > 0 ? '買 ' : '賣 ') + esc(expLabel(p.code, p.exp)) + ' ' + N0(p.K) + (p.call ? ' Call' : ' Put') + ' × ' + Math.abs(p.q) + '</span>' +
+      '<span class="pl ' + (m && m.pl >= 0 ? 'up' : 'dn') + '">' + (m ? SG(m.pl) + ' 元' : '—') + '</span></div>' +
+      '<div class="msg">進場 ' + PT(p.entry) + ' → 現在 ' + (m ? PT(m.now) + (m.live ? '' : '（非即時）') : '—') + (m ? '（' + ((m.now / p.entry - 1) * 100).toFixed(0) + '%）' : '') + '・' + esc(p.title) + '・' + hm(p.t) + (exp ? '・<b class="up">已到結算日</b>' : '') + '</div>' +
+      (isFinite(rng) ? '<div class="row" style="gap:6px;font-size:11.5px"><span class="dn">停損 ' + N0(p.stop) + '</span><div class="bar" style="flex:1"><i style="left:' + Math.max(0, Math.min(100, rng * 100)).toFixed(1) + '%"></i></div><span class="up">停利 ' + N0(p.tgt) + '</span></div>' : '') +
+      '<div class="row"><button class="btn sm" data-close="' + p.id + '">平倉</button>' + (p.q > 0 ? '<button class="btn sm" data-half="' + p.id + '">平一半</button>' : '') + '<button class="btn sm" data-edit="' + p.id + '">改停利停損</button></div></div>'; }).join('')
+    : (BOOK.pend.length ? '' : '<div class="msg">沒有持倉。按建議卡的「模擬買進」或下單區下單。</div>');
+  $('posSum').textContent = BOOK.pos.length ? '未實現 ' + SG(tot) + ' 元（已扣手續費、稅）' : '';
+  const cl = BOOK.closed, sum = cl.reduce((s, x) => s + x.pl, 0), win = cl.filter(x => x.pl > 0).length;
+  $('clSum').textContent = cl.length ? cl.length + ' 筆・合計 ' + SG(sum) + ' 元・賺錢 ' + Math.round(win / cl.length * 100) + '%' : '';
+  $('closed').innerHTML = cl.length ? '<div class="tw"><table><thead><tr><th>合約</th><th>口</th><th>進→出</th><th>損益</th></tr></thead><tbody>' + cl.slice(0, 30).map(x =>
+    '<tr><td>' + esc(expLabel(x.code, x.exp)) + ' ' + N0(x.K) + (x.call ? ' Call' : ' Put') + '<small>' + esc(x.why) + '・' + new Date(x.t1 + 8 * 3600e3).toISOString().slice(5, 16).replace('T', ' ') + '</small></td><td>' + x.q + '</td><td>' + PT(x.entry) + '→' + PT(x.exit) + '</td><td class="' + (x.pl >= 0 ? 'up' : 'dn') + '">' + SG(x.pl) + '</td></tr>').join('') +
+    '</tbody></table></div><div class="row" style="margin-top:6px"><button class="btn sm" id="clClear">清除紀錄</button></div>' : '<div class="msg">還沒有平倉紀錄。</div>';
+  const cc = $('clClear'); if (cc) cc.onclick = () => { if (confirm('清除全部已平倉紀錄？')){ BOOK.closed = []; saveBook(); paintPos(); } };
+}
+function paintLog(){ $('alog').innerHTML = ALOG.length ? ALOG.slice(0, 60).map(([t, x, k]) => '<div><small>' + new Date(t + 8 * 3600e3).toISOString().slice(5, 16).replace('T', ' ') + '</small><span class="' + (k === 'up' ? 'up' : k === 'dn' ? 'dn' : '') + '">' + esc(x) + '</span></div>').join('') : '<div class="msg">還沒有提醒。按上面「🔔 提醒」打開聲音、震動、通知。</div>'; }
+function toast(t){ const d = document.createElement('div'); d.textContent = t; $('toast').appendChild(d); setTimeout(() => d.remove(), 4000); }
+function paintAll(){ try { paintStatus(); } catch (e){ console.error(e); } try { paintChart(); } catch (e){ console.error(e); } try { paintSug(); } catch (e){ console.error(e); } try { paintTicket(); } catch (e){ console.error(e); } try { paintPos(); } catch (e){ console.error(e); } }
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const ds = t.dataset, q = +SET.qty || 1;
+  if (ds.sel){ SEL = ds.sel; LS.set('od:sel', SEL); if (SEL !== 'auto') ST.need.add(SEL); paintSug(); return; }
+  if (ds.buy != null){ const c = ST.cards && ST.cards[+ds.buy]; if (!c) return; const n = openLegs(c, q); toast(n ? '已模擬下單：' + c.title + '（' + q + ' 口）' : '沒有報價，無法下單'); for (const l of c.legs) ST.need.add(l.code); paintAll(); return; }
+  if (ds.cond != null){ const c = ST.cards && ST.cards[+ds.cond]; if (!c) return; BOOK.pend.push({ id:uid(), t:Date.now(), at:c.at, dir:c.dir, qty:q, legs:c.legs, tgt:c.tgt, stop:c.stop, text:expLabel(c.code, c.exp) + ' ' + N0(c.K) + (c.call ? ' Call' : ' Put') }); saveBook(); ST.need.add(c.code); toast('條件單已設定：' + (c.dir > 0 ? '漲過 ' : '跌破 ') + N0(c.at)); paintPos(); return; }
+  if (ds.tk != null){ const c = ST.cards && ST.cards[+ds.tk]; if (!c) return; Object.assign(TK, { code:c.code, call:c.call !== false, K:c.K, px:'', tgt:isFinite(c.tgt) ? Math.round(c.tgt) : '', stop:isFinite(c.stop) ? Math.round(c.stop) : '' }); LS.set('od:tk', TK); paintTicket(); $('ticket').scrollIntoView({ behavior:'smooth', block:'center' }); return; }
+  if (ds.unpend){ BOOK.pend = BOOK.pend.filter(x => x.id !== ds.unpend); saveBook(); paintPos(); return; }
+  if (ds.close){ const p = BOOK.pos.find(x => x.id === ds.close); if (p){ closePos(p); paintAll(); } return; }
+  if (ds.half){ const p = BOOK.pos.find(x => x.id === ds.half); if (!p) return; const h = Math.floor(Math.abs(p.q) / 2); if (!h){ toast('只有 1 口，請用平倉'); return; }
+    const part = Object.assign({}, p, { id:uid(), q:Math.sign(p.q) * h, fee:p.fee * h / Math.abs(p.q) }); p.fee -= part.fee; p.q -= part.q; BOOK.pos.push(part); closePos(part, null, '平一半'); paintAll(); return; }
+  if (ds.edit){ const p = BOOK.pos.find(x => x.id === ds.edit); if (!p) return; const a = prompt('停利：指數到多少（空白＝不設）', isFinite(p.tgt) ? Math.round(p.tgt) : ''); if (a === null) return; const b = prompt('停損：指數到多少（空白＝不設）', isFinite(p.stop) ? Math.round(p.stop) : ''); if (b === null) return;
+    p.tgt = +a || NaN; p.stop = +b || NaN; saveBook(); paintAll(); }
+});
+
+/* ═════════════ 設定、提醒開關 ═════════════ */
+function paintAlertBtn(){ const on = SET.sound || SET.vib || SET.notify; $('btnAlert').textContent = '🔔 提醒：' + (on ? '開' : '關'); $('btnAlert').classList.toggle('on', on); }
+$('btnAlert').onclick = async () => {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); await actx.resume(); } catch (e){}
+  if ('Notification' in window && Notification.permission !== 'granted'){ try { const p = await Notification.requestPermission(); SET.notify = p === 'granted'; } catch (e){} }
+  else if ('Notification' in window) SET.notify = true;
+  SET.sound = true; SET.vib = true; saveSet(); paintAlertBtn(); beep('up'); toast('提醒已打開：' + (SET.notify ? '聲音、震動、系統通知' : '聲音、震動（瀏覽器沒有允許通知）') + '。這頁要開著（可以在背景），手機鎖螢幕後瀏覽器可能會暫停。');
+};
+const SETF = [
+  ['防線與過熱', [['kTrig', '防線＝參考價 ± 幾倍一天預期波動', 'n', 0.1], ['kHot', '過熱線＝± 幾倍', 'n', 0.1], ['near', '接近防線＝防線的幾成', 'n', 0.05], ['rvN', '實際波動用最近幾天', 'n', 1]]],
+  ['建議單', [['qty', '預設口數', 'n', 1], ['dMain', '主要建議的 Delta', 'n', 0.05], ['dSafe', '穩健的 Delta', 'n', 0.05], ['dAgg', '積極的 Delta', 'n', 0.05], ['minDays', '單邊至少剩幾個交易日', 'n', 0.1], ['minDaysS', '雙向至少剩幾個交易日', 'n', 0.1], ['stopPct', '權利金停損：虧幾 %', 'n', 5], ['fee', '手續費（每口每邊，元）', 'n', 1]]],
+  ['提醒', [['aTrig', '越過防線', 'b'], ['aHot', '到過熱線', 'b'], ['aNear', '接近防線', 'b'], ['aPos', '持倉碰到停利、停損', 'b'], ['aPend', '條件單成交', 'b'], ['sound', '聲音', 'b'], ['vib', '震動（手機）', 'b'], ['notify', '系統通知', 'b']]],
+  ['自動', [['autoFill', '條件單到價自動模擬成交（關掉＝只提醒）', 'b'], ['autoExit', '碰到停利、停損自動模擬平倉（關掉＝只提醒）', 'b']]],
+  ['資料', [['futSec', '台指期即時報價幾秒更新一次', 'n', 1], ['optSec', '選擇權即時報價幾秒更新一次', 'n', 5], ['token', 'FinMind 憑證（空白＝用戰神看盤存的）', 't']]]
+];
+$('btnSet').onclick = () => {
+  $('setForm').innerHTML = SETF.map(([g, items]) => '<h3>' + g + '</h3>' + items.map(([k, l, t, st]) => t === 'b' ? '<label class="chk"><input type="checkbox" data-k="' + k + '"' + (SET[k] ? ' checked' : '') + '>' + l + '</label>'
+    : '<label class="f" style="margin:4px 0">' + l + '<input data-k="' + k + '" type="' + (t === 'n' ? 'number' : 'password') + '"' + (st ? ' step="' + st + '"' : '') + ' value="' + esc(SET[k]) + '"></label>').join('')).join('') +
+    '<p class="note">FinMind 用量：台指期 10 秒一次≈每小時 360 次，選擇權 45 秒一次（每個到期 1 次）≈每小時 160～320 次；戰神看盤同時開著也會用。只在開盤時段更新。</p>' +
+    '<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" value="cancel">取消</button><button class="btn pri" value="ok" id="setOK">儲存</button></div>';
+  $('setDlg').showModal();
+  $('setOK').onclick = () => { for (const el of $('setForm').querySelectorAll('[data-k]')){ const k = el.dataset.k; SET[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? (+el.value || DEF[k]) : el.value.trim(); }
+    SET.futSec = Math.max(5, SET.futSec); SET.optSec = Math.max(15, SET.optSec); saveSet(); refCache.clear(); paintAlertBtn(); paintAll(); };
+};
+for (const [id, key] of [['tfSeg', 'tf'], ['ssSeg', 'sess']]){ const seg = $(id); const sync = () => { for (const b of seg.children) b.classList.toggle('on', +b.dataset.v === +SET[key]); };
+  seg.onclick = e => { const b = e.target.closest('button'); if (!b) return; SET[key] = +b.dataset.v; saveSet(); sync(); paintChart(); }; sync(); }
+
+/* ═════════════ 主迴圈 ═════════════ */
+async function boot(){
+  paintAlertBtn(); paintLog(); paintPos();
+  if (!token()){ ST.err = '找不到 FinMind 憑證'; paintAll(); }
+  for (const p of BOOK.pos) ST.need.add(p.code); for (const p of BOOK.pend) for (const l of p.legs) ST.need.add(l.code);
+  const step = async (name, fn) => { try { await fn(); } catch (e){ ST.err = name + '：' + e.message; } refCache.clear(); paintAll(); };
+  await step('台指期日線', loadTX);
+  await step('隱含波動率', loadHist);
+  await step('分 K', loadBars);
+  await step('選擇權報價', () => loadChain(false));
+  if (sessLive()) await step('台指期即時', pollFut);
+  ST.err = ST.err && /憑證/.test(ST.err) ? ST.err : ''; paintAll();
+  tick();
+}
+let busy = false;
+async function tick(){
+  if (busy) return; busy = true;
+  try {
+    const live = sessLive();
+    if (live && Date.now() - ST.lastFut >= SET.futSec * 1000){ try { await pollFut(); ST.err = ''; } catch (e){ ST.err = e.message; } }
+    if (live && Date.now() - ST.lastOpt >= SET.optSec * 1000){ try { await loadChain(true); } catch (e){ ST.err = e.message; } }
+    if (!live && Date.now() - ST.lastOpt > 30 * 60e3){ try { await loadHist(); await loadChain(false); refCache.clear(); } catch (e){} }
+    if (Date.now() - ST.lastK > 15 * 60e3 && !document.hidden){ try { await loadBars(); } catch (e){} }
+    if (ST.tx && Date.now() - ST.tx.t > 60 * 60e3){ try { await loadTX(); refCache.clear(); } catch (e){} }
+    const A = state(); checkAlerts(A); paintAll();
+  } finally { busy = false; }
+}
+setInterval(tick, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+window.addEventListener('resize', () => paintAll());
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+boot();
+</script>
+</body>
+</html>
