@@ -126,7 +126,7 @@ table.t th{color:var(--muted);font-weight:500}
     <div class="row">
       <div class="seg" id="iv"><button data-v="1">1分</button><button data-v="5">5分</button><button data-v="15">15分</button><button data-v="30">30分</button><button data-v="60">60分</button><button data-v="D" aria-pressed="true">日 K</button><button data-v="W">週 K</button><button data-v="M">月 K</button></div>
       <div class="seg" id="rng"><button data-v="60">3 個月</button><button data-v="125" aria-pressed="true">半年</button><button data-v="250">1 年</button><button data-v="0">全部</button></div>
-      <div class="seg" id="mode"><button data-m="tma">TMA 平滑通道</button><button data-m="ma">均線</button></div><div class="seg" id="sub"><button data-m="bd">附圖：神奇波段</button><button data-m="wt">附圖：BotWT×3</button></div><button id="cfgBtn">⚙ 圖表設定</button><button class="pri" data-goch>🔍 通道底選股</button>
+      <div class="seg" id="mode"><button data-m="tma">TMA 平滑通道</button><button data-m="ma">均線</button><button data-m="ins">內部人成本</button></div><div class="seg" id="sub"><button data-m="bd">附圖：神奇波段</button><button data-m="wt">附圖：BotWT×3</button></div><button id="cfgBtn">⚙ 圖表設定</button><button class="pri" data-goch>🔍 通道底選股</button>
     </div>
     <div id="cfg" class="cfgp" hidden></div>
     <div id="chart"><div id="legend"></div></div>
@@ -241,6 +241,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if
 const CFG_DEF = { tma:{ on:true, H:56, price:'hlcc4', inDev:1.25, outDev:2.5, mid:false, ui:true, li:true, fill:true, cOut:'#e8590c', cIn:'#e03131', cTop:'#f48fb1', cBot:'#80deea', wOut:3, wIn:2,
   doji:true, dojiPct:0.2, live:false, sig:true, strict:true, cool:5, slope:true, slopeTh:0.5, lvls:false },
   ma:{ on:false, p1:5, p2:20, p3:60, avg:true },
+  ins:{ on:true, color:'#ff9800', w:2, dash:false },
   bd:{ on:true, bandLen:250, bandPct:10, showBand:true, showBot:true, showTop:true, mainBot:true, mainTop:false, starTop:true, mainStar:true, starRise:15, starVol:2, showLong:true,
     cUp:'#ff1744', cDn:'#00c853', cLongUp:'#2979ff', cLongDn:'#ff8f00', cBand:'#b388ff', cBot:'#ff1744', cTop:'#00a152' },
   wt:{ on:true, n1:10, n2:21, sigLen:4, os1:-53, os2:-60, ob1:53, ob2:60, showDiv:true, divPiv:5, pivLen:5, trendLen:60, rsiLen:14, showUp:true, showStep:true, mainSig:true } };
@@ -260,6 +261,7 @@ function initChart(){
   sT = { uo:ln({}), ui:ln({}), li:ln({}), lo:ln({}), mid:ln({ lineStyle:2, lineWidth:1 }), lu:ln({ lineWidth:1, color:'rgba(242,54,69,.7)' }), ld:ln({ lineWidth:1, color:'rgba(41,98,255,.7)' }) };
   sMA = [0, 1, 2].map(k => ln({ color:['#ffb74d', '#4dabf7', '#ba68c8'][k], lineWidth:1.5 }));
   sAvg = ln({ color:'rgba(150,160,180,.7)', lineWidth:1, lineStyle:2 });
+  sIns = ln({ lineType:1, lineWidth:2, lastValueVisible:true, crosshairMarkerVisible:false });
   sC = chart.addCandlestickSeries({ upColor:TH.up, downColor:TH.dn, borderUpColor:TH.up, borderDownColor:TH.dn, wickUpColor:TH.up, wickDownColor:TH.dn, priceLineVisible:true });
   sC.priceScale().applyOptions({ scaleMargins:{ top:0.06, bottom:0.2 } });
   chart.subscribeCrosshairMove(p => { reqFill(); const lg = $('legend'); if (!p || !p.time || !S.bars){ lg.innerHTML = legendLast(); return; }
@@ -325,6 +327,7 @@ function dashPos(bars, c){ if (bars.length < c.H * 2 + 2) return null; const L =
 function legendAt(i){ const b = S.bars[i], T = S.tma, c = CFG.tma; if (!b) return '';
   let h = esc(tLabel(b.time)) + '　開 ' + fmtP(b.open) + '　高 ' + fmtP(b.high) + '　低 ' + fmtP(b.low) + '　收 <b style="color:' + (b.close >= b.open ? 'var(--up)' : 'var(--down)') + '">' + fmtP(b.close) + '</b>　' + fmt(b.vol / 1000, 0) + ' 張';
   if (T && c.on && isFinite(T.uo[i])) h += '<br><span style="color:' + c.cOut + '">外 ' + fmtP(T.uo[i]) + '／' + fmtP(T.lo[i]) + '</span>　<span style="color:' + c.cIn + '">內 ' + fmtP(T.ui[i]) + '／' + fmtP(T.li[i]) + '</span>　中 ' + fmtP(T.mid[i]) + (i >= T.fixFrom ? '　<span class="dimtxt">（最右 ' + (2 * c.H) + ' 根還會修正）</span>' : '');
+  if (CFG.ins.on && S.insC && S.insC.cost){ const t = insText(i); if (t) h += '<br>' + t; }
   if (CFG.ma.on) h += '<br>均線 ' + [CFG.ma.p1, CFG.ma.p2, CFG.ma.p3].map((n, k) => { const v = S.ma && S.ma[k] && S.ma[k][i]; return '<span style="color:' + ['#ffb74d', '#4dabf7', '#ba68c8'][k] + '">' + n + '：' + (isFinite(v) ? fmtP(v) : '—') + '</span>'; }).join('　') + (CFG.ma.avg ? '　均價 ' + fmtP(b.avg) : '');
   return h; }
 function legendLast(){ return S.bars && S.bars.length ? legendAt(S.bars.length - 1) : ''; }
@@ -354,6 +357,7 @@ function drawChart(){
   for (const pl of pLines) sC.removePriceLine(pl); pLines = [];
   if (T && c.lvls && T.sig.length){ const s = T.sig[T.sig.length - 1];
     for (const [v, col, t, ls] of [[s.e, '#868e96', '進場', 0], [s.sl, '#f23645', '停損', 2], [s.tp, '#0ca678', '目標一', 1], [s.tp2, '#0ca678', '目標二', 1]]) if (isFinite(v)) pLines.push(sC.createPriceLine({ price:v, color:col, lineWidth:1, lineStyle:ls, axisLabelVisible:true, title:t })); }
+  drawIns(bars);
   // 模式二：均線
   S.ma = [m.p1, m.p2, m.p3].map(n => { n = Math.max(1, n | 0); const out = new Array(bars.length).fill(NaN); let sum = 0; bars.forEach((b, i) => { sum += b.close; if (i >= n) sum -= bars[i - n].close; if (i >= n - 1) out[i] = sum / n; }); return out; });
   sMA.forEach((s, k) => put(s, S.ma[k], {}, m.on)); put(sAvg, bars.map(b => b.avg), {}, m.on && m.avg);
@@ -361,12 +365,12 @@ function drawChart(){
   $('legend').innerHTML = legendLast(); reqFill(); renderTmaInfo(); drawSubs(bars);
 }
 function renderTmaInfo(){
-  const el = $('tmaInfo'), c = CFG.tma, T = S.tma; if (!el) return; if (!T || !c.on){ el.textContent = ''; return; }
+  const el = $('tmaInfo'), c = CFG.tma, T = S.tma; if (!el) return; const ii = insInfo(); if (!T || !c.on){ el.innerHTML = ii; return; }
   const cl = T.st.w + T.st.l, ds = ['D', 'W', 'M'].map(iv => { const d = dashPos(agg(S.rows, iv).map(r => ({ open:r.o, high:r.h, low:r.l, close:r.c })), c); const nm = { D:'日', W:'週', M:'月' }[iv];
     if (!d) return nm + ' —'; const col = d.pos > 100 ? '#f23645' : d.pos < 0 ? '#2962ff' : ''; return nm + ' <b style="color:' + col + '">' + d.pos.toFixed(0) + '%</b>' + (d.sl > 0 ? '<span style="color:#2962ff">▲</span>' : d.sl < 0 ? '<span style="color:#f23645">▼</span>' : '◆'); });
   const last = T.sig[T.sig.length - 1];
   if (isIntra(S.iv)){ const d = dashPos(S.bars, c); ds.unshift(S.iv + '分 ' + (d ? '<b>' + d.pos.toFixed(0) + '%</b>' : '—')); }
-  el.innerHTML = '外軌位置（0%＝下外軌、100%＝上外軌）：' + ds.join('　') + '<br>買賣圓點 ' + T.st.n + ' 次・勝率（中線先到算勝、停損先到算負）' + (cl ? (T.st.w / cl * 100).toFixed(0) + '%（' + T.st.w + '/' + cl + '）' : '—') +
+  el.innerHTML = (ii ? ii + '<br>' : '') + '外軌位置（0%＝下外軌、100%＝上外軌）：' + ds.join('　') + '<br>買賣圓點 ' + T.st.n + ' 次・勝率（中線先到算勝、停損先到算負）' + (cl ? (T.st.w / cl * 100).toFixed(0) + '%（' + T.st.w + '/' + cl + '）' : '—') +
     (last ? '・最近一次：' + esc(tLabel(S.bars[last.i].time)) + ' <b style="color:' + (last.buy ? '#2962ff' : '#f23645') + '">' + (last.buy ? '買進' : '賣出') + '</b> ' + fmtP(last.e) + '，停損 ' + fmtP(last.sl) + '，目標一（中線）' + fmtP(last.tp) : '');
 }
 // 主圖設定面板
@@ -383,6 +387,8 @@ function cfgPanel(){
     '<div class="cg"><b>② 訊號（不重繪）</b>' + chk('tma', 'sig', '買賣圓點') + chk('tma', 'strict', '原版 K 棒型態（前一根刺穿外軌且順向、本根反轉）') + num('tma', 'cool', '同方向最少間隔（根）', 1, 1) +
     chk('tma', 'slope', '斜率濾網') + num('tma', 'slopeTh', '斜率門檻（5 根變化÷平均真實波幅）', 0.05, 0) + chk('tma', 'lvls', '最近一次訊號的進場、停損、目標價') + '</div>' +
     '<div class="cg"><b>③ 均線（第二主圖模式）</b>' + chk('ma', 'on', '開啟') + num('ma', 'p1', '<span style="color:#ffb74d">均線一</span>', 1, 1) + num('ma', 'p2', '<span style="color:#4dabf7">均線二</span>', 1, 1) + num('ma', 'p3', '<span style="color:#ba68c8">均線三</span>', 1, 1) + chk('ma', 'avg', '成交均價線') + '</div>' +
+    '<div class="cg"><b>內部人成本線</b>' + chk('ins', 'on', '開啟') + col('ins', 'color', '顏色') + num('ins', 'w', '線寬', 1, 1) + chk('ins', 'dash', '虛線') +
+      '<span>算法：每月董監持股（同一人前後月都在才算）的增加，當作用「當月成交均價」買進；減少就照平均成本扣掉；全體董監同比例增加視為配股。新上任、卸任的董監不算進去。</span></div>' +
     '<div class="cg"><b>④ 附圖：神奇波段</b>' + chk('bd', 'on', '開啟') + chk('bd', 'showBand', '動態上下界') + num('bd', 'bandLen', '上下界比較根數', 10, 60) + num('bd', 'bandPct', '上下界百分位', 1, 1) + chk('bd', 'showLong', '長波線') +
       chk('bd', 'showBot', '附圖標底') + chk('bd', 'showTop', '附圖標頂') + chk('bd', 'mainBot', '主圖標波段底') + chk('bd', 'mainTop', '主圖標波段頂') + chk('bd', 'starTop', '頂★（急漲爆量後轉弱）') + chk('bd', 'mainStar', '主圖標頂★') +
       num('bd', 'starRise', '頂★：近 20 根漲幅超過 %', 1, 5) + num('bd', 'starVol', '頂★：量大於 20 日均量幾倍', 0.1, 1) + col('bd', 'cUp', '短波在上') + col('bd', 'cDn', '短波在下') + col('bd', 'cLongUp', '長波往上') + col('bd', 'cLongDn', '長波往下') + col('bd', 'cBand', '上下界') + col('bd', 'cBot', '底') + col('bd', 'cTop', '頂') + '</div>' +
@@ -621,6 +627,52 @@ function subLegend(k, i){
   return 'BotWT×3　<b style="color:#2ebd85">' + f(w) + (v.diff[i] == null ? '' : v.diff[i] >= 0 ? ' ▲' : ' ▼') + '</b> <span style="color:#f6465d">' + f(v.wt2[i]) + '</span>　<b style="color:' + zc + '">' + zone + '</b>　' +
     (ld > 0 ? '<b style="color:' + (ld >= 3 ? '#f23645' : '') + '">跌勢第 ' + ld + ' 段</b>' : lu > 0 ? '<b style="color:' + (lu >= 3 ? '#089981' : '') + '">漲勢第 ' + lu + ' 段</b>' : '無明確波段') +
     (ld >= 3 && L(w, P.os1) ? '　<b style="color:#ff9900">⚡ 等金叉就是王牌買點</b>' : lu >= 3 && G(w, P.ob1) ? '　<b style="color:#ff9900">⚡ 等死叉就是王牌賣點</b>' : '');
+}
+
+/* ── 內部人（董監）平均成本：用每月董監持股的增減 × 當月成交均價，平均成本法估算 ── */
+let sIns = null;
+async function insHist(id){
+  const k = 'ic:' + id, c = await fget(k); if (c && Date.now() - c.t < 3 * 864e5) return c.r;
+  const d = await fm({ dataset:'TaiwanStockDirectorShareholding', data_id:id, start_date:addDay(today(), -365 * 6) });
+  const r = d.map(x => [String(x.date).slice(0, 7), x.name || '', +x.shares_current || 0]); fput(k, { t:Date.now(), r }); return r;
+}
+function insCost(r, rows){
+  const byM = new Map(); for (const [m, n, s] of r){ if (!byM.has(m)) byM.set(m, new Map()); const mm = byM.get(m); mm.set(n, (mm.get(n) || 0) + s); }
+  const months = [...byM.keys()].sort(), px = new Map();
+  for (const b of rows){ const m = b.d.slice(0, 7), o = px.get(m) || { m:0, v:0, c:0 }; o.m += b.m || 0; o.v += b.v || 0; o.c = b.c; px.set(m, o); }
+  const price = m => { const o = px.get(m); return o ? (o.v > 0 && o.m > 0 ? o.m / o.v : o.c) : NaN; };
+  let pos = 0, cost = 0, from = ''; const out = [];
+  for (let k = 1; k < months.length; k++){
+    const A = byM.get(months[k - 1]), Bm = byM.get(months[k]); let buy = 0, sell = 0; const rs = [];
+    for (const [n, s] of Bm){ if (!A.has(n)) continue; const p0 = A.get(n), d = s - p0; if (p0 > 0) rs.push(s / p0 - 1); if (d > 0) buy += d; else sell -= d; }
+    // 幾乎所有董監同比例增加＝配股，不是買進：持股數變多、成本不變
+    const ch = rs.filter(x => Math.abs(x) > 1e-6), sd = ch.length >= 3 && ch.length >= rs.length * 0.7 && ch.every(x => x > 0) && Math.max(...ch) - Math.min(...ch) < 0.003;
+    let P = price(months[k]); if (!isFinite(P)){ const pm = [...px.keys()].filter(x => x <= months[k]).sort().pop(); P = pm ? px.get(pm).c : NaN; }
+    if (sd){ pos *= 1 + ch.reduce((a, b) => a + b, 0) / ch.length; }
+    else { if (buy > 0 && isFinite(P)){ if (!pos) from = months[k]; cost += buy * P; pos += buy; }
+      if (sell > 0 && pos > 0){ const q = Math.min(sell, pos), avg = cost / pos; pos -= q; cost -= q * avg; if (pos < 1){ pos = 0; cost = 0; } } }
+    out.push({ m:months[k], avg:pos > 0 ? cost / pos : NaN, pos, buy:sd ? 0 : buy, sell:sd ? 0 : sell, P, sd, from }); }
+  return out;
+}
+const barMonth = t => typeof t === 'number' ? new Date(t * 1000).toISOString().slice(0, 7) : String(t).slice(0, 7);
+function insAt(i){ const C = S.insC; if (!C || !C.cost || !S.bars[i]) return null; const m = barMonth(S.bars[i].time); let r = null; for (const x of C.cost){ if (x.m <= m) r = x; else break; } return r && r.pos > 0 ? r : null; }
+function drawIns(bars){
+  const c = CFG.ins; if (!sIns) return;
+  if (!c.on){ sIns.applyOptions({ visible:false }); sIns.setData([]); return; }
+  const id = S.cur, C = S.insC;
+  if (!C || C.id !== id){ S.insC = { id, loading:true }; insHist(id).then(r => { if (S.insC.id !== id) return; S.insC = { id, cost:insCost(r, S.rows || []) }; drawChart(); }).catch(e => { if (S.insC.id === id) S.insC = { id, err:e.message }; renderTmaInfo(); }); }
+  if (!S.insC.cost){ sIns.setData([]); return; }
+  sIns.applyOptions({ visible:true, color:c.color, lineWidth:c.w, lineStyle:c.dash ? 2 : 0, title:'內部人成本' });
+  sIns.setData(bars.map((b, i) => { const r = insAt(i); return r ? { time:b.time, value:+r.avg.toFixed(4) } : { time:b.time }; }));
+}
+function insText(i){ const r = insAt(i); if (!r) return ''; const cl = S.bars[i].close, d = (cl / r.avg - 1) * 100;
+  return '<span style="color:' + CFG.ins.color + '">內部人成本 ' + fmtP(r.avg) + '（現價' + (d >= 0 ? '高' : '低') + ' ' + Math.abs(d).toFixed(1) + '%）</span>'; }
+function insInfo(){
+  const C = S.insC; if (!CFG.ins.on || !C) return ''; if (C.loading) return '內部人成本：讀取董監持股中…'; if (C.err) return '內部人成本：讀不到董監持股（' + esc(C.err) + '；這份資料要 FinMind Backer 以上會員）';
+  const L = C.cost[C.cost.length - 1]; if (!L) return '內部人成本：董監持股資料太少，算不出來';
+  if (!(L.pos > 0)) return '內部人成本：近幾年董監沒有淨加碼（' + esc(C.cost[0].m) + '～' + esc(L.m) + '），所以沒有成本線';
+  const cl = S.rows && S.rows.length ? S.rows[S.rows.length - 1].c : NaN, d = (cl / L.avg - 1) * 100;
+  return '<b style="color:' + CFG.ins.color + '">內部人平均成本（估）' + fmtP(L.avg) + '</b>：' + esc(L.from) + ' 以來董監淨加碼、還抱著的約 ' + fmt(L.pos / 1000, 0) + ' 張，現價比成本' + (d >= 0 ? '高 ' : '低 ') + Math.abs(d).toFixed(1) + '%（資料到 ' + esc(L.m) + '）';
 }
 
 async function loadHist(id){
