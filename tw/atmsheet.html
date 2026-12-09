@@ -46,6 +46,11 @@ html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--sans
 .say{font-size:14.5px;font-weight:600}
 canvas{width:100%;height:170px;display:block;margin-top:8px}
 .foot{font-size:12px;color:var(--muted);line-height:1.7;margin-top:14px}
+.how{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:14px;line-height:1.75}
+.how summary{cursor:pointer;font-weight:700;font-size:15px;color:var(--accent)}
+.how h3{font-size:14.5px;margin:12px 0 2px;color:var(--fg)}
+.how ol,.how ul{margin:2px 0 4px;padding-left:22px}
+.how b.c{color:var(--up)} .how b.p{color:var(--down)}
 </style>
 </head>
 <body>
@@ -54,6 +59,7 @@ canvas{width:100%;height:170px;display:block;margin-top:8px}
   <div class="now"><span class="px" id="px">—</span><span class="chg" id="chg"></span><span class="t" id="tm"></span></div>
   <div class="msg" id="msg">載入中…</div>
   <div id="cards"></div>
+  <details class="how" id="how"><summary>買賣說明（點開）</summary><h3>一、先看哪一張卡</h3><ul><li>判斷方向看<b>最近到期</b>那張（剩 1～2 天）：它的上緣、下緣最貼近現在的行情。</li><li>真的下單買<b>下一個到期</b>（剩 2～5 天）：時間價值掉得比較慢，看對方向比較不會「看對還虧」。今天結算、剩不到 1 天的只適合拿小錢買樂透。</li></ul><h3>二、什麼時候不要動</h3><ul><li>台指期在<b>上緣和下緣之間</b>：賣方占上風，買方不進場、不追價。</li><li>權利金被打下去時不要攤平；價平和比昨天大很多（大家都在搶買保險）時，買方成本貴，口數減半或不做。</li></ul><h3>三、買 <b class="c">Call</b>（看漲）的步驟</h3><ol><li><b>觸發</b>：台指期<b>站上上緣</b>（價平＋價平和）。保守做法是等 5 分 K 收盤站在上緣之上，或衝上去拉回測上緣不破再買，比較不會被假突破洗掉。</li><li><b>挑哪一檔</b>：下一個到期的<b>價平或價外一、兩檔</b> Call（指數漲 1 點、權利金大約漲 0.35～0.5 點的那幾檔）。越價外越便宜，但要走更遠才賺。</li><li><b>買在哪裡</b>：掛在買價和賣價中間或靠近賣價，不要直接市價追。</li><li><b>買幾口</b>：先決定這筆最多願意虧多少（建議總資金的 1～2%）。口數＝可虧金額 ÷（權利金點數 × 50 元 × 0.5）。例：權利金 300 點、最多虧 1.5 萬 → 1.5 萬 ÷（300×50×0.5）＝ 2 口。</li><li><b>停損</b>（先到先出）：① 台指期<b>收回上緣以下</b>＝假突破，出場；② 權利金<b>剩一半</b>，出場。</li><li><b>停利</b>：台指期再往上走<b>大約半個價平和</b>（操盤台的「過熱線」附近），先賣一半；剩下的用「回到上緣就賣」當移動停損。結算前一天下午一定處理掉，不要抱進結算。</li></ol><h3>四、買 <b class="p">Put</b>（看跌）的步驟</h3><p style="margin:2px 0">完全反過來：台指期<b>跌破下緣</b>（價平－價平和）才買，挑下一個到期的價平或價外一、兩檔 Put；停損＝台指期收回下緣以上或權利金剩一半；停利＝再跌半個價平和先賣一半，剩下的回到下緣就賣。</p><h3>五、賣出（平倉）要注意</h3><ul><li>賣在買價附近或掛中間價，急著跑才市價。</li><li>台指期還沒到停損價，但權利金跌很多（時間價值或波動率掉），一樣照「剩一半就走」的規則。</li><li>週三、週五結算日下午 1 點半前，手上同一到期的部位要嘛平倉、要嘛確定要結算，別忘記。</li></ul><h3>六、怎麼分真假突破</h3><ul><li><b>比較像真的</b>：衝出時價平和同時變大（下面黃線往上）、開盤就跳空在外面、5 分 K 站穩。</li><li><b>比較像假的</b>：衝出去但價平和變小、只有一根 K 棒的影線碰到、很快收回區間。</li></ul><h3>七、雙向（同時買 Call＋Put）</h3><p style="margin:2px 0">只在大事件前（週四晚上美國數據、台積電法說、財報）而且價平和沒有比昨天大的時候才考慮；平常日買雙向，多數時候是賣方贏。</p><h3>八、心裡要有數</h3><p style="margin:2px 0">用 2025/9～2026/11 台指期資料檢查：越過防線後隔天延續的比例大約 56～62%，有優勢但不大，連虧三四筆很正常。靠的是虧小（嚴守停損）、賺的時候抱到停利。僅供參考，不是投資建議。</p></details>
   <div class="foot">
     價平＝最接近「選擇權推算的指數」的履約價；價平和＝價平的 Call 價＋Put 價（盤中用買價、賣價的中間，沒開盤用結算價）。<br>
     上緣／下緣＝價平 ± 價平和，就是買方到結算的損益兩平、也是賣方的防守範圍：在裡面＝賣方占上風，衝出去＝賣方要追價，容易加速。<br>
