@@ -475,28 +475,34 @@ function chBadge(id){ const h = chInfo(id); if (!h) return '';
   return h.hits.map(([iv, o]) => (o.lv === 3 ? '<span class="bd" style="background:#7b1fa2;color:#fff" title="收盤跌破 TMA 下外軌' + (o.on ? '，已經連續 ' + o.on + ' 根在軌道外' : '，已經收回') + '">' + IVL[iv] + '・跌出 ' + o.d.toFixed(1) + '%' + (o.on ? '（' + o.on + ' 根）' : '・已收回') + '</span>' : '<span class="bd ' + (o.lv === 2 ? 'gA' : 'gB') + '" title="' + (o.lv === 2 ? '最低價碰到下外軌（通道最下緣）' : '最低價碰到下內軌、進入淺藍區') + '，距離 ' + o.d.toFixed(1) + '%（負數＝跌破）' + (o.ago ? '，' + o.ago + ' 根前' : '') + '">' + IVL[iv] + (o.lv === 2 ? '・外軌 ' : '・內軌 ') + (o.d > 0 ? '+' : '') + o.d.toFixed(1) + '%</span>')).join('') + (h.buy ? '<span class="bd gA" style="background:#2962ff;color:#fff">買點</span>' : ''); }
 const chKey = () => [CFG.tma.H, CFG.tma.inDev, CFG.tma.outDev, CFG.tma.price].join(':');
 async function chScan(){
-  if (S.chRun){ S.chRun = false; return; }
+  if (S.chRun){ S.chRun = false; $('chMsg').textContent = '停止中…'; return; }
+  try { await chScanRun(); } catch (e){ $('chMsg').textContent = '掃描出錯：' + e.message; console.error(e); }
+  finally { S.chRun = false; $('chScan').textContent = '掃描 TMA 通道底'; }
+}
+async function chScanRun(){
   const qq = S.q.trim().toLowerCase(), Q = S.quotes;
   const ids = S.info.filter(x => (!S.ind || x.ind === S.ind) && (!qq || x.id.includes(qq) || x.n.toLowerCase().includes(qq)) && (!$('onlyTr').checked || (Q[x.id] && Q[x.id][2] >= 5e7))).map(x => x.id);
-  if (!ids.length) return; S.chRun = true; $('chScan').textContent = '停止'; let k = 0, done = 0, err = '';
+  if (!S.info || !S.info.length){ $('chMsg').textContent = '股票名單還沒讀到，請等清單出現再按'; return; }
+  if (!ids.length){ $('chMsg').textContent = '清單裡沒有股票可以掃：檢查搜尋、產業，或把「只看今天有成交／只看熱門」的勾拿掉'; return; }
+  S.chRun = true; $('chScan').textContent = '停止'; $('chMsg').textContent = '準備掃描 ' + ids.length + ' 檔…'; let k = 0, done = 0, err = '', fail = 0, fErr = '';
   if (S.ch.d !== (S.qDate || today()) || S.ch.H !== chKey()) S.ch = { d:S.qDate || today(), H:chKey(), res:{} };
   await Promise.all(Array.from({ length:4 }, async () => { while (S.chRun && k < ids.length){ const id = ids[k++];
     try { const rows = S.hist.get(id) || await scanHist(id), d30 = addDay(S.qDate || today(), -30), r30 = rows.filter(b => b.d > d30);
       S.ch.res[id] = { D:chEval(rows, 'D'), W:chEval(rows, 'W'), nd:r30.length, amt:r30.reduce((s, b) => s + b.m, 0) }; }
-    catch (e){ if (e.message === 'NOTOKEN' || /額度|limit|token/i.test(e.message)){ S.chRun = false; err = e.message; } }
-    if (++done % 10 === 0){ $('chMsg').textContent = '日、週 K 掃描 ' + done + '／' + ids.length; saveCh(); if (S.tab === 'ch') renderList(); } } }));
+    catch (e){ fail++; fErr = fErr || e.message; if (e.message === 'NOTOKEN' || /額度|limit|token|402|429/i.test(e.message)){ S.chRun = false; err = e.message === 'NOTOKEN' ? '沒有 FinMind 金鑰' : e.message; } }
+    if (++done % 5 === 0 || done === 1){ $('chMsg').textContent = '日、週 K 掃描 ' + done + '／' + ids.length; saveCh(); if (S.tab === 'ch') renderList(); } } }));
   // 分 K：每檔要讀好幾天的分鐘資料，只掃日 K 在通道下半部、近 30 天常有成交的前 N 檔
   const ivI = S.chOpt.ivs.filter(isIntra);
   if (S.chRun && ivI.length && S.chOpt.nI > 0){
     const cand = ids.filter(id => { const r = S.ch.res[id]; return r && r.nd >= 5 && r.D && !r.D.na; }).sort((a, b) => S.ch.res[a].D.pos - S.ch.res[b].D.pos).slice(0, S.chOpt.nI);
-    let j = 0, dn = 0;
+    let j = 0, dn = 0, ok = 0, ifail = 0;
     await Promise.all(Array.from({ length:2 }, async () => { while (S.chRun && j < cand.length){ const id = cand[j++];
-      try { const rows = S.hist.get(id) || await scanHist(id); for (const iv of ivI) S.ch.res[id][iv] = chEval(await loadIntra(id, iv, rows, SCAN_DAYS[iv]), iv); }
-      catch (e){ err = '分 K：' + e.message + (/level|sponsor|會員|權限|upgrade/i.test(e.message) ? '（FinMind 分鐘資料要贊助會員）' : ''); S.chRun = false; }
+      try { const rows = S.hist.get(id) || await scanHist(id); for (const iv of ivI){ const a = await loadIntra(id, iv, rows, SCAN_DAYS[iv]); S.ch.res[id][iv] = chEval(a, iv); if (a.length) ok++; } }
+      catch (e){ ifail++; err = '分 K 讀不到（' + e.message + (/level|sponsor|會員|權限|upgrade/i.test(e.message) ? '，FinMind 分鐘資料要贊助會員' : '') + '），只用日、週 K 的結果'; if (/limit|額度|402|429/i.test(e.message) || (ifail >= 3 && !ok)) j = cand.length; }
       $('chMsg').textContent = '分 K 掃描 ' + (++dn) + '／' + cand.length + '（第一次每檔要讀約 ' + SCAN_DAYS[ivI[ivI.length - 1]] + ' 天，之後只補今天）'; if (dn % 3 === 0){ saveCh(); if (S.tab === 'ch') renderList(); } } }));
   }
   S.chRun = false; $('chScan').textContent = '掃描 TMA 通道底'; saveCh();
-  const n = ids.filter(id => chInfo(id)).length; $('chMsg').textContent = (err ? '中斷：' + err + '・' : '') + '掃了 ' + done + ' 檔，' + n + ' 檔在通道底附近';
+  const n = ids.filter(id => chInfo(id)).length; $('chMsg').textContent = (err ? '⚠ ' + err + '・' : '') + '掃了 ' + done + ' 檔' + (fail ? '（' + fail + ' 檔讀取失敗：' + fErr + '）' : '') + '，' + n + ' 檔符合條件';
   S.tab = 'ch'; document.querySelectorAll('#tab button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === 'ch'))); renderList();
 }
 
