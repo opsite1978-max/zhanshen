@@ -28,7 +28,8 @@ input,select{font:inherit;background:var(--bg);border:1px solid var(--line2);bor
 #iv{max-width:100%;overflow-x:auto}
 #chLine,#chIvs{flex-wrap:wrap;max-width:100%}
 #chBox{border:2px solid var(--accent);border-radius:10px;padding:8px 10px;margin-top:8px}
-#chBox h3{margin:0 0 4px;font-size:15px;color:var(--accent)}
+#chBox h3,.selbox h3{margin:0 0 4px;font-size:15px;color:var(--accent)}
+.selbox{border:2px solid var(--accent);border-radius:10px;padding:8px 10px;margin-top:8px}
 .hl{animation:hl 1.6s}
 @keyframes hl{0%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:none}}
 #tab{display:flex;flex-wrap:wrap;width:100%} #tab button{flex:1 1 auto;white-space:nowrap;padding:6px 6px}
@@ -116,7 +117,10 @@ table.t th{color:var(--muted);font-weight:500}
     <div class="row chopt">近 <input type="number" id="chK" min="1" max="10" step="1"> 根內，最低價離線 ≤ <input type="number" id="chTol" min="-20" max="20" step="0.5"> %・分 K 掃前 <input type="number" id="chNI" min="0" max="300" step="10"> 檔
       <label><input type="checkbox" id="chVol"> 只留量大（近 30 天平均每天成交值 ≥ 1 億）</label></div>
     </div>
-    <div class="row" style="margin-top:6px"><button id="scan">掃描清單的體質＋內部人</button><span class="note" id="smsg" style="margin:0"></span></div>
+    <div id="fqBox" class="selbox"><h3>📊 體質＋內部人選股</h3>
+      <div class="row"><button id="scan" class="pri">掃描清單的體質＋內部人</button><span class="note" id="smsg" style="margin:0"></span></div>
+      <div class="row" style="margin-top:6px">看結果：<button data-gotab="fq">依體質排（A 最前）</button><button data-gotab="ins">依董監加碼排</button></div>
+      <p class="note" style="margin:4px 0 0">掃的是下面清單列出的股票（最多 300 檔），每檔讀財報、月營收、現金流、董監持股，存 7 天。清單上會標「體質 A／B／C／D」和「董監 +x%」。</p></div>
     <div class="note" id="lmsg">載入中…</div>
     <div id="list"></div>
   </section>
@@ -762,7 +766,7 @@ function renderHead(){
 async function pick(id){
   S.cur = id; history.replaceState(null, '', '#' + id); renderList(); msg('讀取 ' + id + ' 的歷史行情…');
   try { S.rows = await loadHist(id); if (S.cur !== id) return; msg(S.rows.length ? '' : '這檔沒有成交紀錄');
-    renderHead(); drawChart(); showFund(id); if (innerWidth <= 900) $('head').scrollIntoView({ behavior:'smooth' }); }
+    renderHead(); showFund(id); try { drawChart(); } catch (e){ console.error(e); msg('圖表畫不出來：' + e.message + '（請截圖給我）', true); } if (innerWidth <= 900) $('head').scrollIntoView({ behavior:'smooth' }); }
   catch (e){ msg(e.message === 'NOTOKEN' ? '請先貼上 FinMind token' : '讀取失敗：' + e.message, true); if (e.message === 'NOTOKEN') $('tokRow').hidden = false; }
 }
 /* ── 公司體質＋內部人（董監持股）：每檔 5 個請求，存在這台裝置 7 天 ── */
@@ -894,6 +898,7 @@ $('q').oninput = e => { S.q = e.target.value; renderList(); };
 $('ind').onchange = e => { S.ind = e.target.value; renderList(); };
 $('onlyTr').onchange = renderList;
 $('scan').onclick = scanFund;
+document.querySelectorAll('[data-gotab]').forEach(b => b.onclick = () => { S.tab = b.dataset.gotab; document.querySelectorAll('#tab button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === S.tab))); renderList(); $('list').scrollIntoView({ behavior:'smooth', block:'start' }); });
 $('chScan').onclick = chScan;
 $('thBtn').onclick = () => { const p = $('thP'); p.hidden = !p.hidden; if (!p.hidden) thPanel(); };
 $('thP').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
