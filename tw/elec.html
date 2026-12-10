@@ -26,6 +26,7 @@ input,select{font:inherit;background:var(--bg);border:1px solid var(--line2);bor
 .seg{display:inline-flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden}
 .seg button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:6px 9px;white-space:nowrap}
 #iv{max-width:100%;overflow-x:auto}
+#chLine,#chIvs{flex-wrap:wrap;max-width:100%}
 #chBox{border:2px solid var(--accent);border-radius:10px;padding:8px 10px;margin-top:8px}
 #chBox h3{margin:0 0 4px;font-size:15px;color:var(--accent)}
 .hl{animation:hl 1.6s}
@@ -110,7 +111,7 @@ table.t th{color:var(--muted);font-weight:500}
     </div>
     <div id="chBox"><h3>🔍 TMA 通道底選股</h3>
     <div class="row" style="margin-top:6px"><button id="chScan" class="pri">掃描 TMA 通道底</button><span class="note" id="chMsg" style="margin:0"></span></div>
-    <div class="row chopt">要碰到 <div class="seg" id="chLine"><button data-v="in">下內軌（進淺藍區）</button><button data-v="out">下外軌（最下緣）</button></div></div>
+    <div class="row chopt">要碰到 <div class="seg" id="chLine"><button data-v="in">下內軌（進淺藍區）</button><button data-v="out">下外軌（最下緣）</button><button data-v="brk">跌出軌道</button></div></div>
     <div class="row chopt">週期 <div class="seg" id="chIvs"><button data-v="15">15分</button><button data-v="30">30分</button><button data-v="60">60分</button><button data-v="D">日 K</button><button data-v="W">週 K</button></div><span>（可複選）</span></div>
     <div class="row chopt">近 <input type="number" id="chK" min="1" max="10" step="1"> 根內，最低價離線 ≤ <input type="number" id="chTol" min="-20" max="20" step="0.5"> %・分 K 掃前 <input type="number" id="chNI" min="0" max="300" step="10"> 檔
       <label><input type="checkbox" id="chVol"> 只留量大（近 30 天平均每天成交值 ≥ 1 億）</label></div>
@@ -238,7 +239,7 @@ function thPanel(){
     '<div class="row" style="margin-top:6px"><button id="thReset">恢復預設配色</button><button id="thClose">關閉</button><span class="note" style="margin:0">配色存在這台裝置，興櫃看盤和電子股看盤共用。</span></div>';
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (TH.preset === 'sys') applyTheme(); });
-const CFG_DEF = { tma:{ on:true, H:56, price:'hlcc4', inDev:1.25, outDev:2.5, mid:false, ui:true, li:true, fill:true, cOut:'#e8590c', cIn:'#e03131', cTop:'#f48fb1', cBot:'#80deea', wOut:3, wIn:2,
+const CFG_DEF = { tma:{ brk:true, brkUp:false, on:true, H:56, price:'hlcc4', inDev:1.25, outDev:2.5, mid:false, ui:true, li:true, fill:true, cOut:'#e8590c', cIn:'#e03131', cTop:'#f48fb1', cBot:'#80deea', wOut:3, wIn:2,
   doji:true, dojiPct:0.2, live:false, sig:true, strict:true, cool:5, slope:true, slopeTh:0.5, lvls:false },
   ma:{ on:false, p1:5, p2:20, p3:60, avg:true },
   ins:{ on:true, color:'#ff9800', w:2, dash:false },
@@ -327,6 +328,7 @@ function dashPos(bars, c){ if (bars.length < c.H * 2 + 2) return null; const L =
 function legendAt(i){ const b = S.bars[i], T = S.tma, c = CFG.tma; if (!b) return '';
   let h = esc(tLabel(b.time)) + '　開 ' + fmtP(b.open) + '　高 ' + fmtP(b.high) + '　低 ' + fmtP(b.low) + '　收 <b style="color:' + (b.close >= b.open ? 'var(--up)' : 'var(--down)') + '">' + fmtP(b.close) + '</b>　' + fmt(b.vol / 1000, 0) + ' 張';
   if (T && c.on && isFinite(T.uo[i])) h += '<br><span style="color:' + c.cOut + '">外 ' + fmtP(T.uo[i]) + '／' + fmtP(T.lo[i]) + '</span>　<span style="color:' + c.cIn + '">內 ' + fmtP(T.ui[i]) + '／' + fmtP(T.li[i]) + '</span>　中 ' + fmtP(T.mid[i]) + (i >= T.fixFrom ? '　<span class="dimtxt">（最右 ' + (2 * c.H) + ' 根還會修正）</span>' : '');
+  { const t = brkLegend(i); if (t) h += '<br>' + t; }
   if (CFG.ins.on && S.insC && S.insC.cost){ const t = insText(i); if (t) h += '<br>' + t; }
   if (CFG.ma.on) h += '<br>均線 ' + [CFG.ma.p1, CFG.ma.p2, CFG.ma.p3].map((n, k) => { const v = S.ma && S.ma[k] && S.ma[k][i]; return '<span style="color:' + ['#ffb74d', '#4dabf7', '#ba68c8'][k] + '">' + n + '：' + (isFinite(v) ? fmtP(v) : '—') + '</span>'; }).join('　') + (CFG.ma.avg ? '　均價 ' + fmtP(b.avg) : '');
   return h; }
@@ -353,7 +355,8 @@ function drawChart(){
   put(sT.uo, T && T.uo, { color:c.cOut, lineWidth:c.wOut }, T); put(sT.lo, T && T.lo, { color:c.cOut, lineWidth:c.wOut }, T);
   put(sT.ui, T && T.ui, { color:c.cIn, lineWidth:c.wIn }, T && c.ui); put(sT.li, T && T.li, { color:c.cIn, lineWidth:c.wIn }, T && c.li);
   put(sT.mid, T && T.mid, { color:c.cIn }, T && c.mid); put(sT.lu, T && T.live.uo, {}, T && c.live); put(sT.ld, T && T.live.lo, {}, T && c.live);
-  sC.setMarkers((T && c.sig ? T.sig.map(s => ({ time:bars[s.i].time, position:s.buy ? 'belowBar' : 'aboveBar', color:s.buy ? '#2962ff' : '#f23645', shape:'circle', size:1 })) : []).concat(subMain(bars)).sort((a, b) => a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
+  S.brk = T ? brkCalc(bars, T) : null; S.brkL = T ? brkCalc(bars, { lo:T.live.lo, uo:T.live.uo, mid:T.live.t }) : null;
+  sC.setMarkers((T && c.sig ? T.sig.map(s => ({ time:bars[s.i].time, position:s.buy ? 'belowBar' : 'aboveBar', color:s.buy ? '#2962ff' : '#f23645', shape:'circle', size:1 })) : []).concat(subMain(bars), brkMarks(bars, S.brk)).sort((a, b) => a.time < b.time ? -1 : a.time > b.time ? 1 : 0));
   for (const pl of pLines) sC.removePriceLine(pl); pLines = [];
   if (T && c.lvls && T.sig.length){ const s = T.sig[T.sig.length - 1];
     for (const [v, col, t, ls] of [[s.e, '#868e96', '進場', 0], [s.sl, '#f23645', '停損', 2], [s.tp, '#0ca678', '目標一', 1], [s.tp2, '#0ca678', '目標二', 1]]) if (isFinite(v)) pLines.push(sC.createPriceLine({ price:v, color:col, lineWidth:1, lineStyle:ls, axisLabelVisible:true, title:t })); }
@@ -370,7 +373,8 @@ function renderTmaInfo(){
     if (!d) return nm + ' —'; const col = d.pos > 100 ? '#f23645' : d.pos < 0 ? '#2962ff' : ''; return nm + ' <b style="color:' + col + '">' + d.pos.toFixed(0) + '%</b>' + (d.sl > 0 ? '<span style="color:#2962ff">▲</span>' : d.sl < 0 ? '<span style="color:#f23645">▼</span>' : '◆'); });
   const last = T.sig[T.sig.length - 1];
   if (isIntra(S.iv)){ const d = dashPos(S.bars, c); ds.unshift(S.iv + '分 ' + (d ? '<b>' + d.pos.toFixed(0) + '%</b>' : '—')); }
-  el.innerHTML = (ii ? ii + '<br>' : '') + '外軌位置（0%＝下外軌、100%＝上外軌）：' + ds.join('　') + '<br>買賣圓點 ' + T.st.n + ' 次・勝率（中線先到算勝、停損先到算負）' + (cl ? (T.st.w / cl * 100).toFixed(0) + '%（' + T.st.w + '/' + cl + '）' : '—') +
+  const bi = brkInfo();
+  el.innerHTML = (bi ? bi + '<br>' : '') + (ii ? ii + '<br>' : '') + '外軌位置（0%＝下外軌、100%＝上外軌）：' + ds.join('　') + '<br>買賣圓點 ' + T.st.n + ' 次・勝率（中線先到算勝、停損先到算負）' + (cl ? (T.st.w / cl * 100).toFixed(0) + '%（' + T.st.w + '/' + cl + '）' : '—') +
     (last ? '・最近一次：' + esc(tLabel(S.bars[last.i].time)) + ' <b style="color:' + (last.buy ? '#2962ff' : '#f23645') + '">' + (last.buy ? '買進' : '賣出') + '</b> ' + fmtP(last.e) + '，停損 ' + fmtP(last.sl) + '，目標一（中線）' + fmtP(last.tp) : '');
 }
 // 主圖設定面板
@@ -385,7 +389,7 @@ function cfgPanel(){
     col('tma', 'cOut', '外軌') + col('tma', 'cIn', '內軌') + col('tma', 'cTop', '上方區') + col('tma', 'cBot', '下方區') + num('tma', 'wOut', '外軌線寬', 1, 1) + num('tma', 'wIn', '內軌線寬', 1, 1) +
     chk('tma', 'doji', '小實體 K 棒塗深藍') + num('tma', 'dojiPct', '小實體：實體÷全長 ≤', 0.05, 0.01) + chk('tma', 'live', '顯示不重繪即時外軌（訊號依據）') + '</div>' +
     '<div class="cg"><b>② 訊號（不重繪）</b>' + chk('tma', 'sig', '買賣圓點') + chk('tma', 'strict', '原版 K 棒型態（前一根刺穿外軌且順向、本根反轉）') + num('tma', 'cool', '同方向最少間隔（根）', 1, 1) +
-    chk('tma', 'slope', '斜率濾網') + num('tma', 'slopeTh', '斜率門檻（5 根變化÷平均真實波幅）', 0.05, 0) + chk('tma', 'lvls', '最近一次訊號的進場、停損、目標價') + '</div>' +
+    chk('tma', 'brk', '偵測跌出軌道（收盤跌破下外軌標「跌出」、站回標「收回」）') + chk('tma', 'brkUp', '也偵測漲出上外軌') + chk('tma', 'slope', '斜率濾網') + num('tma', 'slopeTh', '斜率門檻（5 根變化÷平均真實波幅）', 0.05, 0) + chk('tma', 'lvls', '最近一次訊號的進場、停損、目標價') + '</div>' +
     '<div class="cg"><b>③ 均線（第二主圖模式）</b>' + chk('ma', 'on', '開啟') + num('ma', 'p1', '<span style="color:#ffb74d">均線一</span>', 1, 1) + num('ma', 'p2', '<span style="color:#4dabf7">均線二</span>', 1, 1) + num('ma', 'p3', '<span style="color:#ba68c8">均線三</span>', 1, 1) + chk('ma', 'avg', '成交均價線') + '</div>' +
     '<div class="cg"><b>內部人成本線</b>' + chk('ins', 'on', '開啟') + col('ins', 'color', '顏色') + num('ins', 'w', '線寬', 1, 1) + chk('ins', 'dash', '虛線') +
       '<span>算法：每月董監持股（同一人前後月都在才算）的增加，當作用「當月成交均價」買進；減少就照平均成本扣掉；全體董監同比例增加視為配股。新上任、卸任的董監不算進去。</span></div>' +
@@ -448,17 +452,19 @@ async function scanHist(id){
 function chEval(rows, iv){
   const c = CFG.tma; let a = isIntra(iv) ? rows : agg(rows, iv); if (iv === 'D') a = a.slice(-500);
   if (a.length < c.H * 2 + 12) return { na:1, n:a.length };
-  const bars = a.map(r => ({ time:r.d, open:r.o, high:r.h, low:r.l, close:r.c })), T = calcTMA(bars, c), e = bars.length - 1, dc = [], dl = [], di = [];
+  const bars = a.map(r => ({ time:r.d, open:r.o, high:r.h, low:r.l, close:r.c })), T = calcTMA(bars, c), e = bars.length - 1, dc = [], dl = [], di = [], cc = [];
   const pc = (x, y) => isFinite(y) && y > 0 ? +((x / y - 1) * 100).toFixed(2) : null;
-  for (let i = Math.max(0, e - 9); i <= e; i++){ dc.push(pc(bars[i].low, T.lo[i])); dl.push(pc(bars[i].low, T.live.lo[i])); di.push(pc(bars[i].low, T.li[i])); }
+  for (let i = Math.max(0, e - 9); i <= e; i++){ dc.push(pc(bars[i].low, T.lo[i])); dl.push(pc(bars[i].low, T.live.lo[i])); di.push(pc(bars[i].low, T.li[i])); cc.push(pc(bars[i].close, T.lo[i])); }
   const s = T.sig[T.sig.length - 1];
-  return { dc, dl, di, pos:+((bars[e].close - T.lo[e]) / (T.uo[e] - T.lo[e]) * 100).toFixed(1), lo:T.lo[e], li:T.li[e], cl:bars[e].close, d:bars[e].time, buy:s && s.buy ? e - s.i : null };
+  let on = 0; for (let i = e; i >= 0 && bars[i].close < T.lo[i]; i--) on++;
+  return { dc, dl, di, cc, on, pos:+((bars[e].close - T.lo[e]) / (T.uo[e] - T.lo[e]) * 100).toFixed(1), lo:T.lo[e], li:T.li[e], cl:bars[e].close, d:bars[e].time, buy:s && s.buy ? e - s.i : null };
 }
 // 依目前條件判斷：近 k 根內最低價離下外軌（置中的或即時的，取比較近的）≤ tol%
 // 近 k 根內最低價：碰到下外軌（置中或即時的，取近的）＝外；碰到下內軌、進淺藍區＝內
 function chHitIv(o){ if (!o || o.na) return null; const k = S.chOpt.k, tol = S.chOpt.tol; let best = null;
   for (let j = o.dc.length - 1, ago = 0; j >= 0 && ago < k; j--, ago++){
     const dOut = Math.min(o.dc[j] == null ? Infinity : o.dc[j], o.dl[j] == null ? Infinity : o.dl[j]), dIn = o.di && o.di[j] != null ? o.di[j] : Infinity;
+    if (S.chOpt.line === 'brk'){ const d = o.cc && o.cc[j]; if (d != null && d < 0 && (!best || d < best.d)) best = { lv:3, d, ago, on:o.on }; continue; }
     let h = null; if (dOut <= tol) h = { lv:2, d:dOut, ago }; else if (S.chOpt.line === 'in' && dIn <= tol) h = { lv:1, d:dIn, ago };
     if (h && (!best || h.lv > best.lv || (h.lv === best.lv && h.d < best.d))) best = h; }
   return best; }
@@ -466,7 +472,7 @@ function chInfo(id){ const r = S.ch.res[id]; if (!r) return null; if (S.chOpt.vo
   const ivs = S.chOpt.ivs, hits = ivs.map(iv => [iv, chHitIv(r[iv])]).filter(x => x[1]);
   return hits.length ? { hits, best:Math.min(...hits.map(x => x[1].d - x[1].lv * 100)), bestIv:hits.slice().sort((a, b) => (b[1].lv - a[1].lv) || (a[1].d - b[1].d))[0][0], buy:ivs.some(iv => r[iv] && r[iv].buy != null && r[iv].buy < S.chOpt.k) } : null; }
 function chBadge(id){ const h = chInfo(id); if (!h) return '';
-  return h.hits.map(([iv, o]) => '<span class="bd ' + (o.lv === 2 ? 'gA' : 'gB') + '" title="' + (o.lv === 2 ? '最低價碰到下外軌（通道最下緣）' : '最低價碰到下內軌、進入淺藍區') + '，距離 ' + o.d.toFixed(1) + '%（負數＝跌破）' + (o.ago ? '，' + o.ago + ' 根前' : '') + '">' + IVL[iv] + (o.lv === 2 ? '・外軌 ' : '・內軌 ') + (o.d > 0 ? '+' : '') + o.d.toFixed(1) + '%</span>').join('') + (h.buy ? '<span class="bd gA" style="background:#2962ff;color:#fff">買點</span>' : ''); }
+  return h.hits.map(([iv, o]) => (o.lv === 3 ? '<span class="bd" style="background:#7b1fa2;color:#fff" title="收盤跌破 TMA 下外軌' + (o.on ? '，已經連續 ' + o.on + ' 根在軌道外' : '，已經收回') + '">' + IVL[iv] + '・跌出 ' + o.d.toFixed(1) + '%' + (o.on ? '（' + o.on + ' 根）' : '・已收回') + '</span>' : '<span class="bd ' + (o.lv === 2 ? 'gA' : 'gB') + '" title="' + (o.lv === 2 ? '最低價碰到下外軌（通道最下緣）' : '最低價碰到下內軌、進入淺藍區') + '，距離 ' + o.d.toFixed(1) + '%（負數＝跌破）' + (o.ago ? '，' + o.ago + ' 根前' : '') + '">' + IVL[iv] + (o.lv === 2 ? '・外軌 ' : '・內軌 ') + (o.d > 0 ? '+' : '') + o.d.toFixed(1) + '%</span>')).join('') + (h.buy ? '<span class="bd gA" style="background:#2962ff;color:#fff">買點</span>' : ''); }
 const chKey = () => [CFG.tma.H, CFG.tma.inDev, CFG.tma.outDev, CFG.tma.price].join(':');
 async function chScan(){
   if (S.chRun){ S.chRun = false; return; }
@@ -673,6 +679,49 @@ function insInfo(){
   if (!(L.pos > 0)) return '內部人成本：近幾年董監沒有淨加碼（' + esc(C.cost[0].m) + '～' + esc(L.m) + '），所以沒有成本線';
   const cl = S.rows && S.rows.length ? S.rows[S.rows.length - 1].c : NaN, d = (cl / L.avg - 1) * 100;
   return '<b style="color:' + CFG.ins.color + '">內部人平均成本（估）' + fmtP(L.avg) + '</b>：' + esc(L.from) + ' 以來董監淨加碼、還抱著的約 ' + fmt(L.pos / 1000, 0) + ' 張，現價比成本' + (d >= 0 ? '高 ' : '低 ') + Math.abs(d).toFixed(1) + '%（資料到 ' + esc(L.m) + '）';
+}
+
+/* ── 跌出軌道偵測：收盤跌破下外軌＝跌出；之後收盤站回下外軌＝收回。也統計這檔過去每次跌出後的表現 ── */
+function brkCalc(bars, T){
+  const n = bars.length, dn = new Array(n).fill(0), up = new Array(n).fill(0), ev = [], vm = new Array(n).fill(NaN); let cur = null, s = 0;
+  for (let i = 0; i < n; i++){ s += bars[i].vol || 0; if (i >= 20) s -= bars[i - 20].vol || 0; if (i >= 19) vm[i] = s / 20; }
+  for (let i = 0; i < n; i++){ const b = bars[i], lo = T.lo[i], uo = T.uo[i]; if (!isFinite(lo)) continue;
+    if (b.close < lo){ dn[i] = (i ? dn[i - 1] : 0) + 1; if (dn[i] === 1) cur = { i, depth:0, vr:i >= 20 && vm[i - 1] > 0 ? (b.vol || 0) / vm[i - 1] : NaN }; cur.depth = Math.min(cur.depth, b.low / lo - 1); cur.cd = b.close / lo - 1; }
+    else if (cur){ cur.end = i; ev.push(cur); cur = null; }
+    if (b.close > uo) up[i] = (i ? up[i - 1] : 0) + 1; }
+  if (cur) ev.push(cur);
+  // 每次跌出之後：幾根收回、再跌多深、20 根後漲跌、30 根內有沒有碰到中線
+  for (const e of ev){ e.dur = e.end != null ? e.end - e.i : null; const c0 = bars[e.i].close;
+    if (e.i + 20 < n) e.r20 = bars[e.i + 20].close / c0 - 1; if (e.i + 10 < n) e.r10 = bars[e.i + 10].close / c0 - 1;
+    let mn = Infinity; for (let j = e.i; j < Math.min(n, e.i + 20); j++) mn = Math.min(mn, bars[j].low); e.dd = mn / c0 - 1;
+    if (e.i + 30 < n){ e.mid = false; for (let j = e.i + 1; j <= e.i + 30; j++) if (bars[j].high >= T.mid[j]){ e.mid = true; break; } } }
+  return { dn, up, ev };
+}
+function brkMarks(bars, B){ const c = CFG.tma, out = []; if (!c.brk || !B) return out;
+  for (let i = 1; i < bars.length; i++){
+    if (B.dn[i] === 1) out.push({ time:bars[i].time, position:'belowBar', shape:'arrowDown', color:'#7b1fa2', text:'跌出' });
+    else if (B.dn[i] === 0 && B.dn[i - 1] > 0) out.push({ time:bars[i].time, position:'belowBar', shape:'arrowUp', color:'#0288d1', text:'收回' });
+    if (c.brkUp){ if (B.up[i] === 1) out.push({ time:bars[i].time, position:'aboveBar', shape:'arrowUp', color:'#c2185b', text:'漲出' });
+      else if (B.up[i] === 0 && B.up[i - 1] > 0) out.push({ time:bars[i].time, position:'aboveBar', shape:'arrowDown', color:'#ef6c00', text:'跌回' }); } }
+  return out; }
+function brkLegend(i){ const B = S.brk, T = S.tma; if (!B || !T || !CFG.tma.brk) return ''; const b = S.bars[i];
+  if (B.dn[i] > 0) return '<b style="color:#7b1fa2">⚠ 跌出下外軌第 ' + B.dn[i] + ' 根，收盤低於下外軌 ' + Math.abs((b.close / T.lo[i] - 1) * 100).toFixed(1) + '%</b>';
+  if (CFG.tma.brkUp && B.up[i] > 0) return '<b style="color:#c2185b">漲出上外軌第 ' + B.up[i] + ' 根，收盤高於上外軌 ' + ((b.close / T.uo[i] - 1) * 100).toFixed(1) + '%</b>';
+  return ''; }
+function brkInfo(){
+  const B = S.brk, T = S.tma; if (!B || !T || !CFG.tma.brk) return ''; const n = S.bars.length, e = n - 1, last = B.ev[B.ev.length - 1];
+  const pct = x => (x > 0 ? '+' : '') + (x * 100).toFixed(1) + '%', med = a => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  let h = '';
+  if (B.dn[e] > 0 && last && last.end == null){
+    h = '<b style="color:#7b1fa2">⚠ 目前跌出軌道：第 ' + B.dn[e] + ' 根收在下外軌之下</b>，收盤比下外軌 ' + pct(last.cd) + '，這段最低曾到 ' + pct(last.depth) + (isFinite(last.vr) ? '，跌出那根的量是 20 日均量的 ' + last.vr.toFixed(1) + ' 倍' + (last.vr >= 2 ? '（爆量）' : last.vr < 0.8 ? '（量縮）' : '') : '');
+    if (S.sub && S.sub.wt){ const w = S.sub.wt.wt1[e]; if (isFinite(w) && w <= CFG.wt.os1) h += '；BotWT 在' + (w <= CFG.wt.os2 ? '極端' : '') + '超賣區' + (S.sub.wt.legD[e] >= 3 ? '、跌勢第 3 段' : ''); }
+    h += '。收盤站回下外軌會標「收回」。';
+  } else if (last && last.end != null && e - last.end < 5) h = '<b style="color:#0288d1">剛收回軌道</b>：' + (e - last.end === 0 ? '今天' : (e - last.end) + ' 根前') + '收盤站回下外軌（跌出 ' + last.dur + ' 根、最深 ' + pct(last.depth) + '）。';
+  const BL = S.brkL || B, done = BL.ev.filter(x => x.r20 != null);
+  if (done.length){ const back = BL.ev.filter(x => x.dur != null).map(x => x.dur), win = done.filter(x => x.r20 > 0).length, mids = done.filter(x => x.mid != null);
+    h += (h ? '<br>' : '') + '這檔過去跌出 ' + BL.ev.length + ' 次（統計用不重繪的即時下外軌，避免偷看未來）：通常 ' + (back.length ? med(back) : '—') + ' 根收回；跌出後 20 根上漲的機率 ' + Math.round(win / done.length * 100) + '%（中位數 ' + pct(med(done.map(x => x.r20))) + '）；跌出後再往下最多（中位數）' + pct(med(done.map(x => x.dd))) +
+      (mids.length ? '；30 根內碰到中線 ' + Math.round(mids.filter(x => x.mid).length / mids.length * 100) + '%' : '') + '。<span class="dimtxt">次數少時參考價值有限；圖上的「跌出／收回」照畫面上的通道判斷，通道最右邊會修正，剛跌出的訊號之後可能消失。</span>'; }
+  return h;
 }
 
 async function loadHist(id){
