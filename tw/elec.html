@@ -30,6 +30,11 @@ input,select{font:inherit;background:var(--bg);border:1px solid var(--line2);bor
 #chBox{border:2px solid var(--accent);border-radius:10px;padding:8px 10px;margin-top:8px}
 #chBox h3,.selbox h3{margin:0 0 4px;font-size:15px;color:var(--accent)}
 .selbox{border:2px solid var(--accent);border-radius:10px;padding:8px 10px;margin-top:8px}
+.xrow{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line2);font-size:12.5px;color:var(--muted);gap:4px 10px}
+.xrow b{color:var(--accent)}
+.xrow label{display:flex;gap:4px;align-items:center}
+#selMode{flex-wrap:wrap}#selMode button{font-weight:600}
+#fqS,#fqG{flex-wrap:wrap}
 .hl{animation:hl 1.6s}
 @keyframes hl{0%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:none}}
 #tab{display:flex;flex-wrap:wrap;width:100%} #tab button{flex:1 1 auto;white-space:nowrap;padding:6px 6px}
@@ -104,11 +109,12 @@ table.t th{color:var(--muted);font-weight:500}
   <section class="card">
     <div class="row">範圍 <div class="seg" id="uni"><button data-v="elec">電子股</button><button data-v="all">全部上市櫃股票</button></div></div>
     <div class="row"><input id="q" placeholder="代號或名稱，例如 2330"><select id="ind"><option value="">全部產業</option></select></div>
+    <div class="row" style="margin-top:8px"><div class="seg" id="selMode"><button data-v="list">📋 股票清單</button><button data-v="ch">🔍 通道底選股</button><button data-v="fq">📊 體質＋內部人選股</button></div></div>
     <div class="row" style="margin-top:6px">
       <div class="seg" id="tab">
-        <button data-v="all" aria-pressed="true">全部</button><button data-v="fav">自選</button><button data-v="up">漲幅</button><button data-v="dn">跌幅</button><button data-v="amt">成交值</button><button data-v="fq">體質</button><button data-v="ins">董監加碼</button><button data-v="ch">通道底</button>
+        <button data-v="all" aria-pressed="true">全部</button><button data-v="fav">自選</button><button data-v="up">漲幅</button><button data-v="dn">跌幅</button><button data-v="amt">成交值</button>
       </div>
-      <label class="note" style="margin:0"><input type="checkbox" id="onlyTr" checked> 只看熱門（今天成交值 ≥ 5,000 萬）</label>
+      <label class="note" style="margin:0" title="清單模式只列這些；兩種選股從這個範圍開始掃"><input type="checkbox" id="onlyTr" checked> 只看熱門（今天成交值 ≥ 5,000 萬）</label>
     </div>
     <div id="chBox"><h3>🔍 TMA 通道底選股</h3>
     <div class="row" style="margin-top:6px"><button id="chScan" class="pri">掃描 TMA 通道底</button><span class="note" id="chMsg" style="margin:0"></span></div>
@@ -116,11 +122,16 @@ table.t th{color:var(--muted);font-weight:500}
     <div class="row chopt">週期 <div class="seg" id="chIvs"><button data-v="15">15分</button><button data-v="30">30分</button><button data-v="60">60分</button><button data-v="D">日 K</button><button data-v="W">週 K</button></div><span>（可複選）</span></div>
     <div class="row chopt">近 <input type="number" id="chK" min="1" max="10" step="1"> 根內，最低價離線 ≤ <input type="number" id="chTol" min="-20" max="20" step="0.5"> %・分 K 掃前 <input type="number" id="chNI" min="0" max="300" step="10"> 檔
       <label><input type="checkbox" id="chVol"> 只留量大（近 30 天平均每天成交值 ≥ 1 億）</label></div>
+    <div class="row xrow"><b>交叉</b><label><input type="checkbox" id="chxG"> 只留體質 A、B</label><label><input type="checkbox" id="chxI"> 只留董監加碼（半年 ≥ +1%）</label>
+      <button id="chxGo">把這批拿去分析體質＋內部人</button></div>
     </div>
     <div id="fqBox" class="selbox"><h3>📊 體質＋內部人選股</h3>
-      <div class="row"><button id="scan" class="pri">掃描清單的體質＋內部人</button><span class="note" id="smsg" style="margin:0"></span></div>
-      <div class="row" style="margin-top:6px">看結果：<button data-gotab="fq">依體質排（A 最前）</button><button data-gotab="ins">依董監加碼排</button></div>
-      <p class="note" style="margin:4px 0 0">掃的是下面清單列出的股票（最多 300 檔），每檔讀財報、月營收、現金流、董監持股，存 7 天。清單上會標「體質 A／B／C／D」和「董監 +x%」。</p></div>
+      <div class="row"><button id="scan" class="pri">掃描體質＋內部人</button><span class="note" id="smsg" style="margin:0"></span></div>
+      <div class="row chopt">排序 <div class="seg" id="fqS"><button data-v="g">體質好的在前</button><button data-v="ins">董監加碼多的在前</button></div></div>
+      <div class="row chopt">體質 <div class="seg" id="fqG"><button data-v="all">全部</button><button data-v="AB">A、B</button><button data-v="A">只有 A</button></div>
+        <label><input type="checkbox" id="fqI"> 只留董監加碼（半年 ≥ +1%）</label></div>
+      <div class="row xrow"><b>交叉</b><label><input type="checkbox" id="fqX"> 只留通道底選股也有選到的</label><button id="fqxGo">把這批拿去掃通道底</button></div>
+      <p class="note" style="margin:4px 0 0">從上面的範圍（產業、搜尋、只看今天有成交）開始掃，最多 300 檔；每檔讀財報、月營收、現金流、董監持股，存 7 天。</p></div>
     <div class="note" id="lmsg">載入中…</div>
     <div id="list"></div>
   </section>
@@ -166,7 +177,7 @@ const fmtP = v => fmt(v, v >= 100 ? 1 : 2);
 const yi = v => !isFinite(v) ? '—' : v >= 1e8 ? fmt(v / 1e8, 2) + ' 億' : fmt(v / 1e4, 0) + ' 萬';
 const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 const addDay = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
-const S = { info:[], quotes:{}, qDate:'', tab:'all', ind:'', q:'', cur:null, iv:LS.get('ele:iv', 'D'), rng:LS.get('ele:rng', 125), fav:new Set(LS.get('ele:fav', [])), hist:new Map(), fq:LS.get('ele:fq', {}) };
+const S = { mode:LS.get('ele:mode', 'list'), x:Object.assign({ chxG:false, chxI:false, fqG:'all', fqI:false, fqX:false, fqS:'g' }, LS.get('ele:x', {})), view:[], info:[], quotes:{}, qDate:'', tab:'all', ind:'', q:'', cur:null, iv:LS.get('ele:iv', 'D'), rng:LS.get('ele:rng', 125), fav:new Set(LS.get('ele:fav', [])), hist:new Map(), fq:LS.get('ele:fq', {}) };
 function msg(t, bad){ const m = $('msg'); m.textContent = t || ''; m.className = bad ? 'bad' : ''; }
 
 /* ── 電子股名單：TaiwanStockInfo 同一檔取最新那一列，上市＋上櫃、產業屬電子類、代號 4 碼 ── */
@@ -194,13 +205,30 @@ function chgOf(q){ return q && q[0] > 0 && q[0] - q[1] > 0 ? q[1] / (q[0] - q[1]
 function renderList(){
   const box = $('list'), Q = S.quotes, qq = S.q.trim().toLowerCase();
   let rows = S.info.filter(x => (!S.ind || x.ind === S.ind) && (!qq || x.id.includes(qq) || x.n.toLowerCase().includes(qq)));
-  if (S.tab === 'fav') rows = rows.filter(x => S.fav.has(x.id));
-  if (S.tab === 'ch') rows = rows.filter(x => chInfo(x.id));
-  if ($('onlyTr').checked && S.tab !== 'fav' && S.tab !== 'ch' && !qq) rows = rows.filter(x => Q[x.id] && Q[x.id][0] > 0 && Q[x.id][2] >= 5e7);
-  const FQ = S.fq, gv = { A:4, B:3, C:2, D:1, N:0 };
-  const key = { up:x => -(chgOf(Q[x.id]) || -999), dn:x => (chgOf(Q[x.id]) || 999), amt:x => -((Q[x.id] || [])[2] || 0), fq:x => -((FQ[x.id] ? gv[FQ[x.id].g] * 1000 + (FQ[x.id].p || 0) * 100 : -1)), ch:x => chInfo(x.id).best, ins:x => -(FQ[x.id] && FQ[x.id].ins != null && isFinite(FQ[x.id].ins) ? FQ[x.id].ins : -9) }[S.tab];
-  if (key) rows.sort((a, b) => key(a) - key(b));
-  $('lmsg').textContent = (S.tab === 'ch' ? (Object.keys(S.ch.res).length ? '碰到外軌的排前面，再依距離排（越負＝跌越深）；點股票會直接打開碰到的那個週期。' : '先按「掃描 TMA 通道底」。') : '') + ((S.tab === 'fq' || S.tab === 'ins') && !Object.keys(S.fq).length ? '先按「掃描清單的體質＋內部人」才會排序。' : '') + (S.qDate ? S.qDate + ' 收盤・' : '') + UNI[S.uni][0] + '共 ' + S.info.length + ' 檔，列出 ' + rows.length + ' 檔' + (S.tab === 'fav' && !S.fav.size ? '（還沒有自選：點清單左邊的星號加入）' : '');
+  const FQ = S.fq, X = S.x, gv = { A:4, B:3, C:2, D:1, N:0 }, fqKey = x => -((FQ[x.id] ? gv[FQ[x.id].g] * 1000 + (FQ[x.id].p || 0) * 100 : -1)), insKey = x => -(FQ[x.id] && FQ[x.id].ins != null && isFinite(FQ[x.id].ins) ? FQ[x.id].ins : -9);
+  const insUp = id => FQ[id] && FQ[id].ins != null && isFinite(FQ[id].ins) && FQ[id].ins >= 0.01, gOK = (id, set) => FQ[id] && set.includes(FQ[id].g);
+  let pre = '';
+  if (S.mode === 'ch'){
+    rows = rows.filter(x => chInfo(x.id)); const n0 = rows.length;
+    if (X.chxG) rows = rows.filter(x => gOK(x.id, 'AB')); if (X.chxI) rows = rows.filter(x => insUp(x.id));
+    rows.sort((a, b) => chInfo(a.id).best - chInfo(b.id).best);
+    const nf = rows.filter(x => !FQ[x.id]).length;
+    pre = !Object.keys(S.ch.res).length ? '先按「掃描 TMA 通道底」。' : '通道底選到 ' + n0 + ' 檔' + (X.chxG || X.chxI ? '，再用體質／內部人篩完剩 ' + rows.length + ' 檔' : '') + (nf && !(X.chxG || X.chxI) ? '（其中 ' + nf + ' 檔還沒分析體質＋內部人）' : '') + '。';
+    $('chxGo').textContent = '把這 ' + rows.length + ' 檔拿去分析體質＋內部人'; $('chxGo').disabled = !rows.length; S.view = rows.map(x => x.id);
+  } else if (S.mode === 'fq'){
+    rows = rows.filter(x => FQ[x.id]); const n0 = rows.length;
+    if (X.fqG !== 'all') rows = rows.filter(x => gOK(x.id, X.fqG === 'A' ? 'A' : 'AB')); if (X.fqI) rows = rows.filter(x => insUp(x.id));
+    const n1 = rows.length; if (X.fqX) rows = rows.filter(x => chInfo(x.id));
+    rows.sort((a, b) => (X.fqS === 'ins' ? insKey(a) - insKey(b) : fqKey(a) - fqKey(b)));
+    pre = !n0 ? '先按「掃描體質＋內部人」。' : '分析過 ' + n0 + ' 檔' + (X.fqG !== 'all' || X.fqI ? '，條件篩完 ' + n1 + ' 檔' : '') + (X.fqX ? '，再跟通道底交叉剩 ' + rows.length + ' 檔' : '') + '。';
+    $('fqxGo').textContent = '把這 ' + rows.length + ' 檔拿去掃通道底'; $('fqxGo').disabled = !rows.length; S.view = rows.map(x => x.id);
+  } else {
+    if (S.tab === 'fav') rows = rows.filter(x => S.fav.has(x.id));
+    if ($('onlyTr').checked && S.tab !== 'fav' && !qq) rows = rows.filter(x => Q[x.id] && Q[x.id][0] > 0 && Q[x.id][2] >= 5e7);
+    const key = { up:x => -(chgOf(Q[x.id]) || -999), dn:x => (chgOf(Q[x.id]) || 999), amt:x => -((Q[x.id] || [])[2] || 0) }[S.tab];
+    if (key) rows.sort((a, b) => key(a) - key(b));
+  }
+  $('lmsg').textContent = pre + (S.qDate ? S.qDate + ' 收盤・' : '') + UNI[S.uni][0] + '共 ' + S.info.length + ' 檔，列出 ' + rows.length + ' 檔' + (S.tab === 'fav' && !S.fav.size ? '（還沒有自選：點清單左邊的星號加入）' : '');
   box.innerHTML = rows.slice(0, 400).map(x => { const q = Q[x.id], c = chgOf(q), has = q && q[0] > 0 && q[3] > 0;
     return '<div class="it' + (S.cur === x.id ? ' on' : '') + '" data-id="' + x.id + '"><button class="st' + (S.fav.has(x.id) ? ' on' : '') + '" data-star="' + x.id + '" title="自選">' + (S.fav.has(x.id) ? '★' : '☆') + '</button>' +
       '<div class="nm"><b>' + esc(x.id) + '</b>' + esc(x.n) + (S.fq[x.id] ? '<span class="bd g' + S.fq[x.id].g + '">體質 ' + (S.fq[x.id].g === 'N' ? '—' : S.fq[x.id].g) + '</span>' + (S.fq[x.id].ins != null && isFinite(S.fq[x.id].ins) ? '<span class="bd ' + (S.fq[x.id].ins > 0.01 ? 'gA' : S.fq[x.id].ins < -0.01 ? 'gD' : 'gN') + '">董監 ' + (S.fq[x.id].ins > 0 ? '+' : '') + (S.fq[x.id].ins * 100).toFixed(1) + '%</span>' : '') : '') + chBadge(x.id) + '<small>' + esc((x.mk ? x.mk + '・' : '') + x.ind) + (has ? '・' + yi(q[2]) + '・' + fmt(q[3] / 1000, 0) + ' 張' : '・今天沒成交') + '</small></div>' +
@@ -478,14 +506,15 @@ function chInfo(id){ const r = S.ch.res[id]; if (!r) return null; if (S.chOpt.vo
 function chBadge(id){ const h = chInfo(id); if (!h) return '';
   return h.hits.map(([iv, o]) => (o.lv === 3 ? '<span class="bd" style="background:#7b1fa2;color:#fff" title="收盤跌破 TMA 下外軌' + (o.on ? '，已經連續 ' + o.on + ' 根在軌道外' : '，已經收回') + '">' + IVL[iv] + '・跌出 ' + o.d.toFixed(1) + '%' + (o.on ? '（' + o.on + ' 根）' : '・已收回') + '</span>' : '<span class="bd ' + (o.lv === 2 ? 'gA' : 'gB') + '" title="' + (o.lv === 2 ? '最低價碰到下外軌（通道最下緣）' : '最低價碰到下內軌、進入淺藍區') + '，距離 ' + o.d.toFixed(1) + '%（負數＝跌破）' + (o.ago ? '，' + o.ago + ' 根前' : '') + '">' + IVL[iv] + (o.lv === 2 ? '・外軌 ' : '・內軌 ') + (o.d > 0 ? '+' : '') + o.d.toFixed(1) + '%</span>')).join('') + (h.buy ? '<span class="bd gA" style="background:#2962ff;color:#fff">買點</span>' : ''); }
 const chKey = () => [CFG.tma.H, CFG.tma.inDev, CFG.tma.outDev, CFG.tma.price].join(':');
-async function chScan(){
+async function chScan(only){
   if (S.chRun){ S.chRun = false; $('chMsg').textContent = '停止中…'; return; }
-  try { await chScanRun(); } catch (e){ $('chMsg').textContent = '掃描出錯：' + e.message; console.error(e); }
+  try { await chScanRun(Array.isArray(only) ? only : null); } catch (e){ $('chMsg').textContent = '掃描出錯：' + e.message; console.error(e); }
   finally { S.chRun = false; $('chScan').textContent = '掃描 TMA 通道底'; }
 }
-async function chScanRun(){
+async function chScanRun(only){
   const qq = S.q.trim().toLowerCase(), Q = S.quotes;
   const ids = S.info.filter(x => (!S.ind || x.ind === S.ind) && (!qq || x.id.includes(qq) || x.n.toLowerCase().includes(qq)) && (!$('onlyTr').checked || (Q[x.id] && Q[x.id][2] >= 5e7))).map(x => x.id);
+  if (only) ids.splice(0, ids.length, ...only);
   if (!S.info || !S.info.length){ $('chMsg').textContent = '股票名單還沒讀到，請等清單出現再按'; return; }
   if (!ids.length){ $('chMsg').textContent = '清單裡沒有股票可以掃：檢查搜尋、產業，或把「只看今天有成交／只看熱門」的勾拿掉'; return; }
   S.chRun = true; $('chScan').textContent = '停止'; $('chMsg').textContent = '準備掃描 ' + ids.length + ' 檔…'; let k = 0, done = 0, err = '', fail = 0, fErr = '';
@@ -494,7 +523,7 @@ async function chScanRun(){
     try { const rows = S.hist.get(id) || await scanHist(id), d30 = addDay(S.qDate || today(), -30), r30 = rows.filter(b => b.d > d30);
       S.ch.res[id] = { D:chEval(rows, 'D'), W:chEval(rows, 'W'), nd:r30.length, amt:r30.reduce((s, b) => s + b.m, 0) }; }
     catch (e){ fail++; fErr = fErr || e.message; if (e.message === 'NOTOKEN' || /額度|limit|token|402|429/i.test(e.message)){ S.chRun = false; err = e.message === 'NOTOKEN' ? '沒有 FinMind 金鑰' : e.message; } }
-    if (++done % 5 === 0 || done === 1){ $('chMsg').textContent = '日、週 K 掃描 ' + done + '／' + ids.length; saveCh(); if (S.tab === 'ch') renderList(); } } }));
+    if (++done % 5 === 0 || done === 1){ $('chMsg').textContent = '日、週 K 掃描 ' + done + '／' + ids.length; saveCh(); if (S.mode === 'ch') renderList(); } } }));
   // 分 K：每檔要讀好幾天的分鐘資料，只掃日 K 在通道下半部、近 30 天常有成交的前 N 檔
   const ivI = S.chOpt.ivs.filter(isIntra);
   if (S.chRun && ivI.length && S.chOpt.nI > 0){
@@ -503,11 +532,11 @@ async function chScanRun(){
     await Promise.all(Array.from({ length:2 }, async () => { while (S.chRun && j < cand.length){ const id = cand[j++];
       try { const rows = S.hist.get(id) || await scanHist(id); for (const iv of ivI){ const a = await loadIntra(id, iv, rows, SCAN_DAYS[iv]); S.ch.res[id][iv] = chEval(a, iv); if (a.length) ok++; } }
       catch (e){ ifail++; err = '分 K 讀不到（' + e.message + (/level|sponsor|會員|權限|upgrade/i.test(e.message) ? '，FinMind 分鐘資料要贊助會員' : '') + '），只用日、週 K 的結果'; if (/limit|額度|402|429/i.test(e.message) || (ifail >= 3 && !ok)) j = cand.length; }
-      $('chMsg').textContent = '分 K 掃描 ' + (++dn) + '／' + cand.length + '（第一次每檔要讀約 ' + SCAN_DAYS[ivI[ivI.length - 1]] + ' 天，之後只補今天）'; if (dn % 3 === 0){ saveCh(); if (S.tab === 'ch') renderList(); } } }));
+      $('chMsg').textContent = '分 K 掃描 ' + (++dn) + '／' + cand.length + '（第一次每檔要讀約 ' + SCAN_DAYS[ivI[ivI.length - 1]] + ' 天，之後只補今天）'; if (dn % 3 === 0){ saveCh(); if (S.mode === 'ch') renderList(); } } }));
   }
   S.chRun = false; $('chScan').textContent = '掃描 TMA 通道底'; saveCh();
   const n = ids.filter(id => chInfo(id)).length; $('chMsg').textContent = (err ? '⚠ ' + err + '・' : '') + '掃了 ' + done + ' 檔' + (fail ? '（' + fail + ' 檔讀取失敗：' + fErr + '）' : '') + '，' + n + ' 檔符合條件';
-  S.tab = 'ch'; document.querySelectorAll('#tab button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === 'ch'))); renderList();
+  setMode('ch');
 }
 
 /* ── 附圖：神奇波段、BotWT×3（和戰神看盤同一套算法）；附圖是另外的小圖表，時間軸、十字線跟主圖同步 ── */
@@ -860,15 +889,15 @@ async function showFund(id){
   try { const v = await fundRaw(id); if (S.cur !== id) return; const L = S.rows && S.rows[S.rows.length - 1], o = fundCalc(v, L ? L.c : NaN); S.fq[id] = { g:o.grade, p:o.pct, ins:o.ins && isFinite((o.ins.ch[6] || o.ins.ch[3] || {}).r) ? (o.ins.ch[6] || o.ins.ch[3]).r : null, t:o.ins ? o.ins.tag[0] : '' }; LS.set('ele:fq', S.fq); renderFund(o, v); renderList(); }
   catch (e){ $('fBody').textContent = '讀取失敗：' + e.message; $('iBody').textContent = ''; }
 }
-async function scanFund(){
+async function scanFund(only){
   if (S.scanning){ S.scanning = false; return; }
-  const ids = [...document.querySelectorAll('#list .it')].map(x => x.dataset.id).slice(0, 300); if (!ids.length) return;
+  const ids = (Array.isArray(only) ? only : baseIds()).slice(0, 300); if (!ids.length){ $('smsg').textContent = '範圍裡沒有股票：檢查產業、搜尋，或把「只看今天有成交」的勾拿掉'; return; }
   S.scanning = true; $('scan').textContent = '停止'; let k = 0, done = 0;
   await Promise.all(Array.from({ length:3 }, async () => { while (S.scanning && k < ids.length){ const id = ids[k++];
     try { const v = await fundRaw(id), q = S.quotes[id], o = fundCalc(v, q && q[0] > 0 ? q[0] : NaN); S.fq[id] = { g:o.grade, p:o.pct, ins:o.ins && isFinite((o.ins.ch[6] || o.ins.ch[3] || {}).r) ? (o.ins.ch[6] || o.ins.ch[3]).r : null, t:o.ins ? o.ins.tag[0] : '' }; }
     catch (e){ if (e.message === 'NOTOKEN' || /額度|limit/i.test(e.message)){ S.scanning = false; $('smsg').textContent = e.message; } }
     done++; if (done % 5 === 0){ $('smsg').textContent = '掃描 ' + done + '／' + ids.length; LS.set('ele:fq', S.fq); renderList(); } } }));
-  S.scanning = false; $('scan').textContent = '掃描清單的體質＋內部人'; $('smsg').textContent = '完成 ' + done + ' 檔（資料存 7 天）'; LS.set('ele:fq', S.fq); renderList();
+  S.scanning = false; $('scan').textContent = '掃描體質＋內部人'; $('smsg').textContent = '完成 ' + done + ' 檔（資料存 7 天）'; LS.set('ele:fq', S.fq); setMode('fq');
 }
 
 // 範圍：電子股／全部上市櫃股票
@@ -890,16 +919,30 @@ async function boot(){
   } catch (e){ $('lmsg').textContent = '載入失敗：' + e.message; }
 }
 $('list').addEventListener('click', e => { const st = e.target.closest('[data-star]'); if (st){ const id = st.dataset.star; S.fav.has(id) ? S.fav.delete(id) : S.fav.add(id); LS.set('ele:fav', [...S.fav]); renderList(); if (S.cur === id) renderHead(); return; }
-  const it = e.target.closest('.it'); if (!it) return; const h = S.tab === 'ch' && chInfo(it.dataset.id);
+  const it = e.target.closest('.it'); if (!it) return; const h = S.mode === 'ch' && chInfo(it.dataset.id);
   if (h && h.bestIv !== S.iv){ S.iv = h.bestIv; LS.set('ele:iv', S.iv); $('iv').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === S.iv))); }
   pick(it.dataset.id); });
 $('fav').onclick = () => { const id = S.cur; if (!id) return; S.fav.has(id) ? S.fav.delete(id) : S.fav.add(id); LS.set('ele:fav', [...S.fav]); renderList(); renderHead(); };
 $('q').oninput = e => { S.q = e.target.value; renderList(); };
 $('ind').onchange = e => { S.ind = e.target.value; renderList(); };
 $('onlyTr').onchange = renderList;
-$('scan').onclick = scanFund;
-document.querySelectorAll('[data-gotab]').forEach(b => b.onclick = () => { S.tab = b.dataset.gotab; document.querySelectorAll('#tab button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === S.tab))); renderList(); $('list').scrollIntoView({ behavior:'smooth', block:'start' }); });
-$('chScan').onclick = chScan;
+$('scan').onclick = () => scanFund();
+$('chScan').onclick = () => chScan();
+// 三種模式：股票清單／通道底選股／體質＋內部人選股，彼此分開；交叉篩選用對方的結果
+const ONLY = (id, Q) => { const x = { id }; return (x => Q[x.id] && Q[x.id][0] > 0 && Q[x.id][2] >= 5e7)(x); };
+function baseIds(){ const qq = S.q.trim().toLowerCase(), Q = S.quotes, ot = $('onlyTr').checked;
+  return S.info.filter(x => (!S.ind || x.ind === S.ind) && (!qq || x.id.includes(qq) || x.n.toLowerCase().includes(qq))).filter(x => !ot || ONLY(x.id, Q)).map(x => x.id); }
+function setMode(m){ S.mode = m; LS.set('ele:mode', m); $('selMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === m)));
+  $('tab').hidden = m !== 'list'; $('chBox').hidden = m !== 'ch'; $('fqBox').hidden = m !== 'fq'; xSeg(); renderList(); }
+function xSeg(){ const X = S.x; for (const k of ['chxG', 'chxI', 'fqI', 'fqX']) $(k).checked = !!X[k];
+  for (const k of ['fqS', 'fqG']) $(k).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === X[k]))); }
+const saveX = () => { LS.set('ele:x', S.x); renderList(); };
+for (const k of ['chxG', 'chxI', 'fqI', 'fqX']) $(k).onchange = () => { S.x[k] = $(k).checked; saveX(); };
+for (const k of ['fqS', 'fqG']) $(k).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.x[k] = b.dataset.v; xSeg(); saveX(); };
+$('selMode').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); };
+$('chxGo').onclick = () => { const ids = S.view.slice(); if (!ids.length) return; S.x.fqG = 'all'; S.x.fqI = false; S.x.fqX = true; LS.set('ele:x', S.x); setMode('fq'); scanFund(ids); };
+setTimeout(() => setMode(S.mode));
+$('fqxGo').onclick = () => { const ids = S.view.slice(); if (!ids.length) return; S.x.chxG = S.x.chxI = false; LS.set('ele:x', S.x); setMode('ch'); chScan(ids); };
 $('thBtn').onclick = () => { const p = $('thP'); p.hidden = !p.hidden; if (!p.hidden) thPanel(); };
 $('thP').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.th){ TH.preset = b.dataset.th; TH.custom = {}; }
@@ -909,8 +952,8 @@ $('thP').addEventListener('click', e => { const b = e.target.closest('button'); 
   saveTh(); applyTheme(); thPanel(); });
 $('thP').addEventListener('input', e => { const t = e.target; if (t.dataset.tc) TH[t.dataset.tc] = t.value; else if (t.dataset.tk){ TH.custom[t.dataset.tk] = t.value; if (t.dataset.tk === 'line2') TH.custom.line = t.value; } else return; saveTh(); applyTheme(); });
 $('uni').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.uni = b.dataset.v; LS.set('ele:uni', S.uni); setUni(); };
-document.querySelectorAll('[data-goch]').forEach(b => b.onclick = () => { const box = $('chBox'); box.scrollIntoView({ behavior:'smooth', block:'start' }); box.classList.remove('hl'); void box.offsetWidth; box.classList.add('hl');
-  if (Object.keys(S.ch.res).length){ S.tab = 'ch'; document.querySelectorAll('#tab button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.v === 'ch'))); renderList(); } }); $('chK').value = S.chOpt.k; $('chTol').value = S.chOpt.tol; $('chVol').checked = !!S.chOpt.vol;
+document.querySelectorAll('[data-goch]').forEach(b => b.onclick = () => { setMode('ch'); const box = $('chBox'); box.scrollIntoView({ behavior:'smooth', block:'start' }); box.classList.remove('hl'); void box.offsetWidth; box.classList.add('hl');
+  setMode('ch'); }); $('chK').value = S.chOpt.k; $('chTol').value = S.chOpt.tol; $('chVol').checked = !!S.chOpt.vol;
 const chUpd = () => { S.chOpt.k = Math.max(1, Math.min(10, +$('chK').value || 3)); S.chOpt.tol = isFinite(+$('chTol').value) && $('chTol').value !== '' ? +$('chTol').value : 2; S.chOpt.vol = $('chVol').checked; saveCh(); renderList(); };
 $('chK').onchange = $('chTol').onchange = $('chVol').onchange = chUpd;
 const chSeg = () => { $('chIvs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(S.chOpt.ivs.includes(b.dataset.v)))); $('chLine').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.chOpt.line))); }; chSeg();
