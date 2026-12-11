@@ -1,0 +1,14 @@
+{
+  "name": "借券嘎空分析",
+  "short_name": "嘎空分析",
+  "start_url": "sqz.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d1016",
+  "theme_color": "#0d1016",
+  "icons": [
+    { "src": "icon-me-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-me-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-me-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
