@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>莊家結算損益</title>
+<link rel="apple-touch-icon" sizes="180x180" href="icon-me-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-me-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="莊家損益">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* 莊家（賣方）結算損益：假設在某個價位結算，全部選擇權賣方合起來賺賠多少 */
+:root{ --bg:#05070a; --card:#000; --line:#1d232c; --fg:#eef1f5; --muted:#a3abb8; --dim:#6b7380; --accent:#d9a85c;
+  --cyan:#5cc8dc; --yel:#f2c230; --red:#ff6b6b; --grn:#4cd08a;
+  --sans:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif; color-scheme:dark; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--sans)}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 10px 40px}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top h1{font-size:17px;margin:0} .top .sp{flex:1}
+.top a{font-size:13px;color:var(--accent);text-decoration:none;border:1px solid #323c4c;border-radius:6px;padding:4px 10px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 8px}
+.seg{display:inline-flex;border:1px solid #323c4c;border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--muted);padding:5px 10px;font-size:13px;cursor:pointer}
+.seg button+button{border-left:1px solid #323c4c}
+.seg button.on{background:#1e2533;color:var(--accent);font-weight:700}
+.seg small{font-size:10.5px;color:var(--dim)}
+.msg{font-size:12.5px;color:var(--muted)} .msg.err{color:#ef6a5f}
+.tok{display:none;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:13px}
+.tok input{flex:1;min-width:200px;background:#0f141c;border:1px solid #323c4c;border-radius:6px;padding:6px 8px}
+.tok button{background:#1e2533;border:1px solid #323c4c;border-radius:6px;padding:6px 12px;color:var(--accent);cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px 14px 10px}
+.hd{font-size:22px;line-height:1.45;font-weight:500}
+.hd .t1{color:#e6e9ee} .hd .t2{color:#fff;font-weight:700} .hd .be{color:var(--cyan)} .hd .be b{font-size:25px}
+.hd .px{color:#d8dce3;font-size:19.5px} .hd .t2,.hd .be,.hd .nw{white-space:nowrap}
+@media (max-width:560px){ .hd{font-size:18px} .hd .be b{font-size:21px} .hd .px{font-size:16.5px} }
+.say{margin-top:8px;font-size:15px;font-weight:600;line-height:1.6;border-left:4px solid var(--dim);padding:2px 0 2px 10px}
+#cv{width:100%;height:440px;display:block;margin-top:6px;touch-action:pan-y}
+@media (max-width:560px){ #cv{height:390px} }
+.lg{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 4px 0}
+.lg i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:4px}
+.lg b{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:4px;border-radius:2px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:640px){ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.tile{background:#0d1016;border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.tile .k{font-size:12px;color:var(--muted)} .tile .v{font-size:19px;font-weight:700;white-space:nowrap} .tile .s{font-size:11.5px;color:var(--dim);line-height:1.5}
+.read{background:#0d1016;border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:13.5px;line-height:1.75}
+.read summary{cursor:pointer;font-weight:700;color:var(--accent);font-size:14.5px}
+.read ul{margin:4px 0;padding-left:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>莊家結算損益</h1><span class="sp"></span><a href="gex.html">GEX 看盤</a><a href="optwar.html">戰情圖</a><a href="zhanshen-me.html">戰神看盤</a></div>
+  <div class="ctl"><span class="msg">結算日</span><div class="seg" id="expSeg"></div></div>
+  <div class="ctl" style="margin-top:0">
+    <div class="seg" id="laySeg"><button data-v="band">預期區間</button><button data-v="prev">前一日曲線</button><button data-v="split">買權／賣權拆開</button></div>
+    <div class="seg" id="rgSeg"><button data-v="auto">自動範圍</button><button data-v="wide">看寬一點</button></div>
+    <span class="msg" id="msg">載入中…</span>
+  </div>
+  <div class="tok" id="tok"><span class="msg">找不到 FinMind 憑證，貼上後按儲存：</span><input id="tokIn" placeholder="FinMind token"><button id="tokBtn">儲存</button></div>
+  <div class="card">
+    <div class="hd" id="hd">—</div>
+    <div class="say" id="say"></div>
+    <canvas id="cv"></canvas>
+    <div class="lg" id="lg"></div>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <details class="read"><summary>這張圖怎麼算</summary>
+    <ul>
+      <li><b>莊家</b>＝全部選擇權賣方合在一起看。每個履約價的未平倉口數，都當成有一個賣方收了權利金。</li>
+      <li>假設在橫軸某個價位結算：賣方損益 ＝ 收到的權利金 − 要賠給買方的錢（買權賠「結算價−履約價」、賣權賠「履約價−結算價」，價外不用賠），每點 50 元，全部加起來，單位億元。</li>
+      <li><b>賣方最大獲利點</b>：曲線最高的地方，也就是買方拿到最少錢的價位，和「最大痛點」是同一個位置。<b>損益平衡</b>：曲線穿過 0 的地方。</li>
+      <li><b>每動 100 點</b>：大台現在的位置，結算價每多漲（跌）100 點，莊家損益會變多少。數字越大，代表莊家在這附近越痛、越會想把價格拉回去。</li>
+      <li><b>預期區間（±1 個標準差）</b>：用價平隱含波動率和剩下的時間推算，結算大約有 68% 機會落在這段裡面。<b>落在平衡區間的機率</b>也是同一套算法（對數常態分配），只是參考，不是保證。</li>
+      <li><b>前一日曲線</b>：用前一個交易日的未平倉和結算價畫的同一條線，看莊家的部位往哪邊移。</li>
+      <li><b>買權／賣權拆開</b>：把莊家拆成「賣買權的人」和「賣賣權的人」兩條線，看是哪一邊在賺、哪一邊在賠。</li>
+      <li><b>大台</b>：台指期最新成交價（含夜盤，不扣價差），和你看盤軟體一樣。</li>
+    </ul>
+    <p class="msg" style="margin:6px 0 0">權利金用前一交易日的結算價；開盤時每分鐘改用即時報價（買賣價中間）重算。沒有結算價的履約價用內含價值補上。未平倉是前一交易日收盤資料。這是用籌碼推估的結構，不是價格預測，也不是投資建議。</p>
+  </details>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e){} } };
+function tpNow(){ const d = new Date(Date.now() + 8 * 3600e3); return { date:d.toISOString().slice(0, 10), dow:d.getUTCDay(), mins:d.getUTCHours() * 60 + d.getUTCMinutes() }; }
+const dayMs = s => Date.parse(s + 'T00:00:00Z'), isoDay = ms => new Date(ms).toISOString().slice(0, 10), shiftDay = (d, n) => isoDay(dayMs(d) + n * 864e5);
+const dayDiff = (a, b) => Math.round((dayMs(b) - dayMs(a)) / 864e5);
+const N0 = v => isFinite(v) ? Math.round(v).toLocaleString('en-US') : '—';
+const SG = v => (v >= 0 ? '+' : '−') + N0(Math.abs(v));
+const hm = ms => { const d = new Date(ms + 8 * 3600e3); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+const md = d => +d.slice(5, 7) + '/' + +d.slice(8, 10);
+const sessLive = () => { const { mins:m, dow } = tpNow(), wk = dow >= 1 && dow <= 5; if (wk && m >= 525 && m <= 825) return 'D'; if ((wk && m >= 900) || (dow >= 2 && dow <= 6 && m < 300)) return 'N'; return null; };
+// 憑證：先用戰神看盤／操盤台存的，沒有的話用這頁自己存的
+function token(){ const o = LS.get('od:set', {}); if (o && o.token) return o.token.trim(); const u = LS.get('me:ui', null) || LS.get('zs:ui', null); if (u && u.token) return String(u.token).trim(); return String(LS.get('sp:token', '') || '').trim(); }
+const MULT = 50;
+const npdf = x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+function ncdf(x){ const t = 1 / (1 + 0.2316419 * Math.abs(x)); const y = 1 - npdf(x) * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); return x >= 0 ? y : 1 - y; }
+function b76(F, K, T, v, call){ if (v <= 0 || T <= 0) return Math.max(0, call ? F - K : K - F); const sd = v * Math.sqrt(T), d1 = (Math.log(F / K) + sd * sd / 2) / sd, d2 = d1 - sd; return call ? F * ncdf(d1) - K * ncdf(d2) : K * ncdf(-d2) - F * ncdf(-d1); }
+function impliedVol(price, F, K, T, call){ const intr = Math.max(0, call ? F - K : K - F); if (!(price > intr + 0.05) || T <= 0) return null; let lo = 0.005, hi = 4; if (b76(F, K, T, hi, call) < price) return null; for (let i = 0; i < 70; i++){ const m = (lo + hi) / 2; if (b76(F, K, T, m, call) > price) hi = m; else lo = m; } return (lo + hi) / 2; }
+function nthWeekday(y, m, wd, n){ const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); return isoDay(Date.UTC(y, m - 1, 1 + ((wd - first + 7) % 7) + (n - 1) * 7)); }
+function contractInfo(code){ const m = /^(\d{4})(\d{2})(?:([WF])(\d))?$/.exec(code); if (!m) return null; const y = +m[1], mo = +m[2];
+  if (!m[3]) return { code, kind:'月選', exp:nthWeekday(y, mo, 3, 3) }; const n = +m[4]; return m[3] === 'W' ? { code, kind:'週三', exp:nthWeekday(y, mo, 3, n) } : { code, kind:'週五', exp:nthWeekday(y, mo, 5, n) }; }
+function liveProduct(code){ const m = /^(\d{4})(\d{2})(?:([WF])(\d))?$/.exec(code); if (!m) return null; const y = +m[1], mo = +m[2], n = +m[4];
+  return { prod:!m[3] ? 'TXO' : m[3] === 'W' ? 'TX' + n : 'TX' + ('UVXYZ'[n - 1] || ''), cl:'ABCDEFGHIJKL'[mo - 1] + (y % 10), pl:'MNOPQRSTUVWX'[mo - 1] + (y % 10) }; }
+
+/* ───── FinMind（和 GEX 看盤同一套，快取共用，不多花額度） ───── */
+const API = 'https://api.finmindtrade.com/api/v4/';
+async function fm(params){ const q = new URLSearchParams(params); if (token()) q.set('token', token()); let r; try { r = await fetch(API + 'data?' + q); } catch (e){ throw new Error('連不到 FinMind'); }
+  const j = await r.json().catch(() => null); if (r.status === 402 || (j && j.status === 402)) throw new Error('本小時 FinMind 額度用完了'); if (!r.ok || !j || j.status !== 200) throw new Error('FinMind：' + ((j && j.msg) || r.status)); return j.data || []; }
+async function snap(path, id){ const r = await fetch(API + path + '?' + new URLSearchParams({ data_id:id, token:token() }), { cache:'no-store' }); const j = await r.json().catch(() => null);
+  if (r.status === 402 || (j && j.status === 402)) throw new Error('本小時 FinMind 額度用完了'); if (!r.ok || !j || j.status !== 200) throw new Error((j && j.msg) || ('即時報價 ' + r.status)); return j.data || []; }
+const DB = (() => { let p = null; const db = () => p || (p = new Promise(res => { try { const r = indexedDB.open('od-cache', 1); r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('d')) r.result.createObjectStore('d'); }; r.onsuccess = () => res(r.result); r.onerror = r.onblocked = () => res(null); } catch (e){ res(null); } }));
+  return { get:async k => { const d = await db(); if (!d) return null; return new Promise(res => { try { const q = d.transaction('d').objectStore('d').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e){ res(null); } }); },
+           put:async (k, v) => { const d = await db(); if (!d) return; try { d.transaction('d', 'readwrite').objectStore('d').put(v, k); } catch (e){} } }; })();
+async function dayRows(d){ let rows = await DB.get('od:' + d) || []; if (!rows.length){ rows = await fm({ dataset:'TaiwanOptionDaily', data_id:'TXO', start_date:d, end_date:d }); if (rows.filter(r => r.trading_session === 'position' && +r.open_interest > 0).length) DB.put('od:' + d, rows); else rows = []; } return rows; }
+// 把一天的資料整理成：結算代碼 → 各履約價的 Call／Put 未平倉與結算價
+function chainOf(rows, d){ const by = new Map();
+  for (const r of rows){ if (r.date !== d || r.trading_session !== 'position') continue; const code = String(r.contract_date || '').trim(), info = contractInfo(code); if (!info || info.exp <= d) continue;
+    let c = by.get(code); if (!c){ c = new Map(); by.set(code, c); } const K = +r.strike_price; let s = c.get(K); if (!s){ s = { K, c:{ oi:0, px:0 }, p:{ oi:0, px:0 } }; c.set(K, s); }
+    const side = r.call_put === 'call' ? s.c : s.p; side.oi = +r.open_interest || 0; side.px = +r.settlement_price > 0 ? +r.settlement_price : +r.close > 0 ? +r.close : 0; }
+  const out = new Map(); for (const [code, m] of by){ const S = [...m.values()].sort((a, b) => a.K - b.K); let F = null, best = Infinity;
+    for (const s of S) if (s.c.px > 0 && s.p.px > 0){ const x = Math.abs(s.c.px - s.p.px); if (x < best){ best = x; F = s.K + s.c.px - s.p.px; } }
+    if (F != null && S.some(s => s.c.oi || s.p.oi)) out.set(code, { code, info:contractInfo(code), S, F }); }
+  return out; }
+function atmIv(S, F, T, pxOf){ const near = S.filter(s => pxOf(s.c) > 0 && pxOf(s.p) > 0).sort((a, b) => Math.abs(a.K - F) - Math.abs(b.K - F)).slice(0, 2); const v = [];
+  for (const s of near){ const a = impliedVol(pxOf(s.c), F, s.K, T, true), b = impliedVol(pxOf(s.p), F, s.K, T, false); if (a) v.push(a); if (b) v.push(b); } return v.length ? v.reduce((x, y) => x + y) / v.length : null; }
+
+const ST = { exps:null, prev:null, dp:'', d0:'', tdates:[], txd:[], bars:new Map(), fut:null, err:'', at:0, lastK:0 };
+const UI = Object.assign({ exp:'', rg:'auto', band:true, prev:true, split:false }, LS.get('sp:ui', {}));
+const saveUI = () => LS.set('sp:ui', UI);
+async function loadBase(){
+  const now = tpNow(), today = now.date;
+  if (ST.exps && ST.day === today && !(now.mins >= 1000 && ST.d0 < today)) return;
+  ST.tdates = [...new Set((await fm({ dataset:'TaiwanStockTradingDate', start_date:shiftDay(today, -150) })).map(r => r.date))].filter(d => d <= today).sort();
+  let d0 = '', k0 = -1, rows = [];
+  for (let k = ST.tdates.length - 1; k >= 0 && !rows.length; k--){ const d = ST.tdates[k]; if (d === today && now.mins < 1000) continue; d0 = d; k0 = k; rows = await dayRows(d); }
+  if (!rows.length) throw new Error('讀不到台指選擇權日資料');
+  const ch = chainOf(rows, d0), exps = [];
+  for (const e of ch.values()){ if (e.info.exp < today || (e.info.exp === today && now.mins >= 810)) continue; e.exp = e.info.exp;
+    e.T0 = Math.max(0.15, dayDiff(d0, e.exp) - 0.01) / 365; e.iv0 = atmIv(e.S, e.F, e.T0, s => s.px); exps.push(e); }
+  exps.sort((a, b) => a.exp.localeCompare(b.exp) || a.code.localeCompare(b.code));
+  if (!exps.length) throw new Error('找不到可以計算的結算日');
+  ST.exps = exps.slice(0, 6); ST.d0 = d0; ST.day = today;
+  // 前一個交易日（畫「前一日曲線」用；失敗也不影響主圖）
+  ST.prev = null; ST.dp = k0 > 0 ? ST.tdates[k0 - 1] : '';
+  if (ST.dp){ try { ST.prev = chainOf(await dayRows(ST.dp), ST.dp); } catch (e){ ST.prev = null; } }
+  const f = await fm({ dataset:'TaiwanFuturesDaily', data_id:'TX', start_date:shiftDay(today, -20), end_date:today }), best = new Map();
+  for (const r of f){ if (r.trading_session && r.trading_session !== 'position') continue; if (!/^\d{6}$/.test(String(r.contract_date || '').trim()) || !(+r.close > 0)) continue; const b = best.get(r.date); if (!b || +r.volume > b.v) best.set(r.date, { v:+r.volume, row:{ t:dayMs(r.date), c:+r.close } }); }
+  ST.txd = [...best.values()].map(x => x.row).sort((a, b) => a.t - b.t);
+}
+// 台指期分 K（為了拿到夜盤最新價）
+async function loadBars(){
+  const now = tpNow(), days = ST.tdates.slice(-2); if (now.mins < 300 && !days.includes(now.date) && now.dow >= 2 && now.dow <= 6) days.push(now.date);
+  if (now.dow >= 1 && now.dow <= 5 && now.mins >= 525 && !days.includes(now.date)) days.push(now.date);
+  for (const d of days){ const stable = d < shiftDay(now.date, -1), key = 'k:' + d; let rows = stable ? await DB.get(key) : null;
+    if (!rows){ try { const raw = await fm({ dataset:'TaiwanFuturesKBar', data_id:'TX', start_date:d, end_date:d }), vol = new Map();
+        for (const r of raw){ const c = String(r.contract_date || '').trim(); if (/^\d{6}$/.test(c)) vol.set(c, (vol.get(c) || 0) + (+r.volume || 0)); }
+        const top = [...vol.keys()].sort((a, b) => vol.get(b) - vol.get(a))[0];
+        rows = raw.filter(r => String(r.contract_date || '').trim() === top && +r.close > 0).map(r => { const p = String(r.minute || '').split(' ').pop().split(':'); return [+p[0] * 60 + +p[1], +r.open, +r.high, +r.low, +r.close]; });
+        if (stable && rows.length) DB.put(key, rows); } catch (e){ rows = []; } }
+    for (const [m, o, h, l, c] of rows){ const t = dayMs(d) + m * 60e3; if (!ST.bars.has(t)) ST.bars.set(t, [o, h, l, c]); } }
+  ST.lastK = Date.now();
+}
+async function live(){
+  if (!sessLive() || !token() || !ST.exps) return;
+  const fr = await snap('taiwan_futures_snapshot', 'TX'), tm = r => Date.parse(String(r.date).slice(0, 19).replace(' ', 'T') + '+08:00') || 0;
+  const c = fr.filter(r => /^[A-Z0-9]{3}[A-L]\d$/.test(r.futures_id) && r.close > 0), newest = Math.max(...c.map(tm));
+  const q = c.filter(r => newest - tm(r) < 10 * 60e3).sort((a, b) => b.total_volume - a.total_volume)[0];
+  if (q) ST.fut = { px:+q.close, t:Date.now() };
+  for (const e of curExps().slice(0, 2)){ const lp = liveProduct(e.code); if (!lp) continue; const rows = await snap('taiwan_options_snapshot', lp.prod), byK = new Map(e.S.map(s => [s.K, s]));
+    for (const r of rows){ const m = /^[A-Z0-9]{3}(\d+)([A-X])(\d)$/.exec(r.options_id || ''); if (!m) continue; const suf = m[2] + m[3], call = suf === lp.cl; if (!call && suf !== lp.pl) continue;
+      const s = byK.get(+m[1]); if (!s) continue; (call ? s.c : s.p).lq = r.buy_price > 0 && r.sell_price > 0 ? (r.buy_price + r.sell_price) / 2 : r.close > 0 ? r.close : 0; }
+    let F = null, best = Infinity; for (const s of e.S) if (s.c.lq > 0 && s.p.lq > 0){ const d = Math.abs(s.c.lq - s.p.lq); if (d < best){ best = d; F = s.K + s.c.lq - s.p.lq; } }
+    if (F != null){ e.Fl = F; const T = Math.max(5 / 1440, (Date.parse(e.exp + 'T13:30:00+08:00') - Date.now()) / 864e5) / 365, iv = atmIv(e.S, F, T, s => s.lq > 0 ? s.lq : s.px); if (iv) e.ivL = iv; }
+    e.live = true; }
+  ST.at = Date.now();
+}
+function curExps(){ if (!ST.exps) return []; if (UI.exp === 'all') return ST.exps; const e = ST.exps.find(x => x.code === UI.exp); return [e || ST.exps[0]]; }
+// 現價：台指期最新成交（含夜盤）；即時抓不到就用分 K 最後一根，再沒有就用日線收盤
+function curPrice(F){ let lastT = -1, lastB = NaN; for (const [t, b] of ST.bars) if (t > lastT){ lastT = t; lastB = b[3]; }
+  const dLast = ST.txd.length ? ST.txd[ST.txd.length - 1] : null, dEnd = dLast ? dLast.t + 825 * 60e3 : -1;
+  return ST.fut && Date.now() - ST.fut.t < 10 * 60e3 ? ST.fut.px : lastB > 0 && lastT >= dEnd ? lastB : dLast ? dLast.c : F; }
+
+/* ───── 莊家損益模型：精確、快速（累加表＋二分搜尋） ───── */
+// 損益是一段一段的直線，只在履約價轉彎；先把 Call、Put 各自依履約價排好並做累加，任何價位都能瞬間算出
+function model(list, live){
+  const C = [], P = []; let incC = 0, incP = 0;
+  for (const e of list){ const F = e.Fl || e.F;
+    for (const s of e.S){ const pc = (live && s.c.lq > 0) ? s.c.lq : s.c.px > 0 ? s.c.px : Math.max(0, F - s.K), pp = (live && s.p.lq > 0) ? s.p.lq : s.p.px > 0 ? s.p.px : Math.max(0, s.K - F);
+      if (s.c.oi > 0){ C.push([s.K, s.c.oi]); incC += s.c.oi * pc; } if (s.p.oi > 0){ P.push([s.K, s.p.oi]); incP += s.p.oi * pp; } } }
+  const prep = A => { A.sort((a, b) => a[0] - b[0]); const K = new Float64Array(A.length), n = new Float64Array(A.length + 1), m = new Float64Array(A.length + 1);
+    A.forEach(([k, o], i) => { K[i] = k; n[i + 1] = n[i] + o; m[i + 1] = m[i] + o * k; }); return { K, n, m }; };
+  const c = prep(C), p = prep(P), cnt = (A, x) => { let lo = 0, hi = A.K.length; while (lo < hi){ const mid = (lo + hi) >> 1; if (A.K[mid] < x) lo = mid + 1; else hi = mid; } return lo; };
+  const payC = x => { const i = cnt(c, x); return c.n[i] * x - c.m[i]; };                       // 履約價 < x 的買權要賠
+  const payP = x => { const i = cnt(p, x), N = p.n.length - 1; return (p.m[N] - p.m[i]) - (p.n[N] - p.n[i]) * x; };   // 履約價 ≥ x 的賣權要賠（= 時是 0）
+  const kinks = [...new Set([...c.K, ...p.K])].sort((a, b) => a - b);
+  return { incC:incC * MULT, incP:incP * MULT, inc:(incC + incP) * MULT, kinks,
+    cs:x => (incC - payC(x)) * MULT, ps:x => (incP - payP(x)) * MULT, at:x => (incC + incP - payC(x) - payP(x)) * MULT,
+    slope:x => { const ic = cnt(c, x), ip = cnt(p, x), N = p.n.length - 1; return (-c.n[ic] + (p.n[N] - p.n[ip])) * MULT; } };   // 每 1 點
+}
+function keyPts(M, F){
+  const ks = M.kinks.filter(k => k >= F * 0.75 && k <= F * 1.25); let maxK = null, maxV = -Infinity;
+  for (const k of ks){ const v = M.at(k); if (v > maxV){ maxV = v; maxK = k; } }
+  const bes = []; for (let i = 1; i < ks.length; i++){ const a = M.at(ks[i - 1]), b = M.at(ks[i]); if ((a < 0 && b >= 0) || (a >= 0 && b < 0)) bes.push(ks[i - 1] + (ks[i] - ks[i - 1]) * (0 - a) / (b - a)); }
+  // 只留最靠近最大獲利點的左右兩個
+  const lo = bes.filter(b => b <= maxK).pop(), hi = bes.find(b => b >= maxK);
+  return { maxK, maxV, bes:[lo, hi].filter(v => v != null) };
+}
+function calc(){
+  if (!ST.exps) return null;
+  const list = curExps(), e0 = list[0], F = e0.Fl || e0.F, P = curPrice(F), live = !!e0.live;
+  const M = model(list, live), K = keyPts(M, F);
+  // 預期區間、機率：用最近那個結算日的價平隱含波動率，從現在算到結算 13:30
+  const iv = e0.ivL || e0.iv0, T = Math.max(5 / 1440, (Date.parse(e0.exp + 'T13:30:00+08:00') - Date.now()) / 864e5) / 365, sd = iv ? iv * Math.sqrt(T) : null;
+  const cdf = x => sd ? ncdf((Math.log(x / P) + sd * sd / 2) / sd) : NaN;
+  const band = sd ? [P * Math.exp(-sd), P * Math.exp(sd)] : null;
+  const pin = K.bes.length === 2 ? cdf(K.bes[1]) - cdf(K.bes[0]) : NaN;
+  let prev = null;
+  if (ST.prev){ const pl = list.map(e => ST.prev.get(e.code)).filter(Boolean); if (pl.length === list.length){ const PM = model(pl, false); prev = { M:PM, ...keyPts(PM, pl[0].F) }; } }
+  return { list, F, P, M, ...K, pP:M.at(P), slope:M.slope(P) * 100, live, iv, sd, cdf, band, pin, prev };
+}
+let CUR = null;
+
+/* ───── 上方文字、格子 ───── */
+const YI = v => { const a = Math.abs(v / 1e8); return (v < 0 ? '−' : '') + (a >= 100 ? a.toFixed(0) : a >= 10 ? a.toFixed(1) : a.toFixed(2)); };
+const PCT = v => !isFinite(v) ? '—' : v < 0.01 ? '不到 1%' : v > 0.99 ? '超過 99%' : Math.round(v * 100) + '%';
+function header(R){
+  const d = R.maxK - R.P;
+  $('hd').innerHTML = '<span class="t1">莊家（賣方）結算損益｜</span><span class="t2">賣方最大獲利點 ' + N0(R.maxK) + '</span>　' +
+    '<span class="be">損益平衡 <b>' + (R.bes.length ? R.bes.map(N0).join('、') : '範圍內沒有') + '</b></span>　' +
+    '<span class="px"><span class="nw">大台 ' + N0(R.P) + '</span>（離最大獲利點 ' + SG(d) + ' 點）</span>';
+  // 一句話：大台在莊家的哪一區
+  const [b1, b2] = R.bes, s100 = Math.abs(R.slope), win = R.pP >= 0; let say, col;
+  if (b1 != null && R.P < b1){ say = '大台在下平衡點 ' + N0(b1) + ' 下方 ' + N0(b1 - R.P) + ' 點：照現價結算莊家賠 ' + YI(-R.pP) + ' 億，再往下每跌 100 點多賠 ' + YI(s100) + ' 億。莊家越來越痛，會想把價格拉回 ' + N0(b1) + ' 以上'; col = 'var(--grn)'; }
+  else if (b2 != null && R.P > b2){ say = '大台在上平衡點 ' + N0(b2) + ' 上方 ' + N0(R.P - b2) + ' 點：照現價結算莊家賠 ' + YI(-R.pP) + ' 億，再往上每漲 100 點多賠 ' + YI(s100) + ' 億。莊家越來越痛，會想把價格壓回 ' + N0(b2) + ' 以下'; col = 'var(--grn)'; }
+  else if (win){ say = '大台在莊家獲利區內（離下平衡 ' + (b1 != null ? N0(R.P - b1) : '—') + ' 點、上平衡 ' + (b2 != null ? N0(b2 - R.P) : '—') + ' 點）：照現價結算莊家賺 ' + YI(R.pP) + ' 億，往 ' + N0(R.maxK) + (R.maxK >= R.P ? ' 漲' : ' 跌') + '莊家最舒服'; col = 'var(--red)'; }
+  else { say = '照現價結算莊家賠 ' + YI(-R.pP) + ' 億'; col = 'var(--grn)'; }
+  $('say').textContent = say; $('say').style.borderLeftColor = col;
+  const tile = (k, v, s, c) => '<div class="tile"><div class="k">' + k + '</div><div class="v"' + (c ? ' style="color:' + c + '"' : '') + '>' + v + '</div><div class="s">' + (s || '') + '</div></div>';
+  const pv = R.prev, mv = pv ? R.maxK - pv.maxK : NaN;
+  $('tiles').innerHTML =
+    tile('照大台結算', (win ? '賺 ' : '賠 ') + YI(Math.abs(R.pP)) + ' 億', '結算價每多漲 100 點，莊家' + (R.slope >= 0 ? '多賺 ' : '多賠 ') + YI(s100) + ' 億', win ? 'var(--red)' : 'var(--grn)') +
+    tile('最多賺／權利金收入', YI(R.maxV) + '／' + YI(R.M.inc) + ' 億', '買權賣方收 ' + YI(R.M.incC) + '、賣權賣方收 ' + YI(R.M.incP) + ' 億') +
+    tile('落在平衡區間機率', PCT(R.pin), R.band ? '預期區間 ' + N0(R.band[0]) + '～' + N0(R.band[1]) + '（價平波動率 ' + (R.iv * 100).toFixed(1) + '%）' : '算不出波動率', 'var(--cyan)') +
+    tile('最大獲利點變化', pv ? (mv === 0 ? '沒變' : SG(mv) + ' 點') : '—', pv ? md(ST.dp) + '：' + N0(pv.maxK) + '（平衡 ' + pv.bes.map(N0).join('～') + '）' : '沒有前一日資料', pv ? (mv > 0 ? 'var(--red)' : mv < 0 ? 'var(--grn)' : '') : '');
+}
+
+/* ───── 畫圖 ───── */
+let HX = null, raf = 0;
+function canvas(id){ const c = $(id), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)){ c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); } const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); return { g, w, h }; }
+function niceStep(range, count){ const raw = range / Math.max(1, count), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+function draw(R){
+  const { g, w, h } = canvas('cv'), narrow = w < 520;
+  const L = narrow ? 52 : 64, RM = narrow ? 70 : 100, top = 50, bot = 34, W = w - L - RM, H = h - top - bot;
+  let x0, x1;
+  if (UI.rg === 'wide'){ x0 = R.F * 0.92; x1 = R.F * 1.08; }
+  else { const core = [R.P, R.maxK, ...R.bes].filter(isFinite), cLo = Math.min(...core), cHi = Math.max(...core), span = Math.max(cHi - cLo, R.F * 0.04), mid = (cLo + cHi) / 2;
+    x0 = Math.min(cLo, mid - span / 2) - span * 0.12; x1 = Math.max(cHi, mid + span / 2) + span * 0.12; }
+  // 曲線點：兩端＋範圍內每個履約價（轉彎點），畫出來和計算完全一致
+  const xsP = [x0, ...R.M.kinks.filter(k => k > x0 && k < x1), x1];
+  const pts = xsP.map(x => [x, R.M.at(x)]);
+  const cs = UI.split ? xsP.map(x => [x, R.M.cs(x)]) : null, ps = UI.split ? xsP.map(x => [x, R.M.ps(x)]) : null;
+  const pv = UI.prev && R.prev ? [x0, ...R.prev.M.kinks.filter(k => k > x0 && k < x1), x1].map(x => [x, R.prev.M.at(x)]) : null;
+  const all = [pts, cs, ps, pv].filter(Boolean).flat();
+  let yMax = Math.max(0, ...all.map(p => p[1])), yMin = Math.min(0, ...all.map(p => p[1])); const yr = (yMax - yMin) || 1e8; yMax += yr * 0.12; yMin -= yr * 0.04;
+  const X = x => L + (x - x0) / (x1 - x0) * W, Y = v => top + (yMax - v) / (yMax - yMin) * H, Y0 = Y(0);
+  // 預期區間（淡淡的直帶）
+  if (UI.band && R.band){ const a = Math.max(x0, R.band[0]), b = Math.min(x1, R.band[1]); if (b > a){ g.fillStyle = 'rgba(92,200,220,.07)'; g.fillRect(X(a), top, X(b) - X(a), H);
+      g.strokeStyle = 'rgba(92,200,220,.35)'; g.lineWidth = 1; g.setLineDash([3, 4]); for (const v of R.band) if (v > x0 && v < x1){ g.beginPath(); g.moveTo(Math.round(X(v)) + 0.5, top); g.lineTo(Math.round(X(v)) + 0.5, top + H); g.stroke(); } g.setLineDash([]); } }
+  // 格線與 y 軸（億）
+  const ys = niceStep((yMax - yMin) / 1e8, 4) * 1e8; g.font = (narrow ? 12 : 14) + 'px "Noto Sans TC", sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let v = Math.ceil(yMin / ys) * ys; v <= yMax; v += ys){ const y = Math.round(Y(v)) + 0.5; g.strokeStyle = Math.abs(v) < 1 ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.10)'; g.lineWidth = 1; g.beginPath(); g.moveTo(L, y); g.lineTo(L + W, y); g.stroke();
+    const a = v / 1e8; g.fillStyle = '#9aa1ad'; g.fillText((Math.abs(a) < 1e-9 ? '0' : (Math.round(a * 10) / 10).toString()) + '億', L - 6, y); }
+  const xs = niceStep(x1 - x0, Math.max(3, Math.floor(W / 110))); g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = '#9aa1ad';
+  for (let v = Math.ceil(x0 / xs) * xs; v <= x1; v += xs) g.fillText(N0(v), X(v), top + H + 10);
+  // 填色：0 以上暗紅（莊家賺）、0 以下暗綠（莊家賠）
+  const area = () => { g.beginPath(); g.moveTo(X(pts[0][0]), Y0); for (const [x, v] of pts) g.lineTo(X(x), Y(v)); g.lineTo(X(pts[pts.length - 1][0]), Y0); g.closePath(); };
+  g.save(); g.beginPath(); g.rect(L, top - 30, W, Y0 - top + 30); g.clip(); area(); g.fillStyle = 'rgba(110,22,22,.55)'; g.fill(); g.restore();
+  g.save(); g.beginPath(); g.rect(L, Y0, W, top + H - Y0); g.clip(); area(); g.fillStyle = 'rgba(18,80,48,.55)'; g.fill(); g.restore();
+  const line = (P, col, wd, dash) => { g.strokeStyle = col; g.lineWidth = wd; g.setLineDash(dash || []); g.lineJoin = 'round'; g.beginPath(); P.forEach(([x, v], i) => i ? g.lineTo(X(x), Y(v)) : g.moveTo(X(x), Y(v))); g.stroke(); g.setLineDash([]); };
+  if (pv) line(pv, 'rgba(200,205,215,.45)', 1.6, [5, 4]);
+  if (cs){ line(cs, '#ff9e7a', 1.6); line(ps, '#a7b0ff', 1.6); }
+  // 最大獲利點直虛線
+  const xm = X(R.maxK), ym = Y(R.maxV), inM = R.maxK > x0 && R.maxK < x1;
+  if (inM){ g.strokeStyle = 'rgba(255,255,255,.45)'; g.setLineDash([2, 3]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(Math.round(xm) + 0.5, ym); g.lineTo(Math.round(xm) + 0.5, top + H); g.stroke(); g.setLineDash([]); }
+  line(pts, '#f1f3f6', 2.6);
+  // 大台黃色虛線，「大台」字放在圖上方那一排
+  const xp = X(R.P), inP = R.P > x0 && R.P < x1;
+  if (inP){ g.strokeStyle = '#f2c230'; g.lineWidth = 1.6; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(Math.round(xp) + 0.5, top - 36); g.lineTo(Math.round(xp) + 0.5, top + H); g.stroke(); g.setLineDash([]);
+    g.font = '500 ' + (narrow ? 13 : 15) + 'px "Noto Sans TC", sans-serif'; g.fillStyle = '#f2c230'; g.textBaseline = 'middle'; const t = '大台 ' + N0(R.P), tw = g.measureText(t).width;
+    const leftSide = xp - tw - 8 > 0; g.textAlign = leftSide ? 'right' : 'left'; g.fillText(t, leftSide ? xp - 6 : xp + 6, top - 30); }
+  const dot = (x, y, r, fill, stroke) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); g.lineWidth = 2; g.strokeStyle = stroke; g.stroke(); };
+  // 損益平衡點
+  g.font = '700 ' + (narrow ? 13 : 16) + 'px "Noto Sans TC", sans-serif'; g.textBaseline = 'top';
+  R.bes.forEach((b, i) => { if (b < x0 || b > x1) return; const x = X(b); dot(x, Y0, narrow ? 7 : 9, '#5cc8dc', '#0b2a30');
+    const t = N0(b), tw = g.measureText(t).width; let tx = i === 0 ? x + 14 : x - 10 - tw; tx = Math.max(L + 2, Math.min(L + W - tw - 2, tx)); g.fillStyle = 'rgba(0,0,0,.7)'; g.fillRect(tx - 3, Y0 + 12, tw + 6, narrow ? 18 : 21); g.fillStyle = '#5cc8dc'; g.textAlign = 'left'; g.fillText(t, tx, Y0 + 14); });
+  if (inP) dot(xp, Y(R.pP), narrow ? 6 : 7, '#f2c230', '#3a2e05');
+  if (inM){ dot(xm, ym, narrow ? 8 : 10, '#eef1f5', '#6b7380'); g.font = '700 ' + (narrow ? 14 : 17) + 'px "Noto Sans TC", sans-serif'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'bottom';
+    const t = '賣方最大獲利點 ' + N0(R.maxK), tw = g.measureText(t).width; g.fillText(t, Math.max(L + tw / 2, Math.min(L + W - tw / 2, xm)), ym - 14); }
+  // 右邊 ↑莊家賺 ↓莊家賠
+  g.font = '500 ' + (narrow ? 13 : 16) + 'px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillStyle = '#ff6b6b'; g.fillText('↑ 莊家賺', L + W + 10, Y0 - 20); g.fillStyle = '#4cd08a'; g.fillText('↓ 莊家賠', L + W + 10, Y0 + 22);
+  // 手指／滑鼠：結算在這裡莊家賺賠多少、結算低於（高於）這裡的機率
+  if (HX != null && HX >= L && HX <= L + W){ const x = x0 + (HX - L) / W * (x1 - x0), v = R.M.at(x), y = Y(v);
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(Math.round(HX) + 0.5, top); g.lineTo(Math.round(HX) + 0.5, top + H); g.stroke();
+    dot(HX, y, 4, v >= 0 ? '#ff6b6b' : '#4cd08a', '#000');
+    const L1 = '結算在 ' + N0(x) + '（' + SG(x - R.P) + '）：莊家' + (v >= 0 ? '賺 ' : '賠 ') + YI(Math.abs(v)) + ' 億';
+    const pr = R.cdf(x), L2 = (UI.split ? '買權賣方 ' + YI(R.M.cs(x)) + '・賣權賣方 ' + YI(R.M.ps(x)) + ' 億　' : '') + (isFinite(pr) ? (x < R.P ? '結算低於這裡的機率 ' + PCT(pr) : '結算高於這裡的機率 ' + PCT(1 - pr)) : '');
+    g.font = '13px "Noto Sans TC", sans-serif'; const tw = Math.max(g.measureText(L1).width, L2 ? g.measureText(L2).width : 0), bh = L2 ? 42 : 24, bx = Math.max(4, Math.min(w - tw - 16, HX - tw / 2 - 6)), by = y < top + H / 2 ? top + H - bh - 6 : top + 4;
+    g.fillStyle = 'rgba(20,25,34,.95)'; g.fillRect(bx, by, tw + 12, bh); g.fillStyle = '#eef1f5'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(L1, bx + 6, by + 12); if (L2){ g.fillStyle = '#a3abb8'; g.fillText(L2, bx + 6, by + 31); } }
+  // 圖例
+  const lg = []; if (UI.band && R.band) lg.push('<span><b style="background:rgba(92,200,220,.18);border:1px solid rgba(92,200,220,.5)"></b>預期區間 ±1σ（約 68%）</span>');
+  if (pv) lg.push('<span><i style="border-color:rgba(200,205,215,.6);border-top-style:dashed"></i>前一日 ' + md(ST.dp) + ' 曲線</span>'); else if (UI.prev) lg.push('<span>前一日資料讀不到</span>');
+  if (cs) lg.push('<span><i style="border-color:#ff9e7a"></i>買權賣方</span><span><i style="border-color:#a7b0ff"></i>賣權賣方</span>');
+  $('lg').innerHTML = lg.join('');
+}
+const redraw = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; if (CUR) draw(CUR); }); };
+function segs(){
+  const ex = ST.exps || []; if (ex.length && UI.exp !== 'all' && !ex.some(e => e.code === UI.exp)) UI.exp = ex[0].code;
+  $('expSeg').innerHTML = ex.map(e => '<button data-v="' + e.code + '" class="' + (UI.exp === e.code ? 'on' : '') + '">' + md(e.exp) + e.info.kind + '<small> ' + Math.max(0, dayDiff(tpNow().date, e.exp)) + '天</small></button>').join('') + (ex.length ? '<button data-v="all" class="' + (UI.exp === 'all' ? 'on' : '') + '">全部合計</button>' : '');
+  for (const b of $('laySeg').children) b.classList.toggle('on', !!UI[b.dataset.v]);
+  for (const b of $('rgSeg').children) b.classList.toggle('on', b.dataset.v === UI.rg);
+}
+function paint(){
+  segs(); $('tok').style.display = token() ? 'none' : 'flex';
+  if (!CUR){ $('msg').textContent = ST.err ? '⚠ ' + ST.err : !token() ? '' : '載入中…'; $('msg').className = 'msg' + (ST.err ? ' err' : ''); return; }
+  header(CUR); draw(CUR);
+  $('msg').textContent = ST.err ? '⚠ ' + ST.err : (CUR.live ? '即時 ' + hm(ST.at) + ' 更新・每分鐘重算' : '權利金用 ' + md(ST.d0) + ' 結算價' + (sessLive() ? '' : '（現在沒開盤）')) + '・未平倉是 ' + md(ST.d0) + ' 收盤';
+  $('msg').className = 'msg' + (ST.err ? ' err' : '');
+}
+$('expSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; UI.exp = b.dataset.v; saveUI(); CUR = calc(); paint(); tick(true); });
+$('laySeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; UI[b.dataset.v] = !UI[b.dataset.v]; saveUI(); paint(); });
+$('rgSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; UI.rg = b.dataset.v; saveUI(); paint(); });
+$('cv').addEventListener('pointermove', e => { const r = e.target.getBoundingClientRect(); HX = e.clientX - r.left; redraw(); });
+$('cv').addEventListener('pointerdown', e => { const r = e.target.getBoundingClientRect(); HX = e.clientX - r.left; redraw(); });
+$('cv').addEventListener('pointerleave', () => { HX = null; redraw(); });
+$('tokBtn').addEventListener('click', () => { const v = $('tokIn').value.trim(); if (!v) return; LS.set('sp:token', v); ST.err = ''; tick(true); });
+
+let busy = false, lastLive = 0;
+async function tick(force){
+  if (!token()){ paint(); return; }
+  if (busy) return; busy = true;
+  try { await loadBase(); if (Date.now() - ST.lastK > 10 * 60e3) await loadBars(); if (sessLive() && (force || Date.now() - lastLive >= 60e3)){ lastLive = Date.now(); await live(); } ST.err = ''; }
+  catch (e){ ST.err = e.message; } finally { busy = false; }
+  try { CUR = calc(); } catch (e){ ST.err = '計算失敗：' + e.message; } paint();
+}
+tick(); setInterval(tick, 15e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+window.addEventListener('resize', redraw);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
