@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1016">
+<title>GEX 簡單看盤</title>
+<link rel="manifest" href="manifest-gx.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-me-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-me-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GEX 看盤">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* GEX 簡單看盤：Gamma 曝險、Vanna 曝險、GEX+ 翻轉點、情境曲線、到期別分層＋最大痛點、壓力支撐、價平和 */
+:root{ --bg:#0d1016; --panel:#141922; --line:#252d3a; --line2:#323c4c; --fg:#e3e8f0; --muted:#8892a3; --dim:#5d6676; --accent:#d9a85c;
+  --up:#ef5350; --down:#26a69a; --wallC:#ff7043; --wallP:#26c6da; --pain:#ce93d8; --flip:#ffd54f; --flipP:#ff9800; --band:#ffca28; --gex:#64b5f6; --vex:#ab47bc;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace; --sans:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif; color-scheme:dark; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--sans)}
+button,select,input{font:inherit;color:inherit}
+.wrap{max-width:1400px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 12px 40px}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top h1{font-size:18px;margin:0} .top .sp{flex:1}
+.top a{font-size:13px;color:var(--accent);text-decoration:none;border:1px solid var(--line2);border-radius:6px;padding:5px 10px}
+.hero{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--dim);border-radius:10px;padding:10px 14px}
+.hero .l1{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hero .px{font:700 32px var(--mono)} .hero .chg{font:600 15px var(--mono)} .hero .gm{font-size:14px;font-weight:700;padding:2px 12px;border-radius:999px;color:#111}
+.hero .say{font-size:15.5px;font-weight:600;margin-top:4px;line-height:1.6}
+.hero .sub{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.7}
+.tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:1100px){ .tiles{grid-template-columns:repeat(4,minmax(0,1fr))} }
+@media (max-width:480px){ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))} .hero .px{font-size:26px} }
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;border-top:3px solid var(--dim)}
+.tile .k{font-size:12px;color:var(--muted)} .tile .v{font:700 20px var(--mono);white-space:nowrap} .tile .s{font-size:11.5px;color:var(--dim)}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 6px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--muted);padding:5px 10px;font-size:13px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line2)}
+.seg button.on{background:#1e2533;color:var(--accent);font-weight:700}
+.seg small{font-size:10.5px;color:var(--dim)}
+.beta{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:4px}
+.beta input{width:58px;background:#0f141c;border:1px solid var(--line2);border-radius:6px;padding:4px 6px;font-family:var(--mono)}
+.msg{font-size:12.5px;color:var(--muted)} .msg.err{color:#ef6a5f}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;margin-top:10px}
+.box h2{font-size:14.5px;margin:4px 6px 2px;color:var(--accent)} .box .note{font-size:12.5px;color:var(--muted);margin:0 6px 4px}
+#cv{width:100%;height:540px;display:block;touch-action:pan-y}
+#cv2{width:100%;height:280px;display:block;touch-action:pan-y}
+@media (max-width:700px){ #cv{height:480px} #cv2{height:250px} }
+.lg{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 4px 0}
+.lg i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:4px}
+.lg b{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:4px;border-radius:2px}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px}
+@media (max-width:800px){ .notes{grid-template-columns:1fr} }
+.notes div{background:#10151d;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.7}
+.notes b{display:block;font-size:13.5px} .notes .k{font:600 15px var(--mono)}
+.tw{overflow-x:auto;margin:4px}
+table.m{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap} table.m td,table.m th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}
+table.m th{color:var(--muted);font-weight:500} table.m td:first-child,table.m th:first-child{text-align:left} table.m td{font-family:var(--mono)} table.m tr.on td{background:#1a2130}
+table.m tbody tr{cursor:pointer}
+.read{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:13.5px;line-height:1.75}
+.read summary{cursor:pointer;font-weight:700;color:var(--accent);font-size:14.5px}
+.read ul{margin:2px 0;padding-left:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>GEX 簡單看盤</h1><span class="sp"></span><a href="optwar.html">戰情圖</a><a href="atmsheet.html">價平和看盤紙</a><a href="txo.html">選擇權籌碼</a><a href="zhanshen-me.html">戰神看盤</a></div>
+  <div class="hero" id="hero"><div class="l1"><span class="px" id="hPx">—</span><span class="chg" id="hChg"></span><span class="gm" id="hGm"></span></div><div class="say" id="hSay">載入中…</div><div class="sub" id="hSub"></div></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="ctl">
+    <span class="msg">結算日</span><div class="seg" id="expSeg"></div>
+    <div class="seg" id="tfSeg"><button data-v="5">5 分 K</button><button data-v="15">15 分 K</button><button data-v="D">日 K</button></div>
+    <div class="seg" id="rtSeg"><button data-v="oi">右邊：未平倉</button><button data-v="gex">Gamma 曝險</button><button data-v="vex">Vanna 曝險</button></div>
+    <label class="beta" title="指數每漲 1%，隱含波動率大約降幾點（每跌 1% 大約升幾點）。用來算 GEX+">β <input id="beta" type="number" step="0.1" min="0" max="5"></label>
+    <span class="msg" id="msg"></span>
+  </div>
+  <div class="box"><canvas id="cv"></canvas>
+    <div class="lg">
+      <span><i style="border-color:var(--wallC)"></i>壓力（Call 牆）</span><span><i style="border-color:var(--wallP)"></i>支撐（Put 牆）</span>
+      <span><i style="border-color:var(--pain);border-top-style:dashed"></i>最大痛點</span><span><i style="border-color:var(--flip);border-top-style:dotted;border-top-width:3px"></i>Gamma 翻轉點</span>
+      <span><i style="border-color:var(--flipP);border-top-style:dotted;border-top-width:3px"></i>GEX+ 翻轉點</span>
+      <span><b style="background:rgba(255,202,40,.18);border:1px solid rgba(255,202,40,.6)"></b>價平 ± 價平和</span>
+      <span><b style="background:rgba(66,165,245,.16)"></b>正 Gamma 區（容易盤整）</span><span><b style="background:rgba(255,112,67,.16)"></b>負 Gamma 區（容易噴）</span>
+    </div>
+  </div>
+  <div class="box"><h2>情境曲線：指數移到哪裡，Gamma 曝險變多少</h2><p class="note" id="scnNote"></p><canvas id="cv2"></canvas>
+    <div class="lg"><span><i style="border-color:var(--gex)"></i>GEX（只看 Gamma）</span><span><i style="border-color:var(--flipP);border-top-width:3px"></i>GEX+（加上波動率變化）</span><span><i style="border-color:#e3e8f0;border-top-style:dashed"></i>現價</span></div>
+  </div>
+  <div class="box"><h2>結構重點</h2><div class="notes" id="notes"></div></div>
+  <div class="box"><h2>到期別分層</h2><p class="note">每個結算日自己算一次。點一列可以切到那個結算日。</p><div class="tw"><table class="m" id="layers"></table></div></div>
+  <details class="read"><summary>這頁怎麼看</summary>
+    <ul>
+      <li><b>GEX（Gamma 曝險）</b>：指數每動 1%，造市商、賣方的避險要買賣多少錢（億元）。<b>正</b>的時候避險是「漲了賣、跌了買」，盤會被壓住；<b>負</b>的時候變成「漲了追、跌了殺」，盤容易噴。正負不代表漲跌方向。</li>
+      <li><b>VEX（Vanna 曝險）</b>：隱含波動率每變 1 點，避險要買賣多少錢。這頁的方向設成：<b>負 VEX＝波動率一升高（通常是急跌、恐慌），避險會跟著賣，跌勢被放大</b>；正 VEX 則是反過來，會幫忙接。</li>
+      <li><b>GEX+</b>＝GEX ＋ β × VEX。β 是你設的「指數每漲 1%，波動率降幾點」。把「跌的時候波動率會升高」這件事也算進去，所以 GEX+ 翻轉點通常比單看 Gamma 的翻轉點更保守。</li>
+      <li><b>翻轉點</b>：假設指數移到某個價位（每個履約價的隱含波動率不變），全部加起來剛好等於 0 的地方。現價在上方是正 Gamma 區，在下方是負 Gamma 區。</li>
+      <li><b>壓力／支撐、最大痛點、價平和</b>：和「選擇權戰情圖」同一套算法。</li>
+    </ul>
+    <p class="msg" style="margin:6px 0 0">未平倉是前一交易日收盤的資料；盤中每分鐘用即時報價重算隱含波動率、Gamma、Vanna 和價平和。金額單位是億元（新台幣）。這是用模型推估的結構，不是價格預測，也不是投資建議。</p>
+  </details>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e){} } };
+function tpNow(){ const d = new Date(Date.now() + 8 * 3600e3); return { date:d.toISOString().slice(0, 10), dow:d.getUTCDay(), mins:d.getUTCHours() * 60 + d.getUTCMinutes() }; }
+const dayMs = s => Date.parse(s + 'T00:00:00Z'), isoDay = ms => new Date(ms).toISOString().slice(0, 10), shiftDay = (d, n) => isoDay(dayMs(d) + n * 864e5);
+const dayDiff = (a, b) => Math.round((dayMs(b) - dayMs(a)) / 864e5);
+const N0 = v => isFinite(v) ? Math.round(v).toLocaleString('en-US') : '—';
+const PT = v => !isFinite(v) ? '—' : v >= 100 ? N0(v) : (Math.round(v * 10) / 10).toFixed(1);
+const YI = v => !isFinite(v) ? '—' : (v >= 0 ? '+' : '−') + Math.abs(v / 1e8).toFixed(2);   // 億元
+const hm = ms => { const d = new Date(ms + 8 * 3600e3); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+const sessLive = () => { const { mins:m, dow } = tpNow(), wk = dow >= 1 && dow <= 5; if (wk && m >= 525 && m <= 825) return 'D'; if ((wk && m >= 900) || (dow >= 2 && dow <= 6 && m < 300)) return 'N'; return null; };
+function token(){ const o = LS.get('od:set', {}); if (o && o.token) return o.token.trim(); const u = LS.get('me:ui', null) || LS.get('zs:ui', null); return u && u.token ? String(u.token).trim() : ''; }
+
+/* ───── 數學（Gamma 的部分和「選擇權籌碼」、「戰情圖」相同） ───── */
+const npdf = x => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+function ncdf(x){ const t = 1 / (1 + 0.2316419 * Math.abs(x)); const y = 1 - npdf(x) * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429)))); return x >= 0 ? y : 1 - y; }
+function b76(F, K, T, v, call){ if (v <= 0 || T <= 0) return Math.max(0, call ? F - K : K - F); const sd = v * Math.sqrt(T), d1 = (Math.log(F / K) + sd * sd / 2) / sd, d2 = d1 - sd; return call ? F * ncdf(d1) - K * ncdf(d2) : K * ncdf(-d2) - F * ncdf(-d1); }
+function impliedVol(price, F, K, T, call){ const intr = Math.max(0, call ? F - K : K - F); if (!(price > intr + 0.05) || T <= 0) return null; let lo = 0.005, hi = 4; if (b76(F, K, T, hi, call) < price) return null; for (let i = 0; i < 70; i++){ const m = (lo + hi) / 2; if (b76(F, K, T, m, call) > price) hi = m; else lo = m; } return (lo + hi) / 2; }
+const MULT = 50;
+// 一個履約價在期貨價 F 時的 Gamma 曝險（每 1%）與 Vanna 曝險（每 1 個波動率點），net＝Call 未平倉－Put 未平倉
+// Vanna 曝險的正負這樣定：負＝波動率升高時避險會賣（放大跌勢）
+function expo(F, K, T, v, net){ if (!(v > 0) || !(T > 0) || !net) return [0, 0]; const sd = v * Math.sqrt(T), d1 = (Math.log(F / K) + sd * sd / 2) / sd, d2 = d1 - sd, pd = npdf(d1);
+  return [pd / (F * sd) * net * MULT * F * F * 0.01, pd * d2 / v * net * MULT * F * 0.01]; }
+const gexOf = (F, K, T, v, oi) => expo(F, K, T, v, oi)[0];
+function nthWeekday(y, m, wd, n){ const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); return isoDay(Date.UTC(y, m - 1, 1 + ((wd - first + 7) % 7) + (n - 1) * 7)); }
+function contractInfo(code){ const m = /^(\d{4})(\d{2})(?:([WF])(\d))?$/.exec(code); if (!m) return null; const y = +m[1], mo = +m[2];
+  if (!m[3]) return { code, kind:'月選', exp:nthWeekday(y, mo, 3, 3) }; const n = +m[4]; return m[3] === 'W' ? { code, kind:'週三', exp:nthWeekday(y, mo, 3, n) } : { code, kind:'週五', exp:nthWeekday(y, mo, 5, n) }; }
+function liveProduct(code){ const m = /^(\d{4})(\d{2})(?:([WF])(\d))?$/.exec(code); if (!m) return null; const y = +m[1], mo = +m[2], n = +m[4];
+  return { prod:!m[3] ? 'TXO' : m[3] === 'W' ? 'TX' + n : 'TX' + ('UVXYZ'[n - 1] || ''), cl:'ABCDEFGHIJKL'[mo - 1] + (y % 10), pl:'MNOPQRSTUVWX'[mo - 1] + (y % 10) }; }
+const md = d => +d.slice(5, 7) + '/' + +d.slice(8, 10);
+function calcGreeks(S, F, T, pxOf){
+  for (const s of S){ const call = s.K >= F, a = pxOf(call ? s.c : s.p), b = pxOf(call ? s.p : s.c); let iv = a > 0 ? impliedVol(a, F, s.K, T, call) : null; if (iv == null && b > 0) iv = impliedVol(b, F, s.K, T, !call); s.iv = iv; s.ivFill = false; }
+  if (!S.some(s => s.iv != null)) return false;
+  for (let i = 0; i < S.length; i++){ if (S[i].iv != null) continue; let a = null, b = null;
+    for (let j = i - 1; j >= 0; j--) if (S[j].iv != null && !S[j].ivFill){ a = S[j]; break; } for (let j = i + 1; j < S.length; j++) if (S[j].iv != null){ b = S[j]; break; }
+    S[i].ivFill = true; S[i].iv = a && b ? a.iv + (b.iv - a.iv) * (S[i].K - a.K) / (b.K - a.K) : (a || b).iv; }
+  for (const s of S){ s.gc = gexOf(F, s.K, T, s.iv, s.c.oi); s.gp = -gexOf(F, s.K, T, s.iv, s.p.oi); s.vx = expo(F, s.K, T, s.iv, s.c.oi - s.p.oi)[1]; }
+  return S.reduce((a, b) => Math.abs(b.K - F) < Math.abs(a.K - F) ? b : a).iv;
+}
+// 假設指數移到 x（每個履約價隱含波動率不變）時的總 GEX、總 VEX
+function totalAt(list, x, Fref){ let g = 0, v = 0; for (const a of list){ const Fx = a.F * x / Fref; for (const s of a.S){ const r = expo(Fx, s.K, a.T, s.iv, s.c.oi - s.p.oi); g += r[0]; v += r[1]; } } return [g, v]; }
+
+/* ───── FinMind ───── */
+const API = 'https://api.finmindtrade.com/api/v4/';
+async function fm(params){ const q = new URLSearchParams(params); if (token()) q.set('token', token()); let r; try { r = await fetch(API + 'data?' + q); } catch (e){ throw new Error('連不到 FinMind'); }
+  const j = await r.json().catch(() => null); if (r.status === 402 || (j && j.status === 402)) throw new Error('本小時 FinMind 額度用完了'); if (!r.ok || !j || j.status !== 200) throw new Error('FinMind：' + ((j && j.msg) || r.status)); return j.data || []; }
+async function snap(path, id){ const r = await fetch(API + path + '?' + new URLSearchParams({ data_id:id, token:token() }), { cache:'no-store' }); const j = await r.json().catch(() => null);
+  if (r.status === 402 || (j && j.status === 402)) throw new Error('本小時 FinMind 額度用完了'); if (!r.ok || !j || j.status !== 200) throw new Error((j && j.msg) || ('即時報價 ' + r.status)); return j.data || []; }
+const DB = (() => { let p = null; const db = () => p || (p = new Promise(res => { try { const r = indexedDB.open('od-cache', 1); r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('d')) r.result.createObjectStore('d'); }; r.onsuccess = () => res(r.result); r.onerror = r.onblocked = () => res(null); } catch (e){ res(null); } }));
+  return { get:async k => { const d = await db(); if (!d) return null; return new Promise(res => { try { const q = d.transaction('d').objectStore('d').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e){ res(null); } }); },
+           put:async (k, v) => { const d = await db(); if (!d) return; try { d.transaction('d', 'readwrite').objectStore('d').put(v, k); } catch (e){} } }; })();
+
+/* ───── 資料（和戰情圖相同，快取也共用，不會多花額度） ───── */
+const ST = { exps:null, d0:'', tdates:[], txd:[], bars:new Map(), fut:null, err:'', at:0, lastK:0 };
+const UI = Object.assign({ exp:'all', tf:'5', rt:'gex', beta:1 }, LS.get('gx:ui', {}));
+const saveUI = () => LS.set('gx:ui', UI);
+async function loadBase(){
+  const now = tpNow(), today = now.date;
+  if (ST.exps && ST.day === today && !(now.mins >= 1000 && ST.d0 < today)) return;
+  ST.tdates = [...new Set((await fm({ dataset:'TaiwanStockTradingDate', start_date:shiftDay(today, -150) })).map(r => r.date))].filter(d => d <= today).sort();
+  let d0 = '', rows = [];
+  for (let k = ST.tdates.length - 1; k >= 0 && !rows.length; k--){ const d = ST.tdates[k]; if (d === today && now.mins < 1000) continue; d0 = d;
+    rows = await DB.get('od:' + d) || []; if (!rows.length){ rows = await fm({ dataset:'TaiwanOptionDaily', data_id:'TXO', start_date:d, end_date:d }); if (rows.filter(r => r.trading_session === 'position' && +r.open_interest > 0).length) DB.put('od:' + d, rows); else rows = []; } }
+  if (!rows.length) throw new Error('讀不到台指選擇權日資料');
+  const by = new Map();
+  for (const r of rows){ if (r.date !== d0 || r.trading_session !== 'position') continue; const code = String(r.contract_date || '').trim(), info = contractInfo(code); if (!info || info.exp <= d0) continue;
+    let c = by.get(code); if (!c){ c = new Map(); by.set(code, c); } const K = +r.strike_price; let s = c.get(K); if (!s){ s = { K, c:{ oi:0, px:0 }, p:{ oi:0, px:0 } }; c.set(K, s); }
+    const side = r.call_put === 'call' ? s.c : s.p; side.oi = +r.open_interest || 0; side.px = +r.settlement_price > 0 ? +r.settlement_price : +r.close > 0 ? +r.close : 0; }
+  const exps = [];
+  for (const [code, m] of by){ const info = contractInfo(code); if (info.exp < today || (info.exp === today && now.mins >= 810)) continue;
+    const S = [...m.values()].sort((a, b) => a.K - b.K); if (S.reduce((t, s) => t + s.c.oi + s.p.oi, 0) <= 0) continue;
+    let F = null, best = Infinity; for (const s of S) if (s.c.px > 0 && s.p.px > 0){ const d = Math.abs(s.c.px - s.p.px); if (d < best){ best = d; F = s.K + s.c.px - s.p.px; } } if (F == null) continue;
+    const T = Math.max(0.15, dayDiff(d0, info.exp) - 0.01) / 365, e = { code, info, exp:info.exp, S, F, T };
+    e.atmIv = calcGreeks(S, F, T, side => side.px); if (e.atmIv === false) continue; exps.push(e); }
+  exps.sort((a, b) => a.exp.localeCompare(b.exp) || a.code.localeCompare(b.code));
+  if (!exps.length) throw new Error('找不到可以計算的結算日');
+  ST.exps = exps.slice(0, 6); ST.d0 = d0; ST.day = today;
+  const f = await fm({ dataset:'TaiwanFuturesDaily', data_id:'TX', start_date:shiftDay(today, -130), end_date:today }), best = new Map();
+  for (const r of f){ if (r.trading_session && r.trading_session !== 'position') continue; if (!/^\d{6}$/.test(String(r.contract_date || '').trim()) || !(+r.close > 0)) continue; const b = best.get(r.date); if (!b || +r.volume > b.v) best.set(r.date, { v:+r.volume, row:{ t:dayMs(r.date), o:+r.open, h:+r.max, l:+r.min, c:+r.close } }); }
+  ST.txd = [...best.values()].map(x => x.row).sort((a, b) => a.t - b.t);
+}
+async function loadBars(){
+  const now = tpNow(), days = ST.tdates.slice(-3); if (now.mins < 300 && !days.includes(now.date) && now.dow >= 2 && now.dow <= 6) days.push(now.date);
+  if (now.dow >= 1 && now.dow <= 5 && now.mins >= 525 && !days.includes(now.date)) days.push(now.date);
+  for (const d of days){ const stable = d < shiftDay(now.date, -1), key = 'k:' + d; let rows = stable ? await DB.get(key) : null;
+    if (!rows){ try { const raw = await fm({ dataset:'TaiwanFuturesKBar', data_id:'TX', start_date:d, end_date:d }), vol = new Map();
+        for (const r of raw){ const c = String(r.contract_date || '').trim(); if (/^\d{6}$/.test(c)) vol.set(c, (vol.get(c) || 0) + (+r.volume || 0)); }
+        const top = [...vol.keys()].sort((a, b) => vol.get(b) - vol.get(a))[0];
+        rows = raw.filter(r => String(r.contract_date || '').trim() === top && +r.close > 0).map(r => { const p = String(r.minute || '').split(' ').pop().split(':'); return [+p[0] * 60 + +p[1], +r.open, +r.high, +r.low, +r.close]; });
+        if (stable && rows.length) DB.put(key, rows); } catch (e){ rows = []; } }
+    for (const [m, o, h, l, c] of rows){ const t = dayMs(d) + m * 60e3; if (!ST.bars.has(t)) ST.bars.set(t, [o, h, l, c]); } }
+  ST.lastK = Date.now();
+}
+async function live(){
+  if (!sessLive() || !token() || !ST.exps) return;
+  const fr = await snap('taiwan_futures_snapshot', 'TX'), tm = r => Date.parse(String(r.date).slice(0, 19).replace(' ', 'T') + '+08:00') || 0;
+  const c = fr.filter(r => /^[A-Z0-9]{3}[A-L]\d$/.test(r.futures_id) && r.close > 0), newest = Math.max(...c.map(tm));
+  const q = c.filter(r => newest - tm(r) < 10 * 60e3).sort((a, b) => b.total_volume - a.total_volume)[0];
+  if (q){ const t = tm(q) + 8 * 3600e3, mt = Math.floor(t / 60e3) * 60e3, px = +q.close; ST.fut = { px, t:Date.now() };
+    const b = ST.bars.get(mt); if (b){ b[1] = Math.max(b[1], px); b[2] = Math.min(b[2], px); b[3] = px; } else ST.bars.set(mt, [px, px, px, px]); }
+  const list = UI.exp === 'all' ? ST.exps.slice(0, 2) : [curExps()[0]];
+  for (const e of list){ const lp = liveProduct(e.code); if (!lp) continue; const rows = await snap('taiwan_options_snapshot', lp.prod), byK = new Map(e.S.map(s => [s.K, s]));
+    for (const r of rows){ const m = /^[A-Z0-9]{3}(\d+)([A-X])(\d)$/.exec(r.options_id || ''); if (!m) continue; const suf = m[2] + m[3], call = suf === lp.cl; if (!call && suf !== lp.pl) continue;
+      const s = byK.get(+m[1]); if (!s) continue; (call ? s.c : s.p).lq = r.buy_price > 0 && r.sell_price > 0 ? (r.buy_price + r.sell_price) / 2 : r.close > 0 ? r.close : 0; }
+    let F = null, best = Infinity; for (const s of e.S) if (s.c.lq > 0 && s.p.lq > 0){ const d = Math.abs(s.c.lq - s.p.lq); if (d < best){ best = d; F = s.K + s.c.lq - s.p.lq; } }
+    if (F == null) continue; const T = Math.max(5 / 1440, (Date.parse(e.exp + 'T13:30:00+08:00') - Date.now()) / 864e5) / 365, iv = calcGreeks(e.S, F, T, side => side.lq > 0 ? side.lq : side.px);
+    if (iv !== false){ e.F = F; e.T = T; e.atmIv = iv; e.live = true; } }
+  ST.at = Date.now();
+}
+function curExps(){ if (!ST.exps) return []; if (UI.exp === 'all') return ST.exps; const e = ST.exps.find(x => x.code === UI.exp); return [e || ST.exps[0]]; }
+
+/* ───── 統計 ───── */
+// 現價：台指期最新成交（含夜盤）；即時抓不到就用分 K 最後一根，再沒有就用日線收盤
+function curPrice(F){ let lastT = -1, lastB = NaN; for (const [t, b] of ST.bars) if (t > lastT){ lastT = t; lastB = b[3]; }
+  const dLast = ST.txd.length ? ST.txd[ST.txd.length - 1] : null, dEnd = dLast ? dLast.t + 825 * 60e3 : -1;
+  return ST.fut && Date.now() - ST.fut.t < 10 * 60e3 ? ST.fut.px : lastB > 0 && lastT >= dEnd ? lastB : dLast ? dLast.c : F; }
+function stats(list, P, Q){
+  const F = list[0].F, map = new Map(), beta = +UI.beta || 0;
+  for (const a of list) for (const s of a.S){ let x = map.get(s.K); if (!x){ x = { K:s.K, cOi:0, pOi:0, gc:0, gp:0, vx:0 }; map.set(s.K, x); } x.cOi += s.c.oi; x.pOi += s.p.oi; x.gc += s.gc; x.gp += s.gp; x.vx += s.vx; }
+  const rows = [...map.values()].sort((a, b) => a.K - b.K);
+  const above = rows.filter(r => r.K >= Q), below = rows.filter(r => r.K <= Q);
+  const callWall = (above.length ? above : rows).reduce((a, b) => b.gc > a.gc ? b : a), putWall = (below.length ? below : rows).reduce((a, b) => b.gp < a.gp ? b : a);
+  const oiCallMax = rows.reduce((a, b) => b.cOi > a.cOi ? b : a), oiPutMax = rows.reduce((a, b) => b.pOi > a.pOi ? b : a);
+  let pain = null, painV = Infinity; for (const x of rows){ let t = 0; for (const r of rows){ if (x.K > r.K) t += r.cOi * (x.K - r.K); else if (x.K < r.K) t += r.pOi * (r.K - x.K); } if (t < painV){ painV = t; pain = x.K; } }
+  const lo = F * 0.88, hi = F * 1.12, N = 241, curve = []; for (let i = 0; i < N; i++){ const x = lo + (hi - lo) * i / (N - 1), [g, v] = totalAt(list, x, F); curve.push([x, g, v, g + beta * v]); }
+  const zero = k => { let f = null; for (let i = 1; i < N; i++){ const x0 = curve[i - 1][0], y0 = curve[i - 1][k], x1 = curve[i][0], y1 = curve[i][k]; if ((y0 <= 0 && y1 > 0) || (y0 >= 0 && y1 < 0)){ const x = x0 + (x1 - x0) * (0 - y0) / (y1 - y0); if (f == null || Math.abs(x - Q) < Math.abs(f - Q)) f = x; } } return f; };
+  const flip = zero(1), flipP = zero(3);
+  const e = list[0], px = side => side.lq > 0 ? side.lq : side.px; let atm = null; for (const s of e.S) if (px(s.c) > 0 && px(s.p) > 0 && (!atm || Math.abs(s.K - e.F) < Math.abs(atm.K - e.F))) atm = s;
+  const band = atm ? { K:atm.K, st:px(atm.c) + px(atm.p), code:e.code, exp:e.exp, kind:e.info.kind } : null;
+  const [gQ, vQ] = totalAt(list, Q, F);
+  return { list, rows, F, P, Q, callWall, putWall, oiCallMax, oiPutMax, pain, curve, flip, flipP, band, gQ, vQ, gpQ:gQ + beta * vQ, beta };
+}
+function refClose(){ const n = tpNow(), after = n.dow >= 1 && n.dow <= 5 && n.mins >= 825, lim = after ? dayMs(n.date) : dayMs(n.date) - 1; let r = null; for (const b of ST.txd) if (b.t <= lim) r = b; return r ? r.c : NaN; }
+let CUR = null;
+function recalc(){
+  if (!ST.exps){ CUR = null; return; }
+  const list = curExps(), P = curPrice(list[0].F), Q = list[0].live ? list[0].F : P;
+  const T = stats(list, P, Q), layers = ST.exps.map(e => ({ e, T:stats([e], P, e.live ? e.F : P) }));
+  const all = UI.exp === 'all' ? T : stats(ST.exps, P, Q);
+  CUR = { T, layers, all };
+}
+
+/* ───── 上方：一句話＋八格 ───── */
+function hero(T){
+  const { P, Q, flip, flipP, band, callWall, putWall, pain, gQ, vQ, gpQ } = T, pos = gQ >= 0, ref = refClose(), d = P - ref;
+  $('hPx').textContent = N0(P); $('hChg').innerHTML = isFinite(d) ? '<span style="color:' + (d >= 0 ? 'var(--up)' : 'var(--down)') + '">' + (d >= 0 ? '+' : '−') + N0(Math.abs(d)) + '</span>' : '';
+  const gm = $('hGm'); gm.textContent = pos ? '正 Gamma：容易盤整' : '負 Gamma：容易噴'; gm.style.background = pos ? '#64b5f6' : '#ff8a65';
+  const U = band ? band.K + band.st : NaN, D = band ? band.K - band.st : NaN, outUp = band && Q >= U, outDn = band && Q <= D;
+  let say, col;
+  if (!pos && outUp){ say = '最容易噴的多方格局：負 Gamma，又衝出價平和上緣 → 順勢買 Call，跌回 ' + N0(U) + ' 以下就出場'; col = 'var(--up)'; }
+  else if (!pos && outDn){ say = '最容易急殺的格局：負 Gamma，又跌破價平和下緣 → 順勢買 Put，回到 ' + N0(D) + ' 以上就出場'; col = 'var(--down)'; }
+  else if (pos && outUp){ say = '衝出價平和上緣，但還在正 Gamma 區：賣方會往回壓，假突破機會較高，不追；要站穩壓力 ' + N0(callWall.K) + ' 之上才比較可信'; col = 'var(--accent)'; }
+  else if (pos && outDn){ say = '跌破價平和下緣，但還在正 Gamma 區：賣方會往回撐，假跌破機會較高，不追；要再跌破翻轉點 ' + N0(flip) + '（轉成負 Gamma）才比較可信'; col = 'var(--accent)'; }
+  else if (!pos){ say = '負 Gamma，還在價平和區間內：隨時可能噴，先不猜方向；漲過 ' + N0(U) + ' 買 Call、跌破 ' + N0(D) + ' 買 Put'; col = '#ff8a65'; }
+  else { say = '正 Gamma＋在價平和區間內：盤整盤，買方最吃虧。靠近壓力 ' + N0(callWall.K) + ' 偏空、靠近支撐 ' + N0(putWall.K) + ' 偏多，不追價'; col = '#64b5f6'; }
+  $('hero').style.borderLeftColor = col; $('hSay').textContent = say;
+  const parts = [];
+  if (isFinite(flip)) parts.push('離 Gamma 翻轉點' + (Q >= flip ? '上方 ' : '下方 ') + N0(Math.abs(Q - flip)) + ' 點');
+  if (isFinite(flipP)) parts.push('離 GEX+ 翻轉點' + (Q >= flipP ? '上方 ' : '下方 ') + N0(Math.abs(Q - flipP)) + ' 點');
+  parts.push(vQ < 0 ? '總 VEX 為負：一旦恐慌、波動率升高，避險會跟著賣，跌勢容易被放大' : '總 VEX 為正：波動率升高時避險反而買回，跌勢比較容易被接住');
+  if (pos !== (gpQ >= 0)) parts.push(gpQ >= 0 ? '加上波動率變化後（GEX+）仍是正的' : '加上波動率變化後（GEX+）已經轉負，比表面上更容易噴');
+  parts.push('價平隱含波動率 ' + (T.list[0].atmIv * 100).toFixed(1) + '%');
+  if (T.list[0].live && Math.abs(P - Q) > 5) parts.push('選擇權推算指數 ' + N0(Q) + '（台指期和它差 ' + N0(P - Q) + '）');
+  $('hSub').textContent = parts.join('・');
+  const tile = (k, v, s, c) => '<div class="tile" style="border-top-color:' + c + '"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="s">' + (s || '') + '</div></div>';
+  $('tiles').innerHTML =
+    tile('總 GEX（億）', YI(gQ), '指數每動 1%', 'var(--gex)') +
+    tile('總 VEX（億）', YI(vQ), '波動率每變 1 點', 'var(--vex)') +
+    tile('Gamma 翻轉點', N0(flip), isFinite(flip) ? (Q >= flip ? '現價在上方' : '現價在下方') : '範圍內沒有', 'var(--flip)') +
+    tile('GEX+ 翻轉點', N0(flipP), 'β ' + T.beta + (isFinite(flipP) ? (Q >= flipP ? '・現價在上方' : '・現價在下方') : '・範圍內沒有'), 'var(--flipP)') +
+    tile('壓力（Call 牆）', N0(callWall.K), 'Call 未平倉最多 ' + N0(T.oiCallMax.K), 'var(--wallC)') +
+    tile('支撐（Put 牆）', N0(putWall.K), 'Put 未平倉最多 ' + N0(T.oiPutMax.K), 'var(--wallP)') +
+    tile('最大痛點', N0(pain), '離現價 ' + (pain >= Q ? '+' : '−') + N0(Math.abs(pain - Q)), 'var(--pain)') +
+    tile('價平和 ' + (band ? md(band.exp) + band.kind : ''), band ? PT(band.st) : '—', band ? N0(D) + '～' + N0(U) : '', 'var(--band)');
+}
+
+/* ───── 主圖：左邊 K 線、右邊每個履約價 ───── */
+let HY = null, HX2 = null;
+function bars(){
+  if (UI.tf === 'D') return ST.txd.slice(-70).map(b => ({ t:b.t, o:b.o, h:b.h, l:b.l, c:b.c, s:'' }));
+  const tf = +UI.tf, ts = [...ST.bars.keys()].sort((a, b) => a - b), sessOf = t => { const d = isoDay(t), m = Math.round((t - dayMs(d)) / 60e3); return m < 300 ? 'N' + shiftDay(d, -1) : m >= 900 ? 'N' + d : 'D' + d; };
+  const ss = []; for (const t of ts){ const s = sessOf(t); if (ss[ss.length - 1] !== s) ss.push(s); } const keep = new Set(ss.slice(-3)), out = [], st0 = new Map();
+  for (const t of ts){ const s = sessOf(t); if (!keep.has(s)) continue; const b = ST.bars.get(t), a = st0.has(s) ? st0.get(s) : (st0.set(s, t), t), key = s + '|' + Math.floor((t - a) / 60e3 / tf), l = out[out.length - 1];
+    if (l && l.key === key){ l.h = Math.max(l.h, b[1]); l.l = Math.min(l.l, b[2]); l.c = b[3]; } else out.push({ key, s, t, o:b[0], h:b[1], l:b[2], c:b[3] }); }
+  return out;
+}
+function canvas(id){ const c = $(id), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g, w, h }; }
+function niceStep(range, count){ const raw = range / Math.max(1, count), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+function draw(T){
+  const { g, w, h } = canvas('cv');
+  const narrow = w < 640, RW = Math.round(w * (narrow ? 0.34 : 0.28)), AX = 54, LW = w - RW - AX, top = 8, bot = 18, H = h - top - bot;
+  const V = bars(), { Q, P, flip, flipP, band, callWall, putWall, pain, rows } = T;
+  let lo = Infinity, hi = -Infinity; for (const b of V){ lo = Math.min(lo, b.l); hi = Math.max(hi, b.h); } if (!isFinite(lo)){ lo = P; hi = P; }
+  const keyLv = [callWall.K, putWall.K, pain, flip, flipP, band && band.K + band.st, band && band.K - band.st, Q].filter(v => isFinite(v) && Math.abs(v - P) < P * 0.06);
+  for (const v of keyLv){ lo = Math.min(lo, v); hi = Math.max(hi, v); } const pad = (hi - lo) * 0.06 || 50; lo -= pad; hi += pad;
+  const Y = v => top + (hi - v) / (hi - lo) * H, PV = y => hi - (y - top) / H * (hi - lo);
+  if (isFinite(flip)){ const yf = Math.max(top, Math.min(top + H, Y(flip))); g.fillStyle = 'rgba(66,165,245,.08)'; g.fillRect(0, top, LW, yf - top); g.fillStyle = 'rgba(255,112,67,.08)'; g.fillRect(0, yf, LW, top + H - yf);
+    g.font = '600 11px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; if (yf - top > 30){ g.fillStyle = 'rgba(100,181,246,.7)'; g.fillText('正 Gamma 區・容易盤整', 6, top + 4); } if (top + H - yf > 30){ g.fillStyle = 'rgba(255,138,101,.8)'; g.fillText('負 Gamma 區・容易噴', 6, yf + 4); } }
+  if (band){ const y1 = Y(band.K + band.st), y2 = Y(band.K - band.st); g.fillStyle = 'rgba(255,202,40,.08)'; g.fillRect(0, Math.max(top, y1), LW, Math.min(top + H, y2) - Math.max(top, y1)); }
+  const step = niceStep(hi - lo, Math.max(4, Math.floor(H / 60))); g.font = '11px "IBM Plex Mono", monospace'; g.textBaseline = 'middle';
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step){ const y = Math.round(Y(v)) + 0.5; g.strokeStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(0, y); g.lineTo(LW, y); g.stroke(); g.fillStyle = '#8892a3'; g.textAlign = 'left'; g.fillText(N0(v), LW + 5, y); }
+  const n = V.length, bw = LW / Math.max(n, 1), X = i => (i + 0.5) * bw, cw = Math.max(1, Math.min(bw * 0.7, 10));
+  for (let i = 0; i < n; i++){ const b = V[i], col = b.c >= b.o ? '#ef5350' : '#26a69a', x = Math.round(X(i)) + 0.5; g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(x, Y(b.h)); g.lineTo(x, Y(b.l)); g.stroke(); g.fillStyle = col; const y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c)); g.fillRect(x - cw / 2, y1, cw, Math.max(1, y2 - y1));
+    if (i && b.s && b.s !== V[i - 1].s){ g.strokeStyle = 'rgba(255,255,255,.12)'; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(i * bw, top); g.lineTo(i * bw, top + H); g.stroke(); g.setLineDash([]); g.fillStyle = '#5d6676'; g.font = '10.5px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText((b.s[0] === 'D' ? '日盤 ' : '夜盤 ') + md(b.s.slice(1)), i * bw + 3, top + H - 2); g.textBaseline = 'middle'; } }
+  g.fillStyle = '#5d6676'; g.font = '10.5px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'top'; const ev = Math.max(1, Math.ceil(70 / bw));
+  for (let i = Math.floor(ev / 2); i < n; i += ev){ const t = V[i].t; g.fillText(UI.tf === 'D' ? md(isoDay(t)) : hm(t - 8 * 3600e3), X(i), top + H + 3); }
+  // 右邊
+  const RX = LW + AX, cx = RX + RW / 2, vis = rows.filter(r => r.K >= lo && r.K <= hi), kStep = vis.length > 1 ? Math.min(...vis.slice(1).map((r, i) => r.K - vis[i].K)) : 50, bh = Math.max(2, Math.min(18, (H / (hi - lo)) * kStep * 0.8));
+  g.strokeStyle = '#323c4c'; g.beginPath(); g.moveTo(cx + 0.5, top); g.lineTo(cx + 0.5, top + H); g.stroke();
+  g.font = '600 11px "Noto Sans TC", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
+  const half = RW / 2 - 4, bar2 = (val, mx, posCol, negCol, y) => { const wv = Math.abs(val) / mx * half; g.fillStyle = val >= 0 ? posCol : negCol; if (val >= 0) g.fillRect(cx + 1, y, wv, bh); else g.fillRect(cx - wv, y, wv, bh); };
+  if (UI.rt === 'oi'){ const mx = Math.max(1, ...vis.map(r => Math.max(r.cOi, r.pOi)));
+    g.fillStyle = '#26a69a'; g.fillText('Put 未平倉', RX + RW * 0.25, top); g.fillStyle = '#ef5350'; g.fillText('Call 未平倉', RX + RW * 0.75, top);
+    for (const r of vis){ const y = Y(r.K) - bh / 2, wc = r.cOi / mx * half, wp = r.pOi / mx * half;
+      g.fillStyle = r.K === T.oiCallMax.K ? '#ff7043' : 'rgba(239,83,80,.65)'; g.fillRect(cx + 1, y, wc, bh); g.fillStyle = r.K === T.oiPutMax.K ? '#26c6da' : 'rgba(38,166,154,.65)'; g.fillRect(cx - wp, y, wp, bh); } }
+  else if (UI.rt === 'gex'){ const mx = Math.max(1, ...vis.map(r => Math.abs(r.gc + r.gp)));
+    g.fillStyle = '#ff8a65'; g.fillText('GEX 負', RX + RW * 0.25, top); g.fillStyle = '#64b5f6'; g.fillText('GEX 正', RX + RW * 0.75, top);
+    for (const r of vis) bar2(r.gc + r.gp, mx, 'rgba(100,181,246,.75)', 'rgba(255,138,101,.8)', Y(r.K) - bh / 2); }
+  else { const mx = Math.max(1, ...vis.map(r => Math.abs(r.vx)));
+    g.fillStyle = '#ef6a5f'; g.fillText('VEX 負・放大', RX + RW * 0.25, top); g.fillStyle = '#b39ddb'; g.fillText('VEX 正', RX + RW * 0.75, top);
+    for (const r of vis) bar2(r.vx, mx, 'rgba(179,157,219,.75)', 'rgba(239,106,95,.8)', Y(r.K) - bh / 2); }
+  const L = [];
+  const hl = (v, col, dash, wd, txt) => { if (!isFinite(v) || v < lo || v > hi) return; const y = Math.round(Y(v)) + 0.5; g.strokeStyle = col; g.lineWidth = wd; g.setLineDash(dash); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); g.setLineDash([]); L.push([y, txt, col]); };
+  if (band){ hl(band.K + band.st, 'rgba(255,202,40,.85)', [6, 4], 1.2, '價平和上緣 ' + N0(band.K + band.st)); hl(band.K - band.st, 'rgba(255,202,40,.85)', [6, 4], 1.2, '價平和下緣 ' + N0(band.K - band.st)); }
+  hl(flip, '#ffd54f', [1, 3], 2.2, '翻轉點 ' + N0(flip)); hl(flipP, '#ff9800', [1, 3], 2.2, 'GEX+ 翻轉 ' + N0(flipP)); hl(pain, '#ce93d8', [5, 4], 1.3, '最大痛點 ' + N0(pain));
+  hl(callWall.K, '#ff7043', [], 2, '壓力 ' + N0(callWall.K)); hl(putWall.K, '#26c6da', [], 2, '支撐 ' + N0(putWall.K));
+  L.sort((a, b) => a[0] - b[0]); for (let i = 1; i < L.length; i++) if (L[i][0] - L[i - 1][0] < 16) L[i][0] = L[i - 1][0] + 16;
+  g.font = '600 11.5px "Noto Sans TC", sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (const [y, t, col] of L){ const tw = g.measureText(t).width; g.fillStyle = 'rgba(13,16,22,.85)'; g.fillRect(LW - tw - 12, y - 8, tw + 8, 16); g.fillStyle = col; g.fillText(t, LW - 8, y + 0.5); }
+  const yP = Math.round(Y(P)) + 0.5; g.strokeStyle = '#e3e8f0'; g.lineWidth = 1; g.setLineDash([2, 2]); g.beginPath(); g.moveTo(0, yP); g.lineTo(w, yP); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#e3e8f0'; g.fillRect(LW + 1, yP - 9, AX - 2, 18); g.fillStyle = '#0d1016'; g.font = '700 11.5px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.fillText(N0(P), LW + 4, yP + 0.5);
+  if (HY != null && HY > top && HY < top + H){ const v = PV(HY), r = rows.reduce((a, b) => Math.abs(b.K - v) < Math.abs(a.K - v) ? b : a); g.strokeStyle = 'rgba(227,232,240,.4)'; g.beginPath(); g.moveTo(0, Math.round(HY) + 0.5); g.lineTo(w, Math.round(HY) + 0.5); g.stroke();
+    const t = N0(v) + '｜履約價 ' + N0(r.K) + '：Call ' + N0(r.cOi) + '、Put ' + N0(r.pOi) + ' 口・GEX ' + YI(r.gc + r.gp) + ' 億・VEX ' + YI(r.vx) + ' 億';
+    g.font = '12px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; const tw = g.measureText(t).width, x0 = Math.max(4, Math.min(w - tw - 14, 8)), y0 = HY < top + 30 ? HY + 8 : HY - 26; g.fillStyle = 'rgba(20,25,34,.95)'; g.fillRect(x0, y0, tw + 10, 20); g.fillStyle = '#e3e8f0'; g.fillText(t, x0 + 5, y0 + 10); }
+}
+
+/* ───── 情境曲線 ───── */
+function drawScn(T){
+  const { g, w, h } = canvas('cv2'), L = 56, R = 10, top = 10, bot = 22, W = w - L - R, H = h - top - bot, { curve, Q, flip, flipP, callWall, putWall } = T;
+  const xlo = Q * 0.92, xhi = Q * 1.08, pts = curve.filter(p => p[0] >= xlo && p[0] <= xhi);
+  const ext = [flip, flipP].filter(v => isFinite(v)); const x0 = Math.min(xlo, ...ext.map(v => v - Q * 0.01)), x1 = Math.max(xhi, ...ext.map(v => v + Q * 0.01)), P2 = curve.filter(p => p[0] >= x0 && p[0] <= x1);
+  const ymax = Math.max(1, ...P2.map(p => Math.max(Math.abs(p[1]), Math.abs(p[3])))) * 1.08;
+  const X = x => L + (x - x0) / (x1 - x0) * W, Y = v => top + (ymax - v) / (2 * ymax) * H;
+  // 正／負區底色
+  g.fillStyle = 'rgba(66,165,245,.05)'; g.fillRect(L, top, W, H / 2); g.fillStyle = 'rgba(255,112,67,.05)'; g.fillRect(L, top + H / 2, W, H / 2);
+  g.font = '11px "IBM Plex Mono", monospace'; g.textBaseline = 'middle'; g.textAlign = 'right';
+  const ys = niceStep(2 * ymax / 1e8, 4) * 1e8; for (let v = -Math.floor(ymax / ys) * ys; v <= ymax; v += ys){ const y = Math.round(Y(v)) + 0.5; g.strokeStyle = v === 0 ? '#5d6676' : 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(L, y); g.lineTo(L + W, y); g.stroke(); g.fillStyle = '#8892a3'; const a = Math.abs(v / 1e8); g.fillText(a < 1e-9 ? '0' : (v > 0 ? '+' : '−') + a.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : 2), L - 4, y); }
+  g.textAlign = 'center'; g.textBaseline = 'top'; const xs = niceStep(x1 - x0, Math.max(3, Math.floor(W / 90)));
+  for (let v = Math.ceil(x0 / xs) * xs; v <= x1; v += xs){ const x = Math.round(X(v)) + 0.5; g.strokeStyle = 'rgba(255,255,255,.04)'; g.beginPath(); g.moveTo(x, top); g.lineTo(x, top + H); g.stroke(); g.fillStyle = '#5d6676'; g.fillText(N0(v), x, top + H + 4); }
+  const line = (k, col, wd) => { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); let s = false; for (const p of P2){ const x = X(p[0]), y = Y(p[k]); s ? g.lineTo(x, y) : g.moveTo(x, y); s = true; } g.stroke(); };
+  line(1, '#64b5f6', 2); line(3, '#ff9800', 2.4);
+  // 直線：支撐、壓力、翻轉點、現價；文字自動錯開，不疊在一起
+  const VL = [[Q, '#e3e8f0', [4, 3], '現價 ' + N0(Q)], [flip, '#ffd54f', [2, 3], '翻轉 ' + N0(flip)], [flipP, '#ff9800', [2, 3], 'GEX+ 翻轉 ' + N0(flipP)], [putWall.K, '#26c6da', [], '支撐 ' + N0(putWall.K)], [callWall.K, '#ff7043', [], '壓力 ' + N0(callWall.K)]].filter(a => isFinite(a[0]) && a[0] >= x0 && a[0] <= x1);
+  g.lineWidth = 1.2; for (const [v, col, dash] of VL){ const x = Math.round(X(v)) + 0.5; g.strokeStyle = col; g.setLineDash(dash); g.beginPath(); g.moveTo(x, top); g.lineTo(x, top + H); g.stroke(); } g.setLineDash([]);
+  g.font = '600 11px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; const placed = [];
+  for (const [v, col, , txt] of VL){ const tw = g.measureText(txt).width, tx = Math.max(L + 2, Math.min(L + W - tw - 2, X(v) + 4)); let row = 0; while (placed.some(p => p.row === row && tx < p.x2 + 4 && tx + tw > p.x1 - 4)) row++; placed.push({ row, x1:tx, x2:tx + tw });
+    g.fillStyle = 'rgba(13,16,22,.85)'; g.fillRect(tx - 2, top + 2 + row * 16, tw + 4, 15); g.fillStyle = col; g.fillText(txt, tx, top + 3 + row * 16); }
+  if (HX2 != null && HX2 > L && HX2 < L + W){ const x = x0 + (HX2 - L) / W * (x1 - x0), p = curve.reduce((a, b) => Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a);
+    g.strokeStyle = 'rgba(227,232,240,.4)'; g.beginPath(); g.moveTo(Math.round(HX2) + 0.5, top); g.lineTo(Math.round(HX2) + 0.5, top + H); g.stroke();
+    const yy = v => { const a = Math.abs(v / 1e8); return (v >= 0 ? '+' : '−') + a.toFixed(a >= 100 ? 0 : 1); }, t = '指數 ' + N0(x) + '（' + (x >= Q ? '+' : '−') + (Math.abs(x / Q - 1) * 100).toFixed(1) + '%）GEX ' + yy(p[1]) + '・GEX+ ' + yy(p[3]) + ' 億';
+    g.font = '12px "Noto Sans TC", sans-serif'; const tw = g.measureText(t).width, bx = Math.max(L, Math.min(L + W - tw - 10, HX2 - tw / 2)); g.fillStyle = 'rgba(20,25,34,.95)'; g.fillRect(bx, top + H - 26, tw + 10, 20); g.fillStyle = '#e3e8f0'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, bx + 5, top + H - 16); }
+  $('scnNote').textContent = '橫軸是假設指數移到的位置（每個履約價隱含波動率不變），縱軸是那時候的總曝險（億元）。曲線在 0 上面＝會被壓住，下面＝容易噴；穿過 0 的地方就是翻轉點。GEX+ 多算了「指數每漲 1%、波動率降 ' + T.beta + ' 點」。';
+}
+
+/* ───── 結構重點、到期別分層 ───── */
+function notes(T){
+  const near = T.rows.filter(r => Math.abs(r.K - T.Q) <= T.Q * 0.08), top3 = (arr, f) => arr.slice().sort((a, b) => f(a) - f(b)).slice(0, 3).filter(r => f(r) < 0).map(r => N0(r.K)).join('、') || '沒有';
+  const pos = top3(near, r => -(r.gc + r.gp)), neg = top3(near, r => r.gc + r.gp), nv = top3(near, r => r.vx);
+  $('notes').innerHTML =
+    '<div><b style="color:#64b5f6">正 GEX 集中</b><span class="k">' + pos + '</span><br>這些價位附近避險是「漲賣跌買」，價格靠近容易被黏住、拉回。</div>' +
+    '<div><b style="color:#ff8a65">負 GEX 集中</b><span class="k">' + neg + '</span><br>這些價位附近避險會追價，價格進去容易加速。</div>' +
+    '<div><b style="color:#ef6a5f">負 VEX 集中</b><span class="k">' + nv + '</span><br>波動率一升高（通常是急跌、恐慌），這幾個履約價帶來的避險賣壓最大。</div>';
+}
+function layers(){
+  const cur = UI.exp === 'all' ? null : curExps()[0].code;
+  let h = '<thead><tr><th>結算日</th><th>剩</th><th>總 GEX</th><th>總 VEX</th><th>翻轉點</th><th>GEX+ 翻轉</th><th>最大痛點</th><th>壓力</th><th>支撐</th><th>價平和</th></tr></thead><tbody>';
+  for (const { e, T } of CUR.layers){ const c = v => '<span style="color:' + (v >= 0 ? '#64b5f6' : '#ff8a65') + '">' + YI(v) + '</span>';
+    h += '<tr data-v="' + e.code + '"' + (cur === e.code ? ' class="on"' : '') + '><td>' + md(e.exp) + ' ' + e.info.kind + '</td><td>' + Math.max(0, dayDiff(tpNow().date, e.exp)) + ' 天</td><td>' + c(T.gQ) + '</td><td>' + c(T.vQ) + '</td><td>' + N0(T.flip) + '</td><td>' + N0(T.flipP) + '</td><td>' + N0(T.pain) + '</td><td>' + N0(T.callWall.K) + '</td><td>' + N0(T.putWall.K) + '</td><td>' + (T.band ? PT(T.band.st) : '—') + '</td></tr>'; }
+  const A = CUR.all; h += '<tr data-v="all"' + (UI.exp === 'all' ? ' class="on"' : '') + '><td><b>全部合計</b></td><td></td><td>' + YI(A.gQ) + '</td><td>' + YI(A.vQ) + '</td><td>' + N0(A.flip) + '</td><td>' + N0(A.flipP) + '</td><td>' + N0(A.pain) + '</td><td>' + N0(A.callWall.K) + '</td><td>' + N0(A.putWall.K) + '</td><td></td></tr>';
+  $('layers').innerHTML = h + '</tbody>';
+}
+
+function segs(){
+  $('expSeg').innerHTML = '<button data-v="all" class="' + (UI.exp === 'all' ? 'on' : '') + '">全部合計</button>' + (ST.exps || []).map(e => '<button data-v="' + e.code + '" class="' + (UI.exp === e.code ? 'on' : '') + '">' + md(e.exp) + e.info.kind + '<small> ' + Math.max(0, dayDiff(tpNow().date, e.exp)) + '天</small></button>').join('');
+  for (const [id, k] of [['tfSeg', 'tf'], ['rtSeg', 'rt']]) for (const b of $(id).children) b.classList.toggle('on', b.dataset.v === UI[k]);
+}
+function paint(){ segs(); if (!CUR) { if (ST.err){ $('hSay').textContent = '⚠ ' + ST.err; } return; } const T = CUR.T; hero(T); draw(T); drawScn(T); notes(T); layers();
+  $('msg').textContent = ST.err ? '⚠ ' + ST.err : !token() ? '找不到 FinMind 憑證：請先在戰神看盤「設定」貼上' : (T.list[0].live ? '即時 ' + hm(ST.at) + ' 更新・每分鐘重算' : '用 ' + md(ST.d0) + ' 收盤資料' + (sessLive() ? '' : '（現在沒開盤）')) + '・未平倉是 ' + md(ST.d0) + ' 收盤';
+  $('msg').className = 'msg' + (ST.err ? ' err' : ''); }
+function redraw(){ if (CUR){ draw(CUR.T); drawScn(CUR.T); } }
+for (const [id, k] of [['expSeg', 'exp'], ['tfSeg', 'tf'], ['rtSeg', 'rt']]) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; UI[k] = b.dataset.v; saveUI(); if (k === 'exp'){ recalc(); tick(true); } paint(); });
+$('layers').addEventListener('click', e => { const r = e.target.closest('tr[data-v]'); if (!r) return; UI.exp = r.dataset.v; saveUI(); recalc(); paint(); tick(true); });
+$('beta').value = UI.beta; $('beta').addEventListener('change', () => { const v = parseFloat($('beta').value); UI.beta = isFinite(v) ? Math.max(0, Math.min(5, Math.round(v * 10) / 10)) : 1; $('beta').value = UI.beta; saveUI(); recalc(); paint(); });
+$('cv').addEventListener('pointermove', e => { const r = e.target.getBoundingClientRect(); HY = e.clientY - r.top; redraw(); });
+$('cv').addEventListener('pointerleave', () => { HY = null; redraw(); });
+$('cv2').addEventListener('pointermove', e => { const r = e.target.getBoundingClientRect(); HX2 = e.clientX - r.left; redraw(); });
+$('cv2').addEventListener('pointerleave', () => { HX2 = null; redraw(); });
+
+let busy = false, lastLive = 0;
+async function tick(force){
+  if (busy) return; busy = true;
+  try { await loadBase(); if (Date.now() - ST.lastK > 10 * 60e3) await loadBars(); if (sessLive() && (force || Date.now() - lastLive >= 60e3)){ lastLive = Date.now(); await live(); } ST.err = ''; }
+  catch (e){ ST.err = e.message; } finally { busy = false; }
+  try { recalc(); } catch (e){ ST.err = '計算失敗：' + e.message; } paint();
+}
+tick(); setInterval(tick, 15e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+window.addEventListener('resize', paint);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
