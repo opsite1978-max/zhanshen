@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1016">
+<title>籌碼面看盤・借券</title>
+<link rel="manifest" href="manifest-cp.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-me-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-me-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="籌碼面">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* 籌碼面看盤：K 線＋MA20／60／100、每日借券力道柱狀圖、借券統計圖，共用同一條時間軸 */
+:root{ --bg:#0d1016; --panel:#141922; --line:#252d3a; --line2:#323c4c; --fg:#e3e8f0; --muted:#8892a3; --dim:#5d6676; --accent:#d9a85c;
+  --up:#ef5350; --down:#26a69a; --ma20:#ffd54f; --ma60:#ce93d8; --ma100:#4fc3f7; --bal:#ff8a65; --lend:#9ccc65;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace; --sans:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif; color-scheme:dark; }
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--sans)}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:1400px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 12px 40px}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top h1{font-size:18px;margin:0} .top .sp{flex:1}
+.top a{font-size:13px;color:var(--accent);text-decoration:none;border:1px solid var(--line2);border-radius:6px;padding:5px 10px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 0}
+.bar input{width:150px;background:#0f141c;border:1px solid var(--line2);border-radius:6px;padding:6px 10px}
+.bar .go{background:#1e2533;border:1px solid var(--line2);border-radius:6px;padding:6px 14px;color:var(--accent);font-weight:700;cursor:pointer}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--muted);padding:6px 12px;font-size:13px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line2)}
+.seg button.on{background:#1e2533;color:var(--accent);font-weight:700}
+.msg{font-size:12.5px;color:var(--muted)} .msg.err{color:#ef6a5f}
+.hero{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--dim);border-radius:10px;padding:10px 14px}
+.hero .l1{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hero .nm{font-size:18px;font-weight:700} .hero .px{font:700 28px var(--mono)} .hero .chg{font:600 15px var(--mono)}
+.hero .say{font-size:15px;font-weight:600;margin-top:4px;line-height:1.6}
+.hero .sub{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.7}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:900px){ .tiles{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media (max-width:480px){ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))} .hero .px{font-size:24px} }
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;border-top:3px solid var(--dim)}
+.tile .k{font-size:12px;color:var(--muted)} .tile .v{font:700 19px var(--mono);white-space:nowrap} .tile .s{font-size:11.5px;color:var(--dim)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;margin-top:10px}
+#cv{width:100%;height:820px;display:block;touch-action:pan-y}
+@media (max-width:700px){ #cv{height:700px} }
+.read{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:13.5px;line-height:1.75}
+.read summary{cursor:pointer;font-weight:700;color:var(--accent);font-size:14.5px}
+.read ul{margin:2px 0;padding-left:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>籌碼面看盤・借券</h1><span class="sp"></span><a id="toZs" href="zhanshen-me.html">戰神看盤</a><a href="gex.html">GEX 看盤</a></div>
+  <div class="bar">
+    <input id="q" list="stocks" placeholder="代號或名稱，例如 2330" autocomplete="off"><datalist id="stocks"></datalist><button class="go" id="go">看</button>
+    <div class="seg" id="rgSeg"><button data-v="125">半年</button><button data-v="250">一年</button><button data-v="500">兩年</button></div>
+    <span class="msg" id="msg"></span>
+  </div>
+  <div class="hero" id="hero"><div class="l1"><span class="nm" id="hNm">—</span><span class="px" id="hPx"></span><span class="chg" id="hChg"></span></div><div class="say" id="hSay">載入中…</div><div class="sub" id="hSub"></div></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="box"><canvas id="cv"></canvas></div>
+  <details class="read"><summary>這頁怎麼看</summary>
+    <ul>
+      <li><b>K 線＋均線</b>：黃色是 20 日均線（月線）、紫色是 60 日均線（季線）、藍色是 100 日均線。</li>
+      <li><b>借券力道柱狀圖（每天一根）</b>＝當天「還券」減「借券賣出」（再加調整），也就是借券賣出餘額減少多少張。<b style="color:var(--up)">紅柱往上＝空方回補</b>（偏多），<b style="color:var(--down)">綠柱往下＝空方借券加碼賣出</b>（偏空）。白線是 10 日平均，看力道的方向。</li>
+      <li><b>借券統計圖</b>：橘色面積是<b>借券賣出餘額</b>（借來、已經賣掉、還沒還的張數），餘額一路減少代表空方在退場；綠線是<b>近 20 日新借入的張數</b>，等於還沒打出去的子彈，突然暴增要留意後面可能借券賣出。</li>
+      <li><b>餘額是幾天成交量</b>：借券賣出餘額 ÷ 近 20 日平均成交量。數字越大，空方要回補時越可能推升股價。</li>
+    </ul>
+    <p class="msg" style="margin:6px 0 0">資料來自 FinMind（證交所、櫃買中心每日公布，收盤後才更新）。「主力」在這裡指借券的一方，多半是法人、大戶，資料上看不到是誰。僅供研究參考，不是投資建議。</p>
+  </details>
+</div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e){} } };
+const tpDate = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const shiftDay = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const N0 = v => isFinite(v) ? Math.round(v).toLocaleString('en-US') : '—';
+const SG = v => !isFinite(v) ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '') + N0(Math.abs(v));
+const P2 = v => !isFinite(v) ? '—' : v >= 1000 ? v.toFixed(0) : v >= 100 ? v.toFixed(1) : v.toFixed(2);
+const md = d => +d.slice(5, 7) + '/' + +d.slice(8, 10);
+function token(){ const o = LS.get('od:set', {}); if (o && o.token) return o.token.trim(); const u = LS.get('me:ui', null) || LS.get('zs:ui', null); return u && u.token ? String(u.token).trim() : ''; }
+
+/* ───── FinMind ───── */
+const API = 'https://api.finmindtrade.com/api/v4/data?';
+async function fm(params){ const q = new URLSearchParams(params); if (token()) q.set('token', token()); let r; try { r = await fetch(API + q); } catch (e){ throw new Error('連不到 FinMind'); }
+  const j = await r.json().catch(() => null); if (r.status === 402 || (j && j.status === 402)) throw new Error('本小時 FinMind 額度用完了'); if (!r.ok || !j || j.status !== 200) throw new Error('FinMind：' + ((j && j.msg) || r.status)); return j.data || []; }
+const DB = (() => { let p = null; const db = () => p || (p = new Promise(res => { try { const r = indexedDB.open('chip-cache', 1); r.onupgradeneeded = () => r.result.createObjectStore('d'); r.onsuccess = () => res(r.result); r.onerror = r.onblocked = () => res(null); } catch (e){ res(null); } }));
+  return { get:async k => { const d = await db(); if (!d) return null; return new Promise(res => { try { const q = d.transaction('d').objectStore('d').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e){ res(null); } }); },
+           put:async (k, v) => { const d = await db(); if (!d) return; try { d.transaction('d', 'readwrite').objectStore('d').put(v, k); } catch (e){} } }; })();
+
+// 股票名稱清單（一週更新一次）
+let NAMES = new Map();
+async function loadNames(){
+  let c = await DB.get('names'); if (!c || Date.now() - c.t > 7 * 864e5){ try { const rows = await fm({ dataset:'TaiwanStockInfo' }), m = {}; for (const r of rows) if (/^\d{4,6}[A-Z]?$/.test(r.stock_id) && !m[r.stock_id]) m[r.stock_id] = r.stock_name; c = { t:Date.now(), m }; DB.put('names', c); } catch (e){ if (!c) return; } }
+  NAMES = new Map(Object.entries(c.m)); $('stocks').innerHTML = [...NAMES].map(([k, v]) => '<option value="' + k + ' ' + v + '">').join('');
+}
+function parseQ(s){ s = String(s || '').trim(); const m = /^(\d{4,6}[A-Z]?)/i.exec(s); if (m) return m[1].toUpperCase(); for (const [k, v] of NAMES) if (v === s) return k; for (const [k, v] of NAMES) if (v.includes(s)) return k; return null; }
+
+// 一檔股票：股價、借券賣出餘額、借券成交（每 3 小時最多重抓一次）
+async function loadStock(id){
+  const key = 'stk:' + id, c = await DB.get(key); if (c && Date.now() - c.t < 3 * 3600e3) return c;
+  const today = tpDate(), start = shiftDay(today, -900);
+  const [px, sbl, lend] = await Promise.all([
+    fm({ dataset:'TaiwanStockPrice', data_id:id, start_date:start, end_date:today }),
+    fm({ dataset:'TaiwanDailyShortSaleBalances', data_id:id, start_date:start, end_date:today }).catch(() => null),
+    fm({ dataset:'TaiwanStockSecuritiesLending', data_id:id, start_date:start, end_date:today }).catch(() => null) ]);
+  const rows = px.filter(r => +r.close > 0).sort((a, b) => a.date.localeCompare(b.date));
+  if (rows.length < 30) throw new Error('找不到 ' + id + ' 的股價資料');
+  const out = { t:Date.now(), id, d:rows.map(r => r.date), o:rows.map(r => +r.open), h:rows.map(r => +r.max), l:rows.map(r => +r.min), c:rows.map(r => +r.close), v:rows.map(r => (+r.Trading_Volume || 0) / 1000), sbl:{}, lend:{}, hasSbl:!!(sbl && sbl.length), hasLend:!!lend };
+  for (const r of sbl || []) out.sbl[r.date] = [+r.SBLShortSalesPreviousDayBalance || 0, +r.SBLShortSalesShortSales || 0, +r.SBLShortSalesReturns || 0, +r.SBLShortSalesAdjustments || 0, +r.SBLShortSalesCurrentDayBalance || 0].map(x => x / 1000);
+  for (const r of lend || []){ const a = out.lend[r.date] || (out.lend[r.date] = [0, 0]); a[0] += +r.volume || 0; a[1] += (+r.volume || 0) * (+r.fee_rate || 0); }
+  DB.put(key, out); return out;
+}
+
+/* ───── 計算 ───── */
+function sma(a, n){ const o = new Array(a.length).fill(NaN); let s = 0; for (let i = 0; i < a.length; i++){ s += a[i]; if (i >= n) s -= a[i - n]; if (i >= n - 1) o[i] = s / n; } return o; }
+function build(S){
+  const n = S.d.length, A = { ...S, n };
+  A.ma20 = sma(S.c, 20); A.ma60 = sma(S.c, 60); A.ma100 = sma(S.c, 100);
+  A.sold = []; A.ret = []; A.adj = []; A.bal = []; A.net = []; A.lendV = []; A.fee = [];
+  let lastBal = NaN;
+  for (let i = 0; i < n; i++){ const r = S.sbl[S.d[i]];
+    if (r){ A.sold[i] = r[1]; A.ret[i] = r[2]; A.adj[i] = r[3]; A.bal[i] = r[4]; A.net[i] = -(r[4] - r[0]); lastBal = r[4]; }   // 力道＝餘額減少的張數（正＝回補）
+    else { A.sold[i] = A.ret[i] = A.adj[i] = A.net[i] = NaN; A.bal[i] = lastBal; }
+    const l = S.lend[S.d[i]]; A.lendV[i] = l ? l[0] : 0; A.fee[i] = l && l[0] ? l[1] / l[0] : NaN; }
+  A.net10 = []; for (let i = 0; i < n; i++){ let s = 0, k = 0; for (let j = Math.max(0, i - 9); j <= i; j++) if (isFinite(A.net[j])){ s += A.net[j]; k++; } A.net10[i] = k ? s / k : NaN; }
+  A.lend20 = []; let s = 0; for (let i = 0; i < n; i++){ s += A.lendV[i]; if (i >= 20) s -= A.lendV[i - 20]; A.lend20[i] = s; }
+  A.v20 = sma(S.v, 20);
+  return A;
+}
+const sumN = (a, i, k) => { let s = 0, m = 0; for (let j = Math.max(0, i - k + 1); j <= i; j++) if (isFinite(a[j])){ s += a[j]; m++; } return m ? s : NaN; };
+
+/* ───── 上方摘要 ───── */
+function hero(A){
+  const i = A.n - 1, c = A.c[i], d = c - A.c[i - 1], nm = NAMES.get(A.id) || '';
+  $('hNm').textContent = A.id + ' ' + nm; $('hPx').textContent = P2(c); $('hChg').innerHTML = '<span style="color:' + (d >= 0 ? 'var(--up)' : 'var(--down)') + '">' + (d >= 0 ? '+' : '−') + P2(Math.abs(d)) + '（' + (d / A.c[i - 1] * 100).toFixed(2) + '%）</span>';
+  const s5 = sumN(A.net, i, 5), s20 = sumN(A.net, i, 20), bal = A.bal[i], bal20 = A.bal[Math.max(0, i - 20)], dtc = bal / A.v20[i];
+  const above = [['20', A.ma20[i]], ['60', A.ma60[i]], ['100', A.ma100[i]]].filter(x => c > x[1]).map(x => x[0]);
+  let say, col;
+  if (!A.hasSbl || !isFinite(s20)){ say = '這檔沒有借券賣出資料（可能不能借券賣出，或最近沒人借券賣出）'; col = 'var(--dim)'; }
+  else if (s5 > 0 && s20 > 0){ say = '借券空方連續回補：近 5 日回補 ' + N0(s5) + ' 張、近 20 日回補 ' + N0(s20) + ' 張，籌碼偏多'; col = 'var(--up)'; }
+  else if (s5 < 0 && s20 < 0){ say = '借券空方持續加碼：近 5 日加空 ' + N0(-s5) + ' 張、近 20 日加空 ' + N0(-s20) + ' 張，籌碼偏空'; col = 'var(--down)'; }
+  else if (s5 > 0){ say = '空方近 5 日開始回補 ' + N0(s5) + ' 張，但近 20 日整體仍是加空 ' + N0(-s20) + ' 張：觀察是不是轉折'; col = 'var(--accent)'; }
+  else if (s5 < 0){ say = '近 20 日空方回補 ' + N0(s20) + ' 張，但近 5 日又加空 ' + N0(-s5) + ' 張：回補告一段落，要留意'; col = 'var(--accent)'; }
+  else { say = '近 5 日借券賣出餘額沒有變化'; col = 'var(--dim)'; }
+  $('hero').style.borderLeftColor = col; $('hSay').textContent = say;
+  $('hSub').textContent = (above.length === 3 ? '股價站上 20、60、100 日均線（多頭排列區）' : above.length ? '股價站上 ' + above.join('、') + ' 日均線，還在 ' + ['20', '60', '100'].filter(x => !above.includes(x)).join('、') + ' 日均線下方' : '股價在 20、60、100 日均線下方') +
+    (A.hasLend ? '・近 20 日新借入 ' + N0(A.lend20[i]) + ' 張' : '') + '・資料到 ' + md(A.d[i]);
+  const tile = (k, v, s, col) => '<div class="tile" style="border-top-color:' + col + '"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="s">' + (s || '') + '</div></div>';
+  const j = (() => { for (let k = i; k >= 0; k--) if (isFinite(A.net[k])) return k; return i; })();
+  $('tiles').innerHTML =
+    tile('今日借券力道', '<span style="color:' + (A.net[j] >= 0 ? 'var(--up)' : 'var(--down)') + '">' + SG(A.net[j]) + '</span>', md(A.d[j]) + (A.net[j] >= 0 ? ' 回補' : ' 加空') + '（張）', A.net[j] >= 0 ? 'var(--up)' : 'var(--down)') +
+    tile('借券賣出／還券', N0(A.sold[j]) + '／' + N0(A.ret[j]), '張' + (A.adj[j] ? '・調整 ' + SG(A.adj[j]) : ''), 'var(--dim)') +
+    tile('借券賣出餘額', N0(bal), '近 20 日 ' + (isFinite(bal20) && bal20 > 0 ? ((bal / bal20 - 1) * 100 >= 0 ? '+' : '') + ((bal / bal20 - 1) * 100).toFixed(1) + '%' : '—'), 'var(--bal)') +
+    tile('餘額＝幾天成交量', isFinite(dtc) ? dtc.toFixed(1) + ' 天' : '—', '÷ 近 20 日平均量', 'var(--bal)') +
+    tile('近 20 日新借入', A.hasLend ? N0(A.lend20[i]) : '—', A.hasLend ? '今天 ' + N0(A.lendV[i]) + ' 張' + (isFinite(A.fee[i]) ? '・費率 ' + A.fee[i].toFixed(2) + '%' : '') : '沒有資料', 'var(--lend)') +
+    tile('均線', '站上 ' + above.length + '／3 條', 'MA20 ' + P2(A.ma20[i]) + '・MA60 ' + P2(A.ma60[i]), 'var(--ma20)');
+}
+
+/* ───── 圖：K 線＋均線／借券力道／借券統計 ───── */
+let HX = null;
+function niceStep(range, count){ const raw = range / Math.max(1, count), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
+function draw(A){
+  const c = $('cv'), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const AX = 62, W = w - AX - 4, gap = 26, top = 22, bot = 20, Ht = h - top - bot - gap * 2, H1 = Ht * 0.52, H2 = Ht * 0.24, H3 = Ht - H1 - H2;
+  const y1 = top, y2 = y1 + H1 + gap, y3 = y2 + H2 + gap;
+  const N = Math.min(+UI.rg, A.n), s0 = A.n - N, bw = W / N, X = k => (k + 0.5) * bw, cw = Math.max(1, Math.min(bw * 0.7, 9));
+  const idx = k => s0 + k;
+  const fmtY = v => Math.abs(v) >= 1e4 ? (v / 1e4).toFixed(Math.abs(v) >= 1e5 ? 0 : 1) + '萬' : N0(v);
+  const axis = (yy, HH, lo, hi, fmt, zero) => { const Y = v => yy + (hi - v) / (hi - lo) * HH, st = niceStep(hi - lo, Math.max(2, Math.floor(HH / 45))); g.font = '11px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st){ const y = Math.round(Y(v)) + 0.5; g.strokeStyle = zero && Math.abs(v) < st / 2 ? '#5d6676' : 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.fillStyle = '#8892a3'; g.fillText(fmt(v), W + 6, y); } return Y; };
+  const title = (yy, parts) => { g.font = '600 12px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom'; let x = 4; for (const [t, col] of parts){ g.fillStyle = col; g.fillText(t, x, yy - 5); x += g.measureText(t).width + 12; } };
+  const line = (arr, Y, col, wd) => { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); let st = false; for (let k = 0; k < N; k++){ const v = arr[idx(k)]; if (!isFinite(v)){ st = false; continue; } const x = X(k), y = Y(v); st ? g.lineTo(x, y) : g.moveTo(x, y); st = true; } g.stroke(); };
+  const hk = HX != null ? Math.max(0, Math.min(N - 1, Math.floor(HX / bw))) : N - 1, hi_ = idx(hk);
+  // 1. K 線＋均線
+  let lo = Infinity, hi = -Infinity; for (let k = 0; k < N; k++){ const i = idx(k); lo = Math.min(lo, A.l[i], A.ma20[i] || Infinity, A.ma60[i] || Infinity, A.ma100[i] || Infinity); hi = Math.max(hi, A.h[i], A.ma20[i] || -Infinity, A.ma60[i] || -Infinity, A.ma100[i] || -Infinity); }
+  const pd = (hi - lo) * 0.05; lo -= pd; hi += pd; const Y1 = axis(y1, H1, lo, hi, P2);
+  for (let k = 0; k < N; k++){ const i = idx(k), col = A.c[i] >= A.o[i] ? '#ef5350' : '#26a69a', x = Math.round(X(k)) + 0.5; g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(x, Y1(A.h[i])); g.lineTo(x, Y1(A.l[i])); g.stroke(); g.fillStyle = col; const a = Y1(Math.max(A.o[i], A.c[i])), b = Y1(Math.min(A.o[i], A.c[i])); g.fillRect(x - cw / 2, a, cw, Math.max(1, b - a)); }
+  line(A.ma20, Y1, '#ffd54f', 1.4); line(A.ma60, Y1, '#ce93d8', 1.4); line(A.ma100, Y1, '#4fc3f7', 1.6);
+  title(y1 + 2, [[md(A.d[hi_]) + ' 收 ' + P2(A.c[hi_]), '#e3e8f0'], ['MA20 ' + P2(A.ma20[hi_]), '#ffd54f'], ['MA60 ' + P2(A.ma60[hi_]), '#ce93d8'], ['MA100 ' + P2(A.ma100[hi_]), '#4fc3f7']]);
+  // 2. 借券力道柱狀圖
+  let m2 = 1; for (let k = 0; k < N; k++){ const v = A.net[idx(k)]; if (isFinite(v)) m2 = Math.max(m2, Math.abs(v)); } m2 *= 1.08;
+  const Y2 = axis(y2, H2, -m2, m2, fmtY, true), z = Y2(0);
+  for (let k = 0; k < N; k++){ const v = A.net[idx(k)]; if (!isFinite(v) || !v) continue; const y = Y2(v); g.fillStyle = v > 0 ? 'rgba(239,83,80,.85)' : 'rgba(38,166,154,.85)'; g.fillRect(X(k) - cw / 2, Math.min(y, z), cw, Math.max(1, Math.abs(y - z))); }
+  line(A.net10, Y2, 'rgba(227,232,240,.8)', 1.3);
+  const hv = A.net[hi_]; title(y2, [['借券力道（張）', '#d9a85c'], [isFinite(hv) ? (hv >= 0 ? '回補 ' : '加空 ') + N0(Math.abs(hv)) : '沒有資料', isFinite(hv) ? (hv >= 0 ? '#ef5350' : '#26a69a') : '#8892a3'], ...(w < 600 ? [] : [['借券賣出 ' + N0(A.sold[hi_]) + '・還券 ' + N0(A.ret[hi_]), '#8892a3']]), ['10 日均 ' + SG(A.net10[hi_]), '#e3e8f0']]);
+  g.font = '10.5px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.fillStyle = 'rgba(239,83,80,.7)'; g.textBaseline = 'top'; g.fillText('▲ 回補（偏多）', 4, y2 + 2); g.fillStyle = 'rgba(38,166,154,.8)'; g.textBaseline = 'bottom'; g.fillText('▼ 加空（偏空）', 4, y2 + H2 - 2);
+  // 3. 借券統計：借券賣出餘額（面積）＋近 20 日新借入（線）
+  let m3 = 1; for (let k = 0; k < N; k++){ const i = idx(k); if (isFinite(A.bal[i])) m3 = Math.max(m3, A.bal[i]); if (A.hasLend) m3 = Math.max(m3, A.lend20[i]); } m3 *= 1.08;
+  const Y3 = axis(y3, H3, 0, m3, fmtY);
+  g.beginPath(); let st = false, xs = 0, xe = 0; for (let k = 0; k < N; k++){ const v = A.bal[idx(k)]; if (!isFinite(v)) continue; const x = X(k); if (!st){ g.moveTo(x, Y3(0)); xs = x; st = true; } g.lineTo(x, Y3(v)); xe = x; } if (st){ g.lineTo(xe, Y3(0)); g.closePath(); g.fillStyle = 'rgba(255,138,101,.22)'; g.fill(); }
+  line(A.bal, Y3, '#ff8a65', 1.6); if (A.hasLend) line(A.lend20, Y3, '#9ccc65', 1.6);
+  title(y3, [['借券賣出餘額 ' + N0(A.bal[hi_]) + ' 張', '#ff8a65'], [A.hasLend ? '近 20 日新借入 ' + N0(A.lend20[hi_]) + ' 張' : '新借入：沒有資料', '#9ccc65']]);
+  // 日期
+  g.fillStyle = '#5d6676'; g.font = '10.5px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'top'; const ev = Math.max(1, Math.ceil(80 / bw));
+  for (let k = N - 1; k >= 0; k -= ev){ const d = A.d[idx(k)]; g.fillText(N > 260 ? d.slice(2, 7).replace('-', '/') : md(d), X(k), y3 + H3 + 4); }
+  // 十字線
+  if (HX != null){ const x = Math.round(X(hk)) + 0.5; g.strokeStyle = 'rgba(227,232,240,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y1); g.lineTo(x, y3 + H3); g.stroke(); }
+}
+
+/* ───── 流程 ───── */
+const UI = Object.assign({ id:'2330', rg:'250' }, LS.get('cp:ui', {}));
+const qs = new URLSearchParams(location.search).get('id'); if (qs) UI.id = qs.toUpperCase();
+let CUR = null, busy = false;
+function segs(){ for (const b of $('rgSeg').children) b.classList.toggle('on', b.dataset.v === UI.rg); }
+async function show(id){
+  if (busy) return; busy = true; $('msg').textContent = '讀取 ' + id + '…'; $('msg').className = 'msg';
+  try { if (!token()) throw new Error('找不到 FinMind 憑證：請先在戰神看盤「設定」貼上');
+    CUR = build(await loadStock(id)); UI.id = id; LS.set('cp:ui', UI); $('q').value = id + (NAMES.get(id) ? ' ' + NAMES.get(id) : ''); $('toZs').href = 'zhanshen-me.html';
+    history.replaceState(null, '', '?id=' + id); hero(CUR); draw(CUR);
+    $('msg').textContent = CUR.hasSbl ? '' : '這檔沒有借券賣出資料'; }
+  catch (e){ $('msg').textContent = '⚠ ' + e.message; $('msg').className = 'msg err'; if (!CUR) $('hSay').textContent = '⚠ ' + e.message; }
+  finally { busy = false; }
+}
+function go(){ const id = parseQ($('q').value); if (!id){ $('msg').textContent = '找不到這檔'; $('msg').className = 'msg err'; return; } show(id); }
+$('go').addEventListener('click', go); $('q').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+$('q').addEventListener('change', () => { if (/^\d{4,6}[A-Z]?\s/.test($('q').value)) go(); });
+$('rgSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; UI.rg = b.dataset.v; LS.set('cp:ui', UI); segs(); HX = null; if (CUR) draw(CUR); });
+$('cv').addEventListener('pointermove', e => { const r = e.target.getBoundingClientRect(); HX = e.clientX - r.left; if (CUR) draw(CUR); });
+$('cv').addEventListener('pointerleave', () => { HX = null; if (CUR) draw(CUR); });
+window.addEventListener('resize', () => { if (CUR) draw(CUR); });
+segs(); $('q').value = UI.id; loadNames().then(() => { if (CUR) $('q').value = CUR.id + ' ' + (NAMES.get(CUR.id) || ''); hero && CUR && hero(CUR); }); show(UI.id);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
