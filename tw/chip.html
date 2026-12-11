@@ -46,8 +46,17 @@ button,input{font:inherit;color:inherit}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;border-top:3px solid var(--dim)}
 .tile .k{font-size:12px;color:var(--muted)} .tile .v{font:700 19px var(--mono);white-space:nowrap} .tile .s{font-size:11.5px;color:var(--dim)}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;margin-top:10px}
-#cv{width:100%;height:1080px;display:block;touch-action:pan-y}
-@media (max-width:700px){ #cv{height:960px} }
+.zbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.zbar button{background:#1e2533;border:1px solid var(--line2);border-radius:6px;padding:5px 12px;color:var(--accent);cursor:pointer;font-size:13px}
+.zbar .hint{flex-basis:100%;font-size:11.5px;color:var(--dim)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+@media (max-width:800px){ .grid{grid-template-columns:1fr} }
+.cell{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-direction:column}
+.cell .ch{display:flex;align-items:center;gap:8px;padding:0 2px 4px;font-size:13.5px;color:var(--accent)} .cell .ch b{flex:1}
+.cell .fs{background:transparent;border:1px solid var(--line2);border-radius:6px;color:var(--muted);width:32px;height:28px;cursor:pointer;font-size:15px}
+.cell canvas{width:100%;aspect-ratio:1/1;display:block;touch-action:pan-y;cursor:crosshair}
+.cell.full{position:fixed;inset:0;z-index:50;border-radius:0;padding:max(8px,env(safe-area-inset-top)) 8px 8px}
+.cell.full canvas{flex:1;min-height:0;aspect-ratio:auto;touch-action:none}
 .read{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:13.5px;line-height:1.75}
 .read summary{cursor:pointer;font-weight:700;color:var(--accent);font-size:14.5px}
 .read ul{margin:2px 0;padding-left:20px}
@@ -63,14 +72,20 @@ button,input{font:inherit;color:inherit}
   </div>
   <div class="hero" id="hero"><div class="l1"><span class="nm" id="hNm">—</span><span class="px" id="hPx"></span><span class="chg" id="hChg"></span></div><div class="say" id="hSay">載入中…</div><div class="sub" id="hSub"></div></div>
   <div class="tiles" id="tiles"></div>
-  <div class="box"><canvas id="cv"></canvas></div>
+  <div class="zbar" id="zbar"><button data-z="in">＋ 放大</button><button data-z="out">－ 縮小</button><button data-z="reset">回到最新</button><span class="msg" id="zInfo"></span><span class="msg hint">電腦：滾輪縮放、按住拖曳左右移動　手機：左右滑動移動、點一下看那天；按 ⤢ 全螢幕可以雙指縮放</span></div>
+  <div class="grid">
+    <div class="cell"><div class="ch"><b>K 線＋均線＋空方均價</b><button class="fs" title="全螢幕">⤢</button></div><canvas></canvas></div>
+    <div class="cell"><div class="ch"><b>借券力道（每日淨回補／加空）</b><button class="fs" title="全螢幕">⤢</button></div><canvas></canvas></div>
+    <div class="cell"><div class="ch"><b>放空圖／回補圖</b><button class="fs" title="全螢幕">⤢</button></div><canvas></canvas></div>
+    <div class="cell"><div class="ch"><b>借券賣出統計（累計張數）</b><button class="fs" title="全螢幕">⤢</button></div><canvas></canvas></div>
+  </div>
   <details class="read"><summary>這頁怎麼看</summary>
     <ul>
       <li><b>K 線＋均線</b>：黃色是 20 日均線（月線）、紫色是 60 日均線（季線）、藍色是 100 日均線。</li>
       <li><b>借券力道柱狀圖（每天一根）</b>＝當天「還券」減「借券賣出」（再加調整），也就是借券賣出餘額減少多少張。<b style="color:var(--up)">紅柱往上＝空方回補</b>（偏多），<b style="color:var(--down)">綠柱往下＝空方借券加碼賣出</b>（偏空）。白線是 10 日平均，看力道的方向。</li>
       <li><b>空方均價</b>（K 線上的粉紅虛線）：估算目前還沒回補的借券賣出部位平均在什麼價位賣的。每天借券賣出的張數用當天均價（最高＋最低＋收盤）÷3 計入，還券不改變均價。<b>股價站上空方均價＝借券空方整體在賠</b>，越漲越可能被迫回補（軋空）；股價在均價下方＝空方在賺。這是估算，抓得到的歷史越長越準。</li>
       <li><b>放空圖／回補圖</b>：每天的借券賣出（綠，往下）和還券（紅，往上）分開畫，看清楚是哪幾天在放空、哪幾天在回補。顏色特別亮的那幾根，就是 K 線上標 <b style="color:#1de9b6">▼空</b>、<b style="color:#ff5252">▲補</b> 的大量日：當天張數超過近 20 日平均的 2 倍，而且至少是平均成交量的 2%。</li>
-      <li><b>借券賣出統計圖</b>（最下面）：橫軸是時間、縱軸是張數，從畫面最左邊那天開始累計。<b style="color:var(--down)">綠線＝累計放空</b>（借券賣出），<b style="color:var(--up)">紅線＝累計回補</b>（還券），橘色面積＝每天的借券賣出餘額。綠線比紅線爬得快＝空方一直在加；紅線追上來＝空方在退。切換半年／一年／兩年就是換統計的起點。近 20 日新借入的張數放在上面的數字格。</li>
+      <li><b>借券賣出統計圖</b>（右下那格）：橫軸是時間、縱軸是張數，從畫面最左邊那天開始累計。<b style="color:var(--down)">綠線＝累計放空</b>（借券賣出），<b style="color:var(--up)">紅線＝累計回補</b>（還券），橘色面積＝每天的借券賣出餘額。綠線比紅線爬得快＝空方一直在加；紅線追上來＝空方在退。切換半年／一年／兩年就是換統計的起點。近 20 日新借入的張數放在上面的數字格。</li>
       <li><b>餘額是幾天成交量</b>：借券賣出餘額 ÷ 近 20 日平均成交量。數字越大，空方要回補時越可能推升股價。</li>
     </ul>
     <p class="msg" style="margin:6px 0 0">資料來自 FinMind（證交所、櫃買中心每日公布，收盤後才更新）。「主力」在這裡指借券的一方，多半是法人、大戶，資料上看不到是誰。僅供研究參考，不是投資建議。</p>
@@ -181,63 +196,72 @@ function hero(A){
     tile('均線', '站上 ' + above.length + '／3 條', 'MA20 ' + P2(A.ma20[i]) + '・MA60 ' + P2(A.ma60[i]), 'var(--ma20)');
 }
 
-/* ───── 圖：K 線＋均線／借券力道／借券統計 ───── */
-let HX = null;
+/* ───── 圖：四格（K 線＋均線、借券力道、放空／回補、借券賣出統計），共用時間軸，可以縮放、拖曳 ───── */
+let HI = null; const VIEW = { n:250, end:-1 };
 function niceStep(range, count){ const raw = range / Math.max(1, count), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
-function draw(A){
-  const c = $('cv'), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const AX = 62, W = w - AX - 4, gap = 26, top = 22, bot = 20, Ht = h - top - bot - gap * 3, H1 = Ht * 0.38, H2 = Ht * 0.15, H3 = Ht * 0.16, H4 = Ht - H1 - H2 - H3;
-  const y1 = top, y2 = y1 + H1 + gap, y3 = y2 + H2 + gap, y4 = y3 + H3 + gap;
-  const N = Math.min(+UI.rg, A.n), s0 = A.n - N, bw = W / N, X = k => (k + 0.5) * bw, cw = Math.max(1, Math.min(bw * 0.7, 9));
-  const idx = k => s0 + k;
-  const fmtY = v => Math.abs(v) < 1e-6 ? '0' : Math.abs(v) >= 1e4 ? (v / 1e4).toFixed(Math.abs(v) >= 1e5 ? 0 : 1) + '萬' : N0(v);
-  const axis = (yy, HH, lo, hi, fmt, zero) => { const Y = v => yy + (hi - v) / (hi - lo) * HH, st = niceStep(hi - lo, Math.max(2, Math.floor(HH / 45))); g.font = '11px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.textBaseline = 'middle';
-    for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st){ const y = Math.round(Y(v)) + 0.5; g.strokeStyle = zero && Math.abs(v) < st / 2 ? '#5d6676' : 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.fillStyle = '#8892a3'; g.fillText(fmt(v), W + 6, y); } return Y; };
-  const title = (yy, parts) => { g.font = '600 12px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom'; let x = 4, row = 0; for (const [t, col] of parts){ const tw = g.measureText(t).width; if (x > 4 && x + tw > W){ x = 4; row++; } const yb = yy - 5 + row * 16; if (row){ g.fillStyle = 'rgba(20,25,34,.85)'; g.fillRect(x - 2, yb - 14, tw + 4, 15); } g.fillStyle = col; g.fillText(t, x, yb); x += tw + 12; } return row; };
-  const line = (arr, Y, col, wd) => { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); let st = false; for (let k = 0; k < N; k++){ const v = arr[idx(k)]; if (!isFinite(v)){ st = false; continue; } const x = X(k), y = Y(v); st ? g.lineTo(x, y) : g.moveTo(x, y); st = true; } g.stroke(); };
-  const hk = HX != null ? Math.max(0, Math.min(N - 1, Math.floor(HX / bw))) : N - 1, hi_ = idx(hk);
-  // 1. K 線＋均線
-  let lo = Infinity, hi = -Infinity; for (let k = 0; k < N; k++){ const i = idx(k); lo = Math.min(lo, A.l[i], A.ma20[i] || Infinity, A.ma60[i] || Infinity, A.ma100[i] || Infinity, A.avg[i] || Infinity); hi = Math.max(hi, A.h[i], A.ma20[i] || -Infinity, A.ma60[i] || -Infinity, A.ma100[i] || -Infinity, A.avg[i] || -Infinity); }
-  const pd = (hi - lo) * 0.05; lo -= pd; hi += pd; const Y1 = axis(y1, H1, lo, hi, P2);
-  for (let k = 0; k < N; k++){ const i = idx(k), col = A.c[i] >= A.o[i] ? '#ef5350' : '#26a69a', x = Math.round(X(k)) + 0.5; g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(x, Y1(A.h[i])); g.lineTo(x, Y1(A.l[i])); g.stroke(); g.fillStyle = col; const a = Y1(Math.max(A.o[i], A.c[i])), b = Y1(Math.min(A.o[i], A.c[i])); g.fillRect(x - cw / 2, a, cw, Math.max(1, b - a)); }
-  line(A.ma20, Y1, '#ffd54f', 1.4); line(A.ma60, Y1, '#ce93d8', 1.4); line(A.ma100, Y1, '#4fc3f7', 1.6);
-  g.setLineDash([6, 4]); line(A.avg, Y1, '#f06292', 1.8); g.setLineDash([]);
-  // 大量放空日（K 棒上方綠▼）、大量回補日（K 棒下方紅▲）
-  const ms = Math.max(4, Math.min(7, bw * 0.9)); g.font = '600 10px "Noto Sans TC", sans-serif'; g.textAlign = 'center';
-  for (let k = 0; k < N; k++){ const i = idx(k), x = X(k);
-    if (A.mkS[i]){ const y = Y1(A.h[i]) - 4; g.fillStyle = '#1de9b6'; g.beginPath(); g.moveTo(x - ms, y - ms * 1.4); g.lineTo(x + ms, y - ms * 1.4); g.lineTo(x, y); g.closePath(); g.fill(); if (bw > 6){ g.textBaseline = 'bottom'; g.fillText('空', x, y - ms * 1.5); } }
-    if (A.mkR[i]){ const y = Y1(A.l[i]) + 4; g.fillStyle = '#ff5252'; g.beginPath(); g.moveTo(x - ms, y + ms * 1.4); g.lineTo(x + ms, y + ms * 1.4); g.lineTo(x, y); g.closePath(); g.fill(); if (bw > 6){ g.textBaseline = 'top'; g.fillText('補', x, y + ms * 1.5); } } }
-  title(y1 + 2, [[md(A.d[hi_]) + ' 收 ' + P2(A.c[hi_]), '#e3e8f0'], ['MA20 ' + P2(A.ma20[hi_]), '#ffd54f'], ['MA60 ' + P2(A.ma60[hi_]), '#ce93d8'], ['MA100 ' + P2(A.ma100[hi_]), '#4fc3f7'], ['空方均價 ' + P2(A.avg[hi_]), '#f06292']]);
-  // 2. 借券力道柱狀圖
-  let m2 = 1; for (let k = 0; k < N; k++){ const v = A.net[idx(k)]; if (isFinite(v)) m2 = Math.max(m2, Math.abs(v)); } m2 *= 1.08;
-  const Y2 = axis(y2, H2, -m2, m2, fmtY, true), z = Y2(0);
-  for (let k = 0; k < N; k++){ const v = A.net[idx(k)]; if (!isFinite(v) || !v) continue; const y = Y2(v); g.fillStyle = v > 0 ? 'rgba(239,83,80,.85)' : 'rgba(38,166,154,.85)'; g.fillRect(X(k) - cw / 2, Math.min(y, z), cw, Math.max(1, Math.abs(y - z))); }
-  line(A.net10, Y2, 'rgba(227,232,240,.8)', 1.3);
-  const hv = A.net[hi_]; title(y2, [['借券力道（張）', '#d9a85c'], [isFinite(hv) ? (hv >= 0 ? '回補 ' : '加空 ') + N0(Math.abs(hv)) : '沒有資料', isFinite(hv) ? (hv >= 0 ? '#ef5350' : '#26a69a') : '#8892a3'], ...(w < 600 ? [] : [['借券賣出 ' + N0(A.sold[hi_]) + '・還券 ' + N0(A.ret[hi_]), '#8892a3']]), ['10 日均 ' + SG(A.net10[hi_]), '#e3e8f0']]);
-  g.font = '10.5px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.fillStyle = 'rgba(239,83,80,.7)'; g.textBaseline = 'top'; g.fillText('▲ 回補（偏多）', 4, y2 + 2); g.fillStyle = 'rgba(38,166,154,.8)'; g.textBaseline = 'bottom'; g.fillText('▼ 加空（偏空）', 4, y2 + H2 - 2);
-  // 3. 哪天放空、哪天回補：還券往上（紅）、借券賣出往下（綠），分開畫
-  let m3 = 1; for (let k = 0; k < N; k++){ const i = idx(k); if (isFinite(A.sold[i])) m3 = Math.max(m3, A.sold[i], A.ret[i]); } m3 *= 1.08;
-  const Y3 = axis(y3, H3, -m3, m3, v => fmtY(Math.abs(v)), true), z3 = Y3(0);
-  for (let k = 0; k < N; k++){ const i = idx(k); if (!isFinite(A.sold[i])) continue; const x = X(k) - cw / 2;
-    if (A.ret[i] > 0){ const y = Y3(A.ret[i]); g.fillStyle = A.mkR[i] ? '#ff5252' : 'rgba(239,83,80,.55)'; g.fillRect(x, y, cw, Math.max(1, z3 - y)); }
-    if (A.sold[i] > 0){ const y = Y3(-A.sold[i]); g.fillStyle = A.mkS[i] ? '#1de9b6' : 'rgba(38,166,154,.55)'; g.fillRect(x, z3, cw, Math.max(1, y - z3)); } }
-  title(y3, [['回補圖（還券）' + (isFinite(A.ret[hi_]) ? ' ' + N0(A.ret[hi_]) + ' 張' : ''), '#ef5350'], ['放空圖（借券賣出）' + (isFinite(A.sold[hi_]) ? ' ' + N0(A.sold[hi_]) + ' 張' : ''), '#26a69a']]);
-  g.font = '10.5px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.fillStyle = 'rgba(239,83,80,.75)'; g.textBaseline = 'top'; g.fillText('▲ 還券（回補）', 4, y3 + 2); g.fillStyle = 'rgba(38,166,154,.85)'; g.textBaseline = 'bottom'; g.fillText('▼ 借券賣出（放空）', 4, y3 + H3 - 2);
-  // 4. 借券賣出統計：從畫面最左邊那天開始，一路累計借券賣出（放空）和還券（回補）的張數，加上每天的餘額
-  const cs = new Array(A.n).fill(NaN), cr = new Array(A.n).fill(NaN); let ts = 0, tr = 0;
-  for (let k = 0; k < N; k++){ const i = idx(k); if (isFinite(A.sold[i])){ ts += A.sold[i]; tr += A.ret[i]; } cs[i] = ts; cr[i] = tr; }
-  let m4 = 1; for (let k = 0; k < N; k++){ const i = idx(k); m4 = Math.max(m4, cs[i], cr[i], isFinite(A.bal[i]) ? A.bal[i] : 0); } m4 *= 1.08;
-  const Y4 = axis(y4, H4, 0, m4, fmtY);
-  g.beginPath(); let st = false, xe = 0; for (let k = 0; k < N; k++){ const v = A.bal[idx(k)]; if (!isFinite(v)) continue; const x = X(k); if (!st){ g.moveTo(x, Y4(0)); st = true; } g.lineTo(x, Y4(v)); xe = x; } if (st){ g.lineTo(xe, Y4(0)); g.closePath(); g.fillStyle = 'rgba(255,138,101,.22)'; g.fill(); }
-  line(A.bal, Y4, '#ff8a65', 1.6); line(cs, Y4, '#26a69a', 2); line(cr, Y4, '#ef5350', 2);
-  const tr4 = title(y4, [['借券賣出統計（' + md(A.d[s0]) + ' 起累計）', '#d9a85c'], ['累計放空 ' + N0(cs[hi_]) + ' 張', '#26a69a'], ['累計回補 ' + N0(cr[hi_]) + ' 張', '#ef5350'], ['餘額 ' + N0(A.bal[hi_]) + ' 張', '#ff8a65']]);
-  { const i = A.n - 1, net = cs[i] - cr[i]; g.font = '600 11.5px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; const t = '這段期間：放空 ' + N0(cs[i]) + '、回補 ' + N0(cr[i]) + '，淨' + (net >= 0 ? '增加 ' : '減少 ') + N0(Math.abs(net)) + ' 張', tw = g.measureText(t).width; const yt = y4 + 2 + tr4 * 16; g.fillStyle = 'rgba(20,25,34,.85)'; g.fillRect(2, yt, tw + 8, 17); g.fillStyle = net >= 0 ? '#26a69a' : '#ef5350'; g.fillText(t, 6, yt + 2); }
-  // 日期
-  g.fillStyle = '#5d6676'; g.font = '10.5px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'top'; const ev = Math.max(1, Math.ceil(80 / bw));
-  for (let k = N - 1; k >= 0; k -= ev){ const d = A.d[idx(k)]; g.fillText(N > 260 ? d.slice(2, 7).replace('-', '/') : md(d), X(k), y4 + H4 + 4); }
-  // 十字線
-  if (HX != null){ const x = Math.round(X(hk)) + 0.5; g.strokeStyle = 'rgba(227,232,240,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y1); g.lineTo(x, y4 + H4); g.stroke(); }
+const fmtY = v => Math.abs(v) < 1e-6 ? '0' : Math.abs(v) >= 1e4 ? (v / 1e4).toFixed(Math.abs(v) >= 1e5 ? 0 : 1) + '萬' : N0(v);
+const CV = [...document.querySelectorAll('.cell canvas')];
+function clampView(A){ VIEW.n = Math.max(20, Math.min(A.n, Math.round(VIEW.n))); if (VIEW.end < 0) VIEW.end = A.n - 1; VIEW.end = Math.max(VIEW.n - 1, Math.min(A.n - 1, Math.round(VIEW.end))); }
+function frame(cv){
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const AX = 58, W = w - AX - 2, n = VIEW.n, s0 = VIEW.end - n + 1, bw = W / n;
+  const F = { g, w, h, W, n, s0, bw, X:k => (k + 0.5) * bw, cw:Math.max(1, Math.min(bw * 0.72, 14)), idx:k => s0 + k, bot:h - 18 };
+  F.hi = HI != null && HI >= s0 && HI <= VIEW.end ? HI : VIEW.end;
+  return F;
 }
+function title(F, parts){ const g = F.g; g.font = '600 12px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; let x = 4, row = 0;
+  for (const [t, col] of parts){ const tw = g.measureText(t).width; if (x > 4 && x + tw > F.W){ x = 4; row++; } g.fillStyle = col; g.fillText(t, x, 4 + row * 16); x += tw + 12; } return 4 + (row + 1) * 16 + 4; }
+function axis(F, yy, HH, lo, hi, fmt, zero){ const g = F.g, Y = v => yy + (hi - v) / (hi - lo) * HH, st = niceStep(hi - lo, Math.max(2, Math.floor(HH / 50))); g.font = '11px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st){ const y = Math.round(Y(v)) + 0.5; g.strokeStyle = zero && Math.abs(v) < st / 2 ? '#5d6676' : 'rgba(255,255,255,.05)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, y); g.lineTo(F.W, y); g.stroke(); g.fillStyle = '#8892a3'; g.fillText(fmt(v), F.W + 5, y); } return Y; }
+function line(F, arr, Y, col, wd){ const g = F.g; g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); let st = false; for (let k = 0; k < F.n; k++){ const v = arr[F.idx(k)]; if (!isFinite(v)){ st = false; continue; } const x = F.X(k), y = Y(v); st ? g.lineTo(x, y) : g.moveTo(x, y); st = true; } g.stroke(); }
+function dates(F, A, y0){ const g = F.g; g.fillStyle = '#5d6676'; g.font = '10.5px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'top'; const ev = Math.max(1, Math.ceil(76 / F.bw));
+  for (let k = F.n - 1; k >= 0; k -= ev){ const d = A.d[F.idx(k)]; g.fillText(F.n > 260 ? d.slice(2, 7).replace('-', '/') : md(d), Math.max(20, Math.min(F.W - 20, F.X(k))), F.bot + 3); }
+  if (HI != null && HI >= F.s0 && HI <= VIEW.end){ const x = Math.round(F.X(HI - F.s0)) + 0.5; g.strokeStyle = 'rgba(227,232,240,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, F.bot); g.stroke(); } }
+function side(F, txt, col, y, base){ const g = F.g; g.font = '10.5px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.textBaseline = base; g.fillStyle = col; g.fillText(txt, 4, y); }
+
+function pane0(A, F){ const g = F.g, h = F.hi;
+  const t = title(F, [[md(A.d[h]) + ' 收 ' + P2(A.c[h]), '#e3e8f0'], ['MA20 ' + P2(A.ma20[h]), '#ffd54f'], ['MA60 ' + P2(A.ma60[h]), '#ce93d8'], ['MA100 ' + P2(A.ma100[h]), '#4fc3f7'], ['空方均價 ' + P2(A.avg[h]), '#f06292']]);
+  let lo = Infinity, hi = -Infinity; for (let k = 0; k < F.n; k++){ const i = F.idx(k); for (const v of [A.l[i], A.h[i], A.ma20[i], A.ma60[i], A.ma100[i], A.avg[i]]) if (isFinite(v)){ lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+  const pd = (hi - lo) * 0.06 || 1; lo -= pd; hi += pd; const Y = axis(F, t, F.bot - t, lo, hi, P2);
+  for (let k = 0; k < F.n; k++){ const i = F.idx(k), col = A.c[i] >= A.o[i] ? '#ef5350' : '#26a69a', x = Math.round(F.X(k)) + 0.5; g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(x, Y(A.h[i])); g.lineTo(x, Y(A.l[i])); g.stroke(); g.fillStyle = col; const a = Y(Math.max(A.o[i], A.c[i])), b = Y(Math.min(A.o[i], A.c[i])); g.fillRect(x - F.cw / 2, a, F.cw, Math.max(1, b - a)); }
+  line(F, A.ma20, Y, '#ffd54f', 1.4); line(F, A.ma60, Y, '#ce93d8', 1.4); line(F, A.ma100, Y, '#4fc3f7', 1.6);
+  g.setLineDash([6, 4]); line(F, A.avg, Y, '#f06292', 1.8); g.setLineDash([]);
+  const ms = Math.max(3.5, Math.min(7, F.bw * 0.9)); g.font = '600 10px "Noto Sans TC", sans-serif'; g.textAlign = 'center';
+  for (let k = 0; k < F.n; k++){ const i = F.idx(k), x = F.X(k);
+    if (A.mkS[i]){ const y = Y(A.h[i]) - 4; g.fillStyle = '#1de9b6'; g.beginPath(); g.moveTo(x - ms, y - ms * 1.4); g.lineTo(x + ms, y - ms * 1.4); g.lineTo(x, y); g.closePath(); g.fill(); if (F.bw > 6){ g.textBaseline = 'bottom'; g.fillText('空', x, y - ms * 1.5); } }
+    if (A.mkR[i]){ const y = Y(A.l[i]) + 4; g.fillStyle = '#ff5252'; g.beginPath(); g.moveTo(x - ms, y + ms * 1.4); g.lineTo(x + ms, y + ms * 1.4); g.lineTo(x, y); g.closePath(); g.fill(); if (F.bw > 6){ g.textBaseline = 'top'; g.fillText('補', x, y + ms * 1.5); } } }
+  dates(F, A, t); }
+function pane1(A, F){ const g = F.g, h = F.hi, hv = A.net[h];
+  const t = title(F, [[md(A.d[h]), '#e3e8f0'], [isFinite(hv) ? (hv >= 0 ? '回補 ' : '加空 ') + N0(Math.abs(hv)) + ' 張' : '沒有資料', isFinite(hv) ? (hv >= 0 ? '#ef5350' : '#26a69a') : '#8892a3'], ['10 日均 ' + SG(A.net10[h]), '#e3e8f0']]);
+  let m = 1; for (let k = 0; k < F.n; k++){ const v = A.net[F.idx(k)]; if (isFinite(v)) m = Math.max(m, Math.abs(v)); } m *= 1.1;
+  const Y = axis(F, t, F.bot - t, -m, m, fmtY, true), z = Y(0);
+  for (let k = 0; k < F.n; k++){ const v = A.net[F.idx(k)]; if (!isFinite(v) || !v) continue; const y = Y(v); g.fillStyle = v > 0 ? 'rgba(239,83,80,.85)' : 'rgba(38,166,154,.85)'; g.fillRect(F.X(k) - F.cw / 2, Math.min(y, z), F.cw, Math.max(1, Math.abs(y - z))); }
+  line(F, A.net10, Y, 'rgba(227,232,240,.85)', 1.4);
+  side(F, '▲ 回補（偏多）', 'rgba(239,83,80,.75)', t + 2, 'top'); side(F, '▼ 加空（偏空）', 'rgba(38,166,154,.85)', F.bot - 2, 'bottom'); dates(F, A, t); }
+function pane2(A, F){ const g = F.g, h = F.hi;
+  const t = title(F, [[md(A.d[h]), '#e3e8f0'], ['回補（還券）' + (isFinite(A.ret[h]) ? ' ' + N0(A.ret[h]) + ' 張' : ''), '#ef5350'], ['放空（借券賣出）' + (isFinite(A.sold[h]) ? ' ' + N0(A.sold[h]) + ' 張' : ''), '#26a69a']]);
+  let m = 1; for (let k = 0; k < F.n; k++){ const i = F.idx(k); if (isFinite(A.sold[i])) m = Math.max(m, A.sold[i], A.ret[i]); } m *= 1.1;
+  const Y = axis(F, t, F.bot - t, -m, m, v => fmtY(Math.abs(v)), true), z = Y(0);
+  for (let k = 0; k < F.n; k++){ const i = F.idx(k); if (!isFinite(A.sold[i])) continue; const x = F.X(k) - F.cw / 2;
+    if (A.ret[i] > 0){ const y = Y(A.ret[i]); g.fillStyle = A.mkR[i] ? '#ff5252' : 'rgba(239,83,80,.55)'; g.fillRect(x, y, F.cw, Math.max(1, z - y)); }
+    if (A.sold[i] > 0){ const y = Y(-A.sold[i]); g.fillStyle = A.mkS[i] ? '#1de9b6' : 'rgba(38,166,154,.55)'; g.fillRect(x, z, F.cw, Math.max(1, y - z)); } }
+  side(F, '▲ 還券（回補）', 'rgba(239,83,80,.75)', t + 2, 'top'); side(F, '▼ 借券賣出（放空）', 'rgba(38,166,154,.85)', F.bot - 2, 'bottom'); dates(F, A, t); }
+function pane3(A, F){ const g = F.g, h = F.hi;
+  const cs = new Array(A.n).fill(NaN), cr = new Array(A.n).fill(NaN); let ts = 0, tr = 0;
+  for (let k = 0; k < F.n; k++){ const i = F.idx(k); if (isFinite(A.sold[i])){ ts += A.sold[i]; tr += A.ret[i]; } cs[i] = ts; cr[i] = tr; }
+  const e = VIEW.end, net = cs[e] - cr[e];
+  const t = title(F, [[md(A.d[F.s0]) + '～' + md(A.d[h]) + ' 累計', '#d9a85c'], ['放空 ' + N0(cs[h]), '#26a69a'], ['回補 ' + N0(cr[h]), '#ef5350'], ['餘額 ' + N0(A.bal[h]) + ' 張', '#ff8a65']]);
+  let m = 1; for (let k = 0; k < F.n; k++){ const i = F.idx(k); m = Math.max(m, cs[i], cr[i], isFinite(A.bal[i]) ? A.bal[i] : 0); } m *= 1.1;
+  const y0 = t + 20, Y = axis(F, y0, F.bot - y0, 0, m, fmtY);
+  g.beginPath(); let st = false, xe = 0; for (let k = 0; k < F.n; k++){ const v = A.bal[F.idx(k)]; if (!isFinite(v)) continue; const x = F.X(k); if (!st){ g.moveTo(x, Y(0)); st = true; } g.lineTo(x, Y(v)); xe = x; } if (st){ g.lineTo(xe, Y(0)); g.closePath(); g.fillStyle = 'rgba(255,138,101,.22)'; g.fill(); }
+  line(F, A.bal, Y, '#ff8a65', 1.6); line(F, cs, Y, '#26a69a', 2); line(F, cr, Y, '#ef5350', 2);
+  g.font = '600 11.5px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = net >= 0 ? '#26a69a' : '#ef5350';
+  g.fillText('畫面這段期間：放空 ' + N0(cs[e]) + '、回補 ' + N0(cr[e]) + '，淨' + (net >= 0 ? '增加 ' : '減少 ') + N0(Math.abs(net)) + ' 張', 4, t);
+  dates(F, A, y0); }
+const PAINT = [pane0, pane1, pane2, pane3];
+function draw(A){ clampView(A); CV.forEach((cv, k) => { if (cv.clientWidth) PAINT[k](A, frame(cv)); }); $('zInfo').textContent = md(A.d[VIEW.end - VIEW.n + 1]) + '～' + md(A.d[VIEW.end]) + '・' + VIEW.n + ' 根'; }
+let rafP = 0; const redraw = () => { if (!rafP) rafP = requestAnimationFrame(() => { rafP = 0; if (CUR) draw(CUR); }); };
+function zoomAt(f, factor){ if (!CUR) return; const s0 = VIEW.end - VIEW.n + 1, anchor = s0 + f * VIEW.n; VIEW.n = Math.max(20, Math.min(CUR.n, VIEW.n * factor)); VIEW.end = anchor - f * VIEW.n + VIEW.n - 1; clampView(CUR); redraw(); }
 
 /* ───── 流程 ───── */
 const UI = Object.assign({ id:'2330', rg:'250' }, LS.get('cp:ui', {}));
@@ -248,7 +272,7 @@ async function show(id){
   if (busy) return; busy = true; $('msg').textContent = '讀取 ' + id + '…'; $('msg').className = 'msg';
   try { if (!token()) throw new Error('找不到 FinMind 憑證：請先在戰神看盤「設定」貼上');
     CUR = build(await loadStock(id)); UI.id = id; LS.set('cp:ui', UI); $('q').value = id + (NAMES.get(id) ? ' ' + NAMES.get(id) : ''); $('toZs').href = 'zhanshen-me.html';
-    history.replaceState(null, '', '?id=' + id); hero(CUR); draw(CUR);
+    history.replaceState(null, '', '?id=' + id); HI = null; VIEW.n = +UI.rg; VIEW.end = -1; hero(CUR); draw(CUR);
     $('msg').textContent = CUR.hasSbl ? '' : '這檔沒有借券賣出資料'; }
   catch (e){ $('msg').textContent = '⚠ ' + e.message; $('msg').className = 'msg err'; if (!CUR) $('hSay').textContent = '⚠ ' + e.message; }
   finally { busy = false; }
@@ -256,10 +280,27 @@ async function show(id){
 function go(){ const id = parseQ($('q').value); if (!id){ $('msg').textContent = '找不到這檔'; $('msg').className = 'msg err'; return; } show(id); }
 $('go').addEventListener('click', go); $('q').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 $('q').addEventListener('change', () => { if (/^\d{4,6}[A-Z]?\s/.test($('q').value)) go(); });
-$('rgSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; UI.rg = b.dataset.v; LS.set('cp:ui', UI); segs(); HX = null; if (CUR) draw(CUR); });
-$('cv').addEventListener('pointermove', e => { const r = e.target.getBoundingClientRect(); HX = e.clientX - r.left; if (CUR) draw(CUR); });
-$('cv').addEventListener('pointerleave', () => { HX = null; if (CUR) draw(CUR); });
-window.addEventListener('resize', () => { if (CUR) draw(CUR); });
+$('rgSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; UI.rg = b.dataset.v; LS.set('cp:ui', UI); segs(); HI = null; VIEW.n = +UI.rg; VIEW.end = -1; redraw(); });
+$('zbar').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !CUR) return; if (b.dataset.z === 'in') zoomAt(1, 1 / 1.5); else if (b.dataset.z === 'out') zoomAt(1, 1.5); else { VIEW.n = +UI.rg; VIEW.end = -1; HI = null; redraw(); } });
+// 滑鼠：滾輪縮放、按住拖曳左右移動、移過去看那天的數字；手機：左右滑動移動、點一下看那天；全螢幕時可以雙指縮放
+const PTR = new Map(); let drag = null, pinch = null;
+for (const cv of CV){
+  cv.addEventListener('wheel', e => { if (!CUR) return; e.preventDefault(); const r = cv.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width - 60))); zoomAt(f, e.deltaY > 0 ? 1.15 : 1 / 1.15); }, { passive:false });
+  cv.addEventListener('pointerdown', e => { PTR.set(e.pointerId, e.clientX); if (PTR.size === 2){ const xs = [...PTR.values()]; pinch = { d:Math.abs(xs[0] - xs[1]) || 1, n:VIEW.n }; drag = null; return; } drag = { x:e.clientX, y:e.clientY, end:VIEW.end, moved:false }; try { cv.setPointerCapture(e.pointerId); } catch (er){} });
+  cv.addEventListener('pointermove', e => { if (!CUR) return; const r = cv.getBoundingClientRect(), F = { W:r.width - 60 }, bw = F.W / VIEW.n;
+    if (PTR.has(e.pointerId)) PTR.set(e.pointerId, e.clientX);
+    if (pinch && PTR.size === 2){ const xs = [...PTR.values()], d = Math.abs(xs[0] - xs[1]) || 1; VIEW.n = pinch.n * pinch.d / d; clampView(CUR); redraw(); return; }
+    if (drag && (e.buttons || e.pointerType !== 'mouse')){ const dx = e.clientX - drag.x; if (Math.abs(dx) > 6) drag.moved = true; if (drag.moved){ VIEW.end = drag.end - dx / bw; clampView(CUR); redraw(); } return; }
+    if (e.pointerType === 'mouse'){ HI = VIEW.end - VIEW.n + 1 + Math.max(0, Math.min(VIEW.n - 1, Math.floor((e.clientX - r.left) / bw))); redraw(); } });
+  const up = e => { const r = cv.getBoundingClientRect(); if (drag && !drag.moved && e.type === 'pointerup' && CUR){ const bw = (r.width - 60) / VIEW.n, k = Math.floor((e.clientX - r.left) / bw); HI = k >= 0 && k < VIEW.n ? VIEW.end - VIEW.n + 1 + k : null; redraw(); } PTR.delete(e.pointerId); if (PTR.size < 2) pinch = null; drag = null; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !drag){ HI = null; redraw(); } });
+}
+// 全螢幕：點右上角 ⤢
+document.querySelectorAll('.cell .fs').forEach(b => b.addEventListener('click', () => { const c = b.closest('.cell'), on = !c.classList.contains('full'); document.querySelectorAll('.cell.full').forEach(x => { x.classList.remove('full'); x.querySelector('.fs').textContent = '⤢'; });
+  if (on){ c.classList.add('full'); b.textContent = '✕'; } document.body.style.overflow = on ? 'hidden' : ''; redraw(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ const c = document.querySelector('.cell.full'); if (c) c.querySelector('.fs').click(); } });
+window.addEventListener('resize', redraw);
 segs(); $('q').value = UI.id; loadNames().then(() => { if (CUR) $('q').value = CUR.id + ' ' + (NAMES.get(CUR.id) || ''); hero && CUR && hero(CUR); }); show(UI.id);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
