@@ -18,7 +18,7 @@
 <style>
 /* 籌碼面看盤：K 線＋MA20／60／100、每日借券力道柱狀圖、借券統計圖，共用同一條時間軸 */
 :root{ --bg:#0d1016; --panel:#141922; --line:#252d3a; --line2:#323c4c; --fg:#e3e8f0; --muted:#8892a3; --dim:#5d6676; --accent:#d9a85c;
-  --up:#ef5350; --down:#26a69a; --ma20:#ffd54f; --ma60:#ce93d8; --ma100:#4fc3f7; --bal:#ff8a65; --lend:#9ccc65;
+  --up:#ef5350; --down:#26a69a; --ma20:#ffd54f; --ma60:#ce93d8; --ma100:#4fc3f7; --bal:#ff8a65; --lend:#9ccc65; --avg:#f06292;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace; --sans:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif; color-scheme:dark; }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--sans)}
@@ -40,14 +40,14 @@ button,input{font:inherit;color:inherit}
 .hero .nm{font-size:18px;font-weight:700} .hero .px{font:700 28px var(--mono)} .hero .chg{font:600 15px var(--mono)}
 .hero .say{font-size:15px;font-weight:600;margin-top:4px;line-height:1.6}
 .hero .sub{font-size:13px;color:var(--muted);margin-top:2px;line-height:1.7}
-.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:10px}
-@media (max-width:900px){ .tiles{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.tiles{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-top:10px}
+@media (max-width:1200px){ .tiles{grid-template-columns:repeat(4,minmax(0,1fr))} }
 @media (max-width:480px){ .tiles{grid-template-columns:repeat(2,minmax(0,1fr))} .hero .px{font-size:24px} }
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;border-top:3px solid var(--dim)}
 .tile .k{font-size:12px;color:var(--muted)} .tile .v{font:700 19px var(--mono);white-space:nowrap} .tile .s{font-size:11.5px;color:var(--dim)}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;margin-top:10px}
-#cv{width:100%;height:820px;display:block;touch-action:pan-y}
-@media (max-width:700px){ #cv{height:700px} }
+#cv{width:100%;height:1000px;display:block;touch-action:pan-y}
+@media (max-width:700px){ #cv{height:880px} }
 .read{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:12px;font-size:13.5px;line-height:1.75}
 .read summary{cursor:pointer;font-weight:700;color:var(--accent);font-size:14.5px}
 .read ul{margin:2px 0;padding-left:20px}
@@ -68,6 +68,8 @@ button,input{font:inherit;color:inherit}
     <ul>
       <li><b>K 線＋均線</b>：黃色是 20 日均線（月線）、紫色是 60 日均線（季線）、藍色是 100 日均線。</li>
       <li><b>借券力道柱狀圖（每天一根）</b>＝當天「還券」減「借券賣出」（再加調整），也就是借券賣出餘額減少多少張。<b style="color:var(--up)">紅柱往上＝空方回補</b>（偏多），<b style="color:var(--down)">綠柱往下＝空方借券加碼賣出</b>（偏空）。白線是 10 日平均，看力道的方向。</li>
+      <li><b>空方均價</b>（K 線上的粉紅虛線）：估算目前還沒回補的借券賣出部位平均在什麼價位賣的。每天借券賣出的張數用當天均價（最高＋最低＋收盤）÷3 計入，還券不改變均價。<b>股價站上空方均價＝借券空方整體在賠</b>，越漲越可能被迫回補（軋空）；股價在均價下方＝空方在賺。這是估算，抓得到的歷史越長越準。</li>
+      <li><b>放空圖／回補圖</b>：每天的借券賣出（綠，往下）和還券（紅，往上）分開畫，看清楚是哪幾天在放空、哪幾天在回補。顏色特別亮的那幾根，就是 K 線上標 <b style="color:#1de9b6">▼空</b>、<b style="color:#ff5252">▲補</b> 的大量日：當天張數超過近 20 日平均的 2 倍，而且至少是平均成交量的 2%。</li>
       <li><b>借券統計圖</b>：橘色面積是<b>借券賣出餘額</b>（借來、已經賣掉、還沒還的張數），餘額一路減少代表空方在退場；綠線是<b>近 20 日新借入的張數</b>，等於還沒打出去的子彈，突然暴增要留意後面可能借券賣出。</li>
       <li><b>餘額是幾天成交量</b>：借券賣出餘額 ÷ 近 20 日平均成交量。數字越大，空方要回補時越可能推升股價。</li>
     </ul>
@@ -132,6 +134,18 @@ function build(S){
   A.net10 = []; for (let i = 0; i < n; i++){ let s = 0, k = 0; for (let j = Math.max(0, i - 9); j <= i; j++) if (isFinite(A.net[j])){ s += A.net[j]; k++; } A.net10[i] = k ? s / k : NaN; }
   A.lend20 = []; let s = 0; for (let i = 0; i < n; i++){ s += A.lendV[i]; if (i >= 20) s -= A.lendV[i - 20]; A.lend20[i] = s; }
   A.v20 = sma(S.v, 20);
+  // 空方均價（估算）：每天借券賣出的張數用當天均價（高＋低＋收）÷3 計入成本，還券不改變均價（加權平均成本法）
+  A.avg = []; let avg = NaN, hold = 0;
+  for (let i = 0; i < n; i++){ const r = S.sbl[S.d[i]], tp = (S.h[i] + S.l[i] + S.c[i]) / 3;
+    if (r){ if (!isFinite(avg)){ avg = tp; hold = r[0]; }
+      const add = r[1] + Math.max(0, r[3]); if (add > 0 && hold + add > 0) avg = (avg * Math.max(0, hold) + tp * add) / (Math.max(0, hold) + add);
+      hold = r[4]; if (hold <= 0) avg = NaN; }
+    A.avg[i] = hold > 0 ? avg : NaN; }
+  // 大量放空日、大量回補日：當天張數超過近 20 日平均 2 倍，而且至少是 20 日平均成交量的 2%
+  A.mkS = []; A.mkR = [];
+  for (let i = 0; i < n; i++){ const ms = sumN(A.sold, i - 1, 20) / 20, mr = sumN(A.ret, i - 1, 20) / 20, floor = (A.v20[i] || 0) * 0.02;
+    A.mkS[i] = isFinite(A.sold[i]) && A.sold[i] > 2 * ms && A.sold[i] > floor && A.sold[i] > 0;
+    A.mkR[i] = isFinite(A.ret[i]) && A.ret[i] > 2 * mr && A.ret[i] > floor && A.ret[i] > 0; }
   return A;
 }
 const sumN = (a, i, k) => { let s = 0, m = 0; for (let j = Math.max(0, i - k + 1); j <= i; j++) if (isFinite(a[j])){ s += a[j]; m++; } return m ? s : NaN; };
@@ -150,7 +164,9 @@ function hero(A){
   else if (s5 < 0){ say = '近 20 日空方回補 ' + N0(s20) + ' 張，但近 5 日又加空 ' + N0(-s5) + ' 張：回補告一段落，要留意'; col = 'var(--accent)'; }
   else { say = '近 5 日借券賣出餘額沒有變化'; col = 'var(--dim)'; }
   $('hero').style.borderLeftColor = col; $('hSay').textContent = say;
+  const av = A.avg[i], pl = isFinite(av) ? (av - c) / av * 100 : NaN;   // 空方帳面損益（正＝賺）
   $('hSub').textContent = (above.length === 3 ? '股價站上 20、60、100 日均線（多頭排列區）' : above.length ? '股價站上 ' + above.join('、') + ' 日均線，還在 ' + ['20', '60', '100'].filter(x => !above.includes(x)).join('、') + ' 日均線下方' : '股價在 20、60、100 日均線下方') +
+    (isFinite(pl) ? '・空方均價約 ' + P2(av) + '，' + (pl < 0 ? '現價比均價高 ' + (-pl).toFixed(1) + '%：借券空方帳面虧損，越漲越有回補（軋空）壓力' : '現價比均價低 ' + pl.toFixed(1) + '%：借券空方帳面獲利，比較不急著回補') : '') +
     (A.hasLend ? '・近 20 日新借入 ' + N0(A.lend20[i]) + ' 張' : '') + '・資料到 ' + md(A.d[i]);
   const tile = (k, v, s, col) => '<div class="tile" style="border-top-color:' + col + '"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="s">' + (s || '') + '</div></div>';
   const j = (() => { for (let k = i; k >= 0; k--) if (isFinite(A.net[k])) return k; return i; })();
@@ -160,6 +176,8 @@ function hero(A){
     tile('借券賣出餘額', N0(bal), '近 20 日 ' + (isFinite(bal20) && bal20 > 0 ? ((bal / bal20 - 1) * 100 >= 0 ? '+' : '') + ((bal / bal20 - 1) * 100).toFixed(1) + '%' : '—'), 'var(--bal)') +
     tile('餘額＝幾天成交量', isFinite(dtc) ? dtc.toFixed(1) + ' 天' : '—', '÷ 近 20 日平均量', 'var(--bal)') +
     tile('近 20 日新借入', A.hasLend ? N0(A.lend20[i]) : '—', A.hasLend ? '今天 ' + N0(A.lendV[i]) + ' 張' + (isFinite(A.fee[i]) ? '・費率 ' + A.fee[i].toFixed(2) + '%' : '') : '沒有資料', 'var(--lend)') +
+    tile('空方均價（估）', P2(av), isFinite(pl) ? (pl < 0 ? '空方虧 ' + (-pl).toFixed(1) + '%' : '空方賺 ' + pl.toFixed(1) + '%') : '', 'var(--avg)') +
+    tile('近 20 日大量日', '放空 ' + A.mkS.slice(-20).filter(Boolean).length + '／回補 ' + A.mkR.slice(-20).filter(Boolean).length, '天（K 線上的▼▲）', 'var(--dim)') +
     tile('均線', '站上 ' + above.length + '／3 條', 'MA20 ' + P2(A.ma20[i]) + '・MA60 ' + P2(A.ma60[i]), 'var(--ma20)');
 }
 
@@ -168,22 +186,28 @@ let HX = null;
 function niceStep(range, count){ const raw = range / Math.max(1, count), p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p; }
 function draw(A){
   const c = $('cv'), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight; c.width = w * dpr; c.height = h * dpr; const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const AX = 62, W = w - AX - 4, gap = 26, top = 22, bot = 20, Ht = h - top - bot - gap * 2, H1 = Ht * 0.52, H2 = Ht * 0.24, H3 = Ht - H1 - H2;
-  const y1 = top, y2 = y1 + H1 + gap, y3 = y2 + H2 + gap;
+  const AX = 62, W = w - AX - 4, gap = 26, top = 22, bot = 20, Ht = h - top - bot - gap * 3, H1 = Ht * 0.42, H2 = Ht * 0.17, H3 = Ht * 0.19, H4 = Ht - H1 - H2 - H3;
+  const y1 = top, y2 = y1 + H1 + gap, y3 = y2 + H2 + gap, y4 = y3 + H3 + gap;
   const N = Math.min(+UI.rg, A.n), s0 = A.n - N, bw = W / N, X = k => (k + 0.5) * bw, cw = Math.max(1, Math.min(bw * 0.7, 9));
   const idx = k => s0 + k;
-  const fmtY = v => Math.abs(v) >= 1e4 ? (v / 1e4).toFixed(Math.abs(v) >= 1e5 ? 0 : 1) + '萬' : N0(v);
+  const fmtY = v => Math.abs(v) < 1e-6 ? '0' : Math.abs(v) >= 1e4 ? (v / 1e4).toFixed(Math.abs(v) >= 1e5 ? 0 : 1) + '萬' : N0(v);
   const axis = (yy, HH, lo, hi, fmt, zero) => { const Y = v => yy + (hi - v) / (hi - lo) * HH, st = niceStep(hi - lo, Math.max(2, Math.floor(HH / 45))); g.font = '11px "IBM Plex Mono", monospace'; g.textAlign = 'left'; g.textBaseline = 'middle';
     for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st){ const y = Math.round(Y(v)) + 0.5; g.strokeStyle = zero && Math.abs(v) < st / 2 ? '#5d6676' : 'rgba(255,255,255,.05)'; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); g.fillStyle = '#8892a3'; g.fillText(fmt(v), W + 6, y); } return Y; };
-  const title = (yy, parts) => { g.font = '600 12px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom'; let x = 4; for (const [t, col] of parts){ g.fillStyle = col; g.fillText(t, x, yy - 5); x += g.measureText(t).width + 12; } };
+  const title = (yy, parts) => { g.font = '600 12px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.textBaseline = 'bottom'; let x = 4, row = 0; for (const [t, col] of parts){ const tw = g.measureText(t).width; if (x > 4 && x + tw > W){ x = 4; row++; } const yb = yy - 5 + row * 16; if (row){ g.fillStyle = 'rgba(20,25,34,.85)'; g.fillRect(x - 2, yb - 14, tw + 4, 15); } g.fillStyle = col; g.fillText(t, x, yb); x += tw + 12; } };
   const line = (arr, Y, col, wd) => { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); let st = false; for (let k = 0; k < N; k++){ const v = arr[idx(k)]; if (!isFinite(v)){ st = false; continue; } const x = X(k), y = Y(v); st ? g.lineTo(x, y) : g.moveTo(x, y); st = true; } g.stroke(); };
   const hk = HX != null ? Math.max(0, Math.min(N - 1, Math.floor(HX / bw))) : N - 1, hi_ = idx(hk);
   // 1. K 線＋均線
-  let lo = Infinity, hi = -Infinity; for (let k = 0; k < N; k++){ const i = idx(k); lo = Math.min(lo, A.l[i], A.ma20[i] || Infinity, A.ma60[i] || Infinity, A.ma100[i] || Infinity); hi = Math.max(hi, A.h[i], A.ma20[i] || -Infinity, A.ma60[i] || -Infinity, A.ma100[i] || -Infinity); }
+  let lo = Infinity, hi = -Infinity; for (let k = 0; k < N; k++){ const i = idx(k); lo = Math.min(lo, A.l[i], A.ma20[i] || Infinity, A.ma60[i] || Infinity, A.ma100[i] || Infinity, A.avg[i] || Infinity); hi = Math.max(hi, A.h[i], A.ma20[i] || -Infinity, A.ma60[i] || -Infinity, A.ma100[i] || -Infinity, A.avg[i] || -Infinity); }
   const pd = (hi - lo) * 0.05; lo -= pd; hi += pd; const Y1 = axis(y1, H1, lo, hi, P2);
   for (let k = 0; k < N; k++){ const i = idx(k), col = A.c[i] >= A.o[i] ? '#ef5350' : '#26a69a', x = Math.round(X(k)) + 0.5; g.strokeStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(x, Y1(A.h[i])); g.lineTo(x, Y1(A.l[i])); g.stroke(); g.fillStyle = col; const a = Y1(Math.max(A.o[i], A.c[i])), b = Y1(Math.min(A.o[i], A.c[i])); g.fillRect(x - cw / 2, a, cw, Math.max(1, b - a)); }
   line(A.ma20, Y1, '#ffd54f', 1.4); line(A.ma60, Y1, '#ce93d8', 1.4); line(A.ma100, Y1, '#4fc3f7', 1.6);
-  title(y1 + 2, [[md(A.d[hi_]) + ' 收 ' + P2(A.c[hi_]), '#e3e8f0'], ['MA20 ' + P2(A.ma20[hi_]), '#ffd54f'], ['MA60 ' + P2(A.ma60[hi_]), '#ce93d8'], ['MA100 ' + P2(A.ma100[hi_]), '#4fc3f7']]);
+  g.setLineDash([6, 4]); line(A.avg, Y1, '#f06292', 1.8); g.setLineDash([]);
+  // 大量放空日（K 棒上方綠▼）、大量回補日（K 棒下方紅▲）
+  const ms = Math.max(4, Math.min(7, bw * 0.9)); g.font = '600 10px "Noto Sans TC", sans-serif'; g.textAlign = 'center';
+  for (let k = 0; k < N; k++){ const i = idx(k), x = X(k);
+    if (A.mkS[i]){ const y = Y1(A.h[i]) - 4; g.fillStyle = '#1de9b6'; g.beginPath(); g.moveTo(x - ms, y - ms * 1.4); g.lineTo(x + ms, y - ms * 1.4); g.lineTo(x, y); g.closePath(); g.fill(); if (bw > 6){ g.textBaseline = 'bottom'; g.fillText('空', x, y - ms * 1.5); } }
+    if (A.mkR[i]){ const y = Y1(A.l[i]) + 4; g.fillStyle = '#ff5252'; g.beginPath(); g.moveTo(x - ms, y + ms * 1.4); g.lineTo(x + ms, y + ms * 1.4); g.lineTo(x, y); g.closePath(); g.fill(); if (bw > 6){ g.textBaseline = 'top'; g.fillText('補', x, y + ms * 1.5); } } }
+  title(y1 + 2, [[md(A.d[hi_]) + ' 收 ' + P2(A.c[hi_]), '#e3e8f0'], ['MA20 ' + P2(A.ma20[hi_]), '#ffd54f'], ['MA60 ' + P2(A.ma60[hi_]), '#ce93d8'], ['MA100 ' + P2(A.ma100[hi_]), '#4fc3f7'], ['空方均價 ' + P2(A.avg[hi_]), '#f06292']]);
   // 2. 借券力道柱狀圖
   let m2 = 1; for (let k = 0; k < N; k++){ const v = A.net[idx(k)]; if (isFinite(v)) m2 = Math.max(m2, Math.abs(v)); } m2 *= 1.08;
   const Y2 = axis(y2, H2, -m2, m2, fmtY, true), z = Y2(0);
@@ -191,17 +215,25 @@ function draw(A){
   line(A.net10, Y2, 'rgba(227,232,240,.8)', 1.3);
   const hv = A.net[hi_]; title(y2, [['借券力道（張）', '#d9a85c'], [isFinite(hv) ? (hv >= 0 ? '回補 ' : '加空 ') + N0(Math.abs(hv)) : '沒有資料', isFinite(hv) ? (hv >= 0 ? '#ef5350' : '#26a69a') : '#8892a3'], ...(w < 600 ? [] : [['借券賣出 ' + N0(A.sold[hi_]) + '・還券 ' + N0(A.ret[hi_]), '#8892a3']]), ['10 日均 ' + SG(A.net10[hi_]), '#e3e8f0']]);
   g.font = '10.5px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.fillStyle = 'rgba(239,83,80,.7)'; g.textBaseline = 'top'; g.fillText('▲ 回補（偏多）', 4, y2 + 2); g.fillStyle = 'rgba(38,166,154,.8)'; g.textBaseline = 'bottom'; g.fillText('▼ 加空（偏空）', 4, y2 + H2 - 2);
-  // 3. 借券統計：借券賣出餘額（面積）＋近 20 日新借入（線）
-  let m3 = 1; for (let k = 0; k < N; k++){ const i = idx(k); if (isFinite(A.bal[i])) m3 = Math.max(m3, A.bal[i]); if (A.hasLend) m3 = Math.max(m3, A.lend20[i]); } m3 *= 1.08;
-  const Y3 = axis(y3, H3, 0, m3, fmtY);
-  g.beginPath(); let st = false, xs = 0, xe = 0; for (let k = 0; k < N; k++){ const v = A.bal[idx(k)]; if (!isFinite(v)) continue; const x = X(k); if (!st){ g.moveTo(x, Y3(0)); xs = x; st = true; } g.lineTo(x, Y3(v)); xe = x; } if (st){ g.lineTo(xe, Y3(0)); g.closePath(); g.fillStyle = 'rgba(255,138,101,.22)'; g.fill(); }
-  line(A.bal, Y3, '#ff8a65', 1.6); if (A.hasLend) line(A.lend20, Y3, '#9ccc65', 1.6);
-  title(y3, [['借券賣出餘額 ' + N0(A.bal[hi_]) + ' 張', '#ff8a65'], [A.hasLend ? '近 20 日新借入 ' + N0(A.lend20[hi_]) + ' 張' : '新借入：沒有資料', '#9ccc65']]);
+  // 3. 哪天放空、哪天回補：還券往上（紅）、借券賣出往下（綠），分開畫
+  let m3 = 1; for (let k = 0; k < N; k++){ const i = idx(k); if (isFinite(A.sold[i])) m3 = Math.max(m3, A.sold[i], A.ret[i]); } m3 *= 1.08;
+  const Y3 = axis(y3, H3, -m3, m3, v => fmtY(Math.abs(v)), true), z3 = Y3(0);
+  for (let k = 0; k < N; k++){ const i = idx(k); if (!isFinite(A.sold[i])) continue; const x = X(k) - cw / 2;
+    if (A.ret[i] > 0){ const y = Y3(A.ret[i]); g.fillStyle = A.mkR[i] ? '#ff5252' : 'rgba(239,83,80,.55)'; g.fillRect(x, y, cw, Math.max(1, z3 - y)); }
+    if (A.sold[i] > 0){ const y = Y3(-A.sold[i]); g.fillStyle = A.mkS[i] ? '#1de9b6' : 'rgba(38,166,154,.55)'; g.fillRect(x, z3, cw, Math.max(1, y - z3)); } }
+  title(y3, [['回補圖（還券）' + (isFinite(A.ret[hi_]) ? ' ' + N0(A.ret[hi_]) + ' 張' : ''), '#ef5350'], ['放空圖（借券賣出）' + (isFinite(A.sold[hi_]) ? ' ' + N0(A.sold[hi_]) + ' 張' : ''), '#26a69a']]);
+  g.font = '10.5px "Noto Sans TC", sans-serif'; g.textAlign = 'left'; g.fillStyle = 'rgba(239,83,80,.75)'; g.textBaseline = 'top'; g.fillText('▲ 還券（回補）', 4, y3 + 2); g.fillStyle = 'rgba(38,166,154,.85)'; g.textBaseline = 'bottom'; g.fillText('▼ 借券賣出（放空）', 4, y3 + H3 - 2);
+  // 4. 借券統計：借券賣出餘額（面積）＋近 20 日新借入（線）
+  let m4 = 1; for (let k = 0; k < N; k++){ const i = idx(k); if (isFinite(A.bal[i])) m4 = Math.max(m4, A.bal[i]); if (A.hasLend) m4 = Math.max(m4, A.lend20[i]); } m4 *= 1.08;
+  const Y4 = axis(y4, H4, 0, m4, fmtY);
+  g.beginPath(); let st = false, xs = 0, xe = 0; for (let k = 0; k < N; k++){ const v = A.bal[idx(k)]; if (!isFinite(v)) continue; const x = X(k); if (!st){ g.moveTo(x, Y4(0)); xs = x; st = true; } g.lineTo(x, Y4(v)); xe = x; } if (st){ g.lineTo(xe, Y4(0)); g.closePath(); g.fillStyle = 'rgba(255,138,101,.22)'; g.fill(); }
+  line(A.bal, Y4, '#ff8a65', 1.6); if (A.hasLend) line(A.lend20, Y4, '#9ccc65', 1.6);
+  title(y4, [['借券賣出餘額 ' + N0(A.bal[hi_]) + ' 張', '#ff8a65'], [A.hasLend ? '近 20 日新借入 ' + N0(A.lend20[hi_]) + ' 張' : '新借入：沒有資料', '#9ccc65']]);
   // 日期
   g.fillStyle = '#5d6676'; g.font = '10.5px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'top'; const ev = Math.max(1, Math.ceil(80 / bw));
-  for (let k = N - 1; k >= 0; k -= ev){ const d = A.d[idx(k)]; g.fillText(N > 260 ? d.slice(2, 7).replace('-', '/') : md(d), X(k), y3 + H3 + 4); }
+  for (let k = N - 1; k >= 0; k -= ev){ const d = A.d[idx(k)]; g.fillText(N > 260 ? d.slice(2, 7).replace('-', '/') : md(d), X(k), y4 + H4 + 4); }
   // 十字線
-  if (HX != null){ const x = Math.round(X(hk)) + 0.5; g.strokeStyle = 'rgba(227,232,240,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y1); g.lineTo(x, y3 + H3); g.stroke(); }
+  if (HX != null){ const x = Math.round(X(hk)) + 0.5; g.strokeStyle = 'rgba(227,232,240,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y1); g.lineTo(x, y4 + H4); g.stroke(); }
 }
 
 /* ───── 流程 ───── */
