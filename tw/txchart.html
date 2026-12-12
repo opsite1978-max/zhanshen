@@ -57,6 +57,7 @@ button,input{font:inherit;color:inherit}
     <div class="seg" id="subSeg"><button data-v="osc">TMA 震盪</button><button data-v="wt">BotWT×3</button><button data-v="bd">神奇波段</button></div>
     <div class="seg" id="optSeg"><button data-v="sig">買賣圓點</button><button data-v="mid">中線</button><button data-v="big">大通道</button></div>
     <label class="num" title="越大越平滑；主圖和 TMA 震盪共用">半長度 <input id="inH" type="number" min="5" max="200" step="1"></label>
+    <label class="num" title="通道填色的濃淡；調淡 K 線比較清楚">通道濃淡 <input id="inFa" type="range" min="0" max="100" step="5" style="width:90px"></label>
     <label class="num" title="大通道用大一級週期的 K 棒算；數字越大越平滑">大通道半長度 <input id="inBH" type="number" min="5" max="200" step="1"></label>
     <span class="msg" id="msg">載入中…</span>
   </div>
@@ -67,7 +68,7 @@ button,input{font:inherit;color:inherit}
   <div class="box" id="boxBd"><div class="lg" id="lgBd"></div><div class="sub" id="cvBd"></div></div>
   <details class="read"><summary>這頁怎麼看</summary>
     <ul>
-      <li><b>K 線</b>：台指期近月（每天成交量最大的月份），分 K 含夜盤；日 K 用日盤。開盤時每分鐘更新。</li>
+      <li><b>K 線</b>：台指期近月（每天成交量最大的月份），分 K 含夜盤；日 K 用日盤。5 分 K 讀 15 天、15 分 K 讀 30 天、30 分 K 讀 60 天、60 分 K 讀 120 天，日 K 約 5 年。開盤時每分鐘更新。上方「通道濃淡」可以把通道填色調淡，K 線比較清楚。</li>
       <li><b>主圖 TMA 平滑通道 Pro</b>：置中三角移動平均雙層通道，粉紅＝上方區、淺藍＝下方區。最右邊 2×半長度 根 K 棒還會隨新資料修正（置中算法的本質）。藍圓點買、紅圓點賣：前一根刺穿外軌、本根反轉，用不重繪的即時外軌、收盤確認，出現後不會消失。小實體 K 棒塗深藍。</li>
       <li><b>大通道（金色方框）</b>：用大一級週期的 K 棒算同一套 TMA 通道（5 分看 30 分、15 分看 60 分、30 分看 4 小時、60 分看日 K、日 K 看週 K），用不重繪的即時值，每根 K 棒只用「已經收完的那根大 K 棒」，所以是一格一格的方框，畫出來就不會再變。金色淡底＝大通道的上方區、下方區。<b>共振區</b>：小通道的下方區和大通道的下方區重疊的地方塗亮青色（頂部重疊塗亮粉紅），價格進到這裡就是兩個格局同時到了極端。主圖買賣圓點出現時如果碰到大通道的下（上）方區，會改標成黃色「共振買／共振賣」。</li>
       <li><b>TMA 平滑震盪 Pro</b>：價格在主圖通道裡的位置，0＝中線、±50＝內軌、±100＝外軌；上方粉紅＝樂觀區，下方淺藍＝絕望區。粗線是置中拋物線平滑（最右段會修正），橘色細線是不重繪的即時線，轉折圓點依它判斷。「共振」＝震盪轉折和主圖圓點在 3 根內先後出現。</li>
@@ -88,7 +89,7 @@ const N0 = v => isFinite(v) ? Math.round(v).toLocaleString('en-US') : '—';
 const F1 = v => v == null || !isFinite(v) ? '—' : (+v).toFixed(1);
 const sessLive = () => { const { mins:m, dow } = tpNow(), wk = dow >= 1 && dow <= 5; if (wk && m >= 525 && m <= 825) return 'D'; if ((wk && m >= 900) || (dow >= 2 && dow <= 6 && m < 300)) return 'N'; return null; };
 function token(){ const o = LS.get('od:set', {}); if (o && o.token) return o.token.trim(); const u = LS.get('me:ui', null) || LS.get('zs:ui', null); if (u && u.token) return String(u.token).trim(); return String(LS.get('sp:token', '') || '').trim(); }
-const UI = Object.assign({ tf:'15', osc:true, wt:true, bd:true, sig:true, mid:false, big:true, H:56, BH:30 }, LS.get('tx:ui', {}));
+const UI = Object.assign({ tf:'15', osc:true, wt:true, bd:true, sig:true, mid:false, big:true, H:56, BH:30, fa:40 }, LS.get('tx:ui', {}));
 const saveUI = () => LS.set('tx:ui', UI);
 
 /* ───── 參數（照 Pine 預設值） ───── */
@@ -110,8 +111,8 @@ const DB = (() => { let p = null; const db = () => p || (p = new Promise(res => 
 
 /* ───── 資料 ───── */
 const ST = { ver:0, tdates:null, tday:'', mins:new Map(), daysLoaded:new Set(), daily:null, dailyAt:0, live:null, err:'', at:0, todayAt:0 };
-const DAYS = { '5':6, '15':12, '30':40, '60':45 };          // 各週期要讀幾個交易日的分鐘資料
-async function tradingDates(){ const today = tpNow().date; if (!ST.tdates || ST.tday !== today){ ST.tdates = [...new Set((await fm({ dataset:'TaiwanStockTradingDate', start_date:shiftDay(today, -120) })).map(r => r.date))].filter(d => d <= today).sort(); ST.tday = today; } return ST.tdates; }
+const DAYS = { '5':15, '15':30, '30':60, '60':120 };          // 各週期要讀幾個交易日的分鐘資料
+async function tradingDates(){ const today = tpNow().date; if (!ST.tdates || ST.tday !== today){ ST.tdates = [...new Set((await fm({ dataset:'TaiwanStockTradingDate', start_date:shiftDay(today, -200) })).map(r => r.date))].filter(d => d <= today).sort(); ST.tday = today; } return ST.tdates; }
 // 一天的台指期分鐘 K（取當天成交量最大的月份）；舊的日子存起來，之後不再抓
 async function minuteDay(d, force){
   const now = tpNow(), stable = d < shiftDay(now.date, -1), key = 'kv:' + d;
@@ -139,7 +140,7 @@ async function loadMinutes(tf){
 }
 async function loadDaily(){
   if (ST.daily && Date.now() - ST.dailyAt < 30 * 60e3) return;
-  const today = tpNow().date, f = await fm({ dataset:'TaiwanFuturesDaily', data_id:'TX', start_date:shiftDay(today, -900), end_date:today }), best = new Map();
+  const today = tpNow().date, f = await fm({ dataset:'TaiwanFuturesDaily', data_id:'TX', start_date:shiftDay(today, -1800), end_date:today }), best = new Map();
   for (const r of f){ if (r.trading_session && r.trading_session !== 'position') continue; if (!/^\d{6}$/.test(String(r.contract_date || '').trim()) || !(+r.close > 0)) continue; const b = best.get(r.date); if (!b || +r.volume > b.v) best.set(r.date, { v:+r.volume, row:{ t:dayMs(r.date), o:+r.open, h:+r.max, l:+r.min, c:+r.close, v:+r.volume || 0 } }); }
   ST.daily = [...best.values()].map(x => x.row).sort((a, b) => a.t - b.t); ST.dailyAt = Date.now(); ST.ver++;
 }
@@ -344,9 +345,9 @@ function initChart(){
   sV = chart.addHistogramSeries({ priceScaleId:'vol', priceFormat:{ type:'volume' }, lastValueVisible:false, priceLineVisible:false }); chart.priceScale('vol').applyOptions({ scaleMargins:{ top:0.84, bottom:0 } });
   const ln = o => chart.addLineSeries(Object.assign({ priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false }, o));
   const noAuto = {};   // 大通道也算進價格軸範圍，方框才不會跑到成交量那一區
-  sG = { uo:ln(Object.assign({ color:'#ffb300', lineWidth:2, lineType:1 }, noAuto)), lo:ln(Object.assign({ color:'#ffb300', lineWidth:2, lineType:1 }, noAuto)), ui:ln(Object.assign({ color:'rgba(255,179,0,.6)', lineWidth:1, lineType:1, lineStyle:2 }, noAuto)), li:ln(Object.assign({ color:'rgba(255,179,0,.6)', lineWidth:1, lineType:1, lineStyle:2 }, noAuto)) };
-  sT = { uo:ln({ color:CFG.tma.cOut, lineWidth:3 }), ui:ln({ color:CFG.tma.cIn, lineWidth:2 }), li:ln({ color:CFG.tma.cIn, lineWidth:2 }), lo:ln({ color:CFG.tma.cOut, lineWidth:3 }), mid:ln({ color:'rgba(150,160,180,.6)', lineWidth:1, lineStyle:2 }) };
-  sC = chart.addCandlestickSeries({ upColor:'#ef5350', downColor:'#26a69a', borderUpColor:'#ef5350', borderDownColor:'#26a69a', wickUpColor:'#ef5350', wickDownColor:'#26a69a' });
+  sG = { uo:ln(Object.assign({ color:'rgba(255,179,0,.75)', lineWidth:2, lineType:1 }, noAuto)), lo:ln(Object.assign({ color:'rgba(255,179,0,.75)', lineWidth:2, lineType:1 }, noAuto)), ui:ln(Object.assign({ color:'rgba(255,179,0,.4)', lineWidth:1, lineType:1, lineStyle:2 }, noAuto)), li:ln(Object.assign({ color:'rgba(255,179,0,.4)', lineWidth:1, lineType:1, lineStyle:2 }, noAuto)) };
+  sT = { uo:ln({ color:'rgba(46,160,80,.85)', lineWidth:2 }), ui:ln({ color:'rgba(140,150,165,.55)', lineWidth:1 }), li:ln({ color:'rgba(140,150,165,.55)', lineWidth:1 }), lo:ln({ color:'rgba(46,160,80,.85)', lineWidth:2 }), mid:ln({ color:'rgba(150,160,180,.6)', lineWidth:1, lineStyle:2 }) };
+  sC = chart.addCandlestickSeries({ upColor:'#ff4d4f', downColor:'#1fc7a4', borderUpColor:'#ff6b6d', borderDownColor:'#3fe0be', wickUpColor:'#ff6b6d', wickDownColor:'#3fe0be' });
   sC.priceScale().applyOptions({ scaleMargins:{ top:0.06, bottom:0.18 } });
   chart.timeScale().subscribeVisibleLogicalRangeChange(r => { reqFill(); syncRange(chart, r); }); chart.timeScale().subscribeSizeChange(reqFill); new ResizeObserver(reqFill).observe(el);
   el.addEventListener('pointerenter', () => hot = chart); el.addEventListener('touchstart', () => hot = chart, { passive:true });
@@ -386,16 +387,16 @@ function drawFills(){
     if (T && r){ const i0 = Math.max(0, Math.floor(r.from) - 1), i1 = Math.min(S.bars.length - 1, Math.ceil(r.to) + 1);
       const band = (A, Bv, col, alpha) => { const top = [], bot = []; for (let i = i0; i <= i1; i++){ if (!isFinite(A[i]) || !isFinite(Bv[i])) continue; const x = chart.timeScale().logicalToCoordinate(i), ya = sC.priceToCoordinate(A[i]), yb = sC.priceToCoordinate(Bv[i]); if (x == null || ya == null || yb == null) continue; top.push([x, ya]); bot.push([x, yb]); }
         if (top.length < 2) return; g.beginPath(); top.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); for (let k = bot.length - 1; k >= 0; k--) g.lineTo(bot[k][0], bot[k][1]); g.closePath(); g.globalAlpha = alpha; g.fillStyle = col; g.fill(); g.globalAlpha = 1; };
-      band(T.uo, T.ui, CFG.tma.cTop, 0.28); band(T.li, T.lo, CFG.tma.cBot, 0.32); }
+      const fa = UI.fa / 100; band(T.uo, T.ui, CFG.tma.cTop, 0.42 * fa); band(T.li, T.lo, CFG.tma.cBot, 0.46 * fa); }
     const G = S.G; if (G && r){ const i0 = Math.max(0, Math.floor(r.from) - 1), i1 = Math.min(S.bars.length - 1, Math.ceil(r.to) + 1), bw = Math.max(1, chart.timeScale().options().barSpacing), X = i => chart.timeScale().logicalToCoordinate(i), Y = v => sC.priceToCoordinate(v);
       const rect = (i, a, b, col) => { if (!isFinite(a) || !isFinite(b) || b <= a) return; const x = X(i), ya = Y(b), yb = Y(a); if (x == null || ya == null || yb == null) return; g.fillStyle = col; g.fillRect(x - bw / 2, ya, bw + 0.5, yb - ya); };
       // 大通道方框：同一根大 K 棒的範圍畫成一整塊，不留縫
       for (let i = i0; i <= i1;){ const sp = G.span[i]; let k = i; while (k + 1 <= i1 && G.span[k + 1] === sp) k++;
-        if (sp >= 0){ const xa = X(i), xb = X(k); if (xa != null && xb != null) for (const [a, c] of [[G.ui[i], G.uo[i]], [G.lo[i], G.li[i]]]){ const ya = Y(c), yb = Y(a); if (ya == null || yb == null) continue; g.fillStyle = 'rgba(255,179,0,.10)'; g.fillRect(xa - bw / 2, ya, xb - xa + bw, yb - ya); } }
+        if (sp >= 0){ const xa = X(i), xb = X(k); if (xa != null && xb != null) for (const [a, c] of [[G.ui[i], G.uo[i]], [G.lo[i], G.li[i]]]){ const ya = Y(c), yb = Y(a); if (ya == null || yb == null) continue; g.fillStyle = 'rgba(255,179,0,' + (0.14 * UI.fa / 100) + ')'; g.fillRect(xa - bw / 2, ya, xb - xa + bw, yb - ya); } }
         i = k + 1; }
       for (let i = i0; i <= i1; i++){ if (G.span[i] < 0) continue;
         // 共振區：小通道的上（下）方區和大通道的上（下）方區重疊的地方
-        if (T){ rect(i, Math.max(T.ui[i], G.ui[i]), Math.min(T.uo[i], G.uo[i]), 'rgba(255,64,129,.42)'); rect(i, Math.max(T.lo[i], G.lo[i]), Math.min(T.li[i], G.li[i]), 'rgba(0,229,255,.38)'); } } } }
+        if (T){ rect(i, Math.max(T.ui[i], G.ui[i]), Math.min(T.uo[i], G.uo[i]), 'rgba(255,64,129,' + (0.55 * UI.fa / 100) + ')'); rect(i, Math.max(T.lo[i], G.lo[i]), Math.min(T.li[i], G.li[i]), 'rgba(0,229,255,' + (0.5 * UI.fa / 100) + ')'); } } } }
   for (const o of Object.values(SUBS)){ if (!o.on) continue; const { g, W } = prepCv(o.cv, o.ch, o.el), y = v => o.main.priceToCoordinate(v);
     const hb = (a, b, col) => { const ya = y(a), yb = y(b); if (ya == null || yb == null) return; g.fillStyle = col; g.fillRect(0, Math.min(ya, yb), W, Math.abs(yb - ya)); };
     if (o.key === 'osc' && S.O){ const inn = S.O.inner; hb(inn, 100, 'rgba(244,143,177,.22)'); hb(-100, -inn, 'rgba(128,222,234,.22)'); hb(100, 130, 'rgba(236,64,122,.12)'); hb(-130, -100, 'rgba(0,172,193,.12)'); }
@@ -448,7 +449,7 @@ function draw(keepRange){
   if (r0 && n > nPrev && r0.to >= nPrev - 2){ const add = n - nPrev; r0 = { from:r0.from + add, to:r0.to + add }; }   // 原本在看最右邊，就跟著新 K 棒走
   chart.applyOptions({ timeScale:{ timeVisible:intra, secondsVisible:false } });
   const doji = b => c.doji && b.high > b.low && Math.abs(b.close - b.open) <= c.dojiPct * (b.high - b.low);
-  sC.setData(bars.map(b => { const o = { time:b.time, open:b.open, high:b.high, low:b.low, close:b.close }; if (doji(b)) Object.assign(o, { color:'#1a237e', borderColor:'#3949ab', wickColor:'#3949ab' }); return o; }));
+  sC.setData(bars.map(b => { const o = { time:b.time, open:b.open, high:b.high, low:b.low, close:b.close }; if (doji(b)) Object.assign(o, { color:'#3d5afe', borderColor:'#7986ff', wickColor:'#7986ff' }); return o; }));
   sV.setData(bars.map(b => ({ time:b.time, value:b.vol, color:b.close >= b.open ? 'rgba(239,83,80,.35)' : 'rgba(38,166,154,.35)' })));
   const ln = (arr, col) => bars.map((b, i) => { const v = arr ? arr[i] : NaN; return v != null && isFinite(v) ? Object.assign({ time:b.time, value:+v }, col ? { color:col(i) } : {}) : { time:b.time }; });
   sT.uo.setData(ln(T && T.uo)); sT.ui.setData(ln(T && T.ui)); sT.li.setData(ln(T && T.li)); sT.lo.setData(ln(T && T.lo)); sT.mid.setData(ln(T && UI.mid ? T.mid : null));
@@ -485,7 +486,7 @@ function draw(keepRange){
   const vis = ['osc', 'wt', 'bd'].filter(k => want[k]);
   chart.applyOptions({ timeScale:{ visible:!vis.length } }); vis.forEach((k, j) => SUBS[k].ch.applyOptions({ timeScale:{ visible:j === vis.length - 1, timeVisible:intra, secondsVisible:false, rightOffset:4 } }));
   S.drawnN = n; lastXi = -2;
-  if (r0) chart.timeScale().setVisibleLogicalRange(r0); else chart.timeScale().setVisibleLogicalRange({ from:Math.max(0, n - (intra ? 160 : 140)), to:n + 3 });
+  if (r0) chart.timeScale().setVisibleLogicalRange(r0); else chart.timeScale().setVisibleLogicalRange({ from:Math.max(0, n - Math.max(120, Math.round(($('chart').clientWidth - 72) / 3.2))), to:n + 3 });
   syncRange(chart, chart.timeScale().getVisibleLogicalRange());
   $('lgMain').innerHTML = legMain(n - 1); info(); reqFill();
 }
@@ -526,6 +527,7 @@ $('tfSeg').addEventListener('click', e => { const b = e.target.closest('button')
   if ((UI.tf === 'D' && ST.daily) || (UI.tf !== 'D' && ST.mins.size)){ if (build()){ draw(false); drawnTf = UI.tf; } }   // 先用手上已有的資料畫，不用等
   tick(true); });
 for (const id of ['subSeg', 'optSeg']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; UI[b.dataset.v] = !UI[b.dataset.v]; saveUI(); segs(); if (build()) draw(true); });
+$('inFa').value = UI.fa; $('inFa').addEventListener('input', () => { UI.fa = +$('inFa').value; saveUI(); reqFill(); });
 $('inBH').value = UI.BH; $('inBH').addEventListener('change', () => { const v = parseInt($('inBH').value, 10); UI.BH = isFinite(v) ? Math.max(5, Math.min(200, v)) : 30; $('inBH').value = UI.BH; saveUI(); if (build()) draw(true); });
 $('inH').value = UI.H; $('inH').addEventListener('change', () => { const v = parseInt($('inH').value, 10); UI.H = isFinite(v) ? Math.max(5, Math.min(200, v)) : 56; $('inH').value = UI.H; saveUI(); if (build()) draw(true); });
 $('tokBtn').addEventListener('click', () => { const v = $('tokIn').value.trim(); if (!v) return; LS.set('sp:token', v); tick(true); });
