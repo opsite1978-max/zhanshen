@@ -109,7 +109,7 @@ const DB = (() => { let p = null; const db = () => p || (p = new Promise(res => 
            put:async (k, v) => { const d = await db(); if (!d) return; try { d.transaction('d', 'readwrite').objectStore('d').put(v, k); } catch (e){} } }; })();
 
 /* ───── 資料 ───── */
-const ST = { tdates:null, tday:'', mins:new Map(), daysLoaded:new Set(), daily:null, dailyAt:0, live:null, err:'', at:0, todayAt:0 };
+const ST = { ver:0, tdates:null, tday:'', mins:new Map(), daysLoaded:new Set(), daily:null, dailyAt:0, live:null, err:'', at:0, todayAt:0 };
 const DAYS = { '5':6, '15':12, '30':40, '60':45 };          // 各週期要讀幾個交易日的分鐘資料
 async function tradingDates(){ const today = tpNow().date; if (!ST.tdates || ST.tday !== today){ ST.tdates = [...new Set((await fm({ dataset:'TaiwanStockTradingDate', start_date:shiftDay(today, -120) })).map(r => r.date))].filter(d => d <= today).sort(); ST.tday = today; } return ST.tdates; }
 // 一天的台指期分鐘 K（取當天成交量最大的月份）；舊的日子存起來，之後不再抓
@@ -122,7 +122,7 @@ async function minuteDay(d, force){
     const top = [...vol.keys()].sort((a, b) => vol.get(b) - vol.get(a))[0];
     rows = raw.filter(r => String(r.contract_date || '').trim() === top && +r.close > 0).map(r => { const p = String(r.minute || '').split(' ').pop().split(':'); return [+p[0] * 60 + +p[1], +r.open, +r.high, +r.low, +r.close, +r.volume || 0]; });
     if (stable) DB.put(key, rows); }
-  for (const [m, o, h, l, c, v] of rows){ const t = dayMs(d) + m * 60e3; ST.mins.set(t, [o, h, l, c, v]); }
+  let chg = false; for (const [m, o, h, l, c, v] of rows){ const t = dayMs(d) + m * 60e3, x = ST.mins.get(t); if (!x || x[0] !== o || x[1] !== h || x[2] !== l || x[3] !== c || x[4] !== v){ ST.mins.set(t, [o, h, l, c, v]); chg = true; } } if (chg) ST.ver++;
   ST.daysLoaded.add(d);
 }
 async function loadMinutes(tf){
@@ -131,21 +131,24 @@ async function loadMinutes(tf){
   const extra = []; for (const d of days) if (new Date(dayMs(d)).getUTCDay() === 5){ const s = shiftDay(d, 1); if (s <= now.date) extra.push(s); }
   if (!days.includes(now.date) && ((now.mins < 300 && now.dow >= 2 && now.dow <= 6) || (now.dow >= 1 && now.dow <= 5 && now.mins >= 525))) extra.push(now.date);
   const all = [...new Set([...days, ...extra])].sort(), todo = all.filter(d => !(ST.daysLoaded.has(d) && d < shiftDay(now.date, -1)));
-  let i = 0; for (const d of todo){ msg('讀分鐘資料 ' + (++i) + '／' + todo.length + '…'); await minuteDay(d, true); }
-  ST.todayAt = Date.now(); ST.minFrom = dayMs(all[0]);
+  // 三天一起讀，比較快；有一天失敗就整批報錯
+  let done = 0, j = 0, err = null; if (todo.length) msg('讀分鐘資料 0／' + todo.length + '…');
+  await Promise.all(Array.from({ length:Math.min(3, todo.length) }, async () => { while (j < todo.length && !err){ const d = todo[j++]; try { await minuteDay(d, true); } catch (e){ err = e; } msg('讀分鐘資料 ' + (++done) + '／' + todo.length + '…'); } }));
+  if (err) throw err;
+  ST.todayAt = Date.now(); if (ST.minFrom !== dayMs(all[0])){ ST.minFrom = dayMs(all[0]); ST.ver++; }
 }
 async function loadDaily(){
   if (ST.daily && Date.now() - ST.dailyAt < 30 * 60e3) return;
   const today = tpNow().date, f = await fm({ dataset:'TaiwanFuturesDaily', data_id:'TX', start_date:shiftDay(today, -900), end_date:today }), best = new Map();
   for (const r of f){ if (r.trading_session && r.trading_session !== 'position') continue; if (!/^\d{6}$/.test(String(r.contract_date || '').trim()) || !(+r.close > 0)) continue; const b = best.get(r.date); if (!b || +r.volume > b.v) best.set(r.date, { v:+r.volume, row:{ t:dayMs(r.date), o:+r.open, h:+r.max, l:+r.min, c:+r.close, v:+r.volume || 0 } }); }
-  ST.daily = [...best.values()].map(x => x.row).sort((a, b) => a.t - b.t); ST.dailyAt = Date.now();
+  ST.daily = [...best.values()].map(x => x.row).sort((a, b) => a.t - b.t); ST.dailyAt = Date.now(); ST.ver++;
 }
 async function live(){
   if (!sessLive() || !token()) return;
   const fr = await snap('taiwan_futures_snapshot', 'TX'), tm = r => Date.parse(String(r.date).slice(0, 19).replace(' ', 'T') + '+08:00') || 0;
   const c = fr.filter(r => /^[A-Z0-9]{3}[A-L]\d$/.test(r.futures_id) && r.close > 0), newest = Math.max(...c.map(tm));
   const q = c.filter(r => newest - tm(r) < 10 * 60e3).sort((a, b) => b.total_volume - a.total_volume)[0];
-  if (q){ const t = Math.floor((tm(q) + 8 * 3600e3) / 60e3) * 60e3, px = +q.close; ST.live = { px, t:Date.now() }; const b = ST.mins.get(t); if (b){ b[1] = Math.max(b[1], px); b[2] = Math.min(b[2], px); b[3] = px; } else ST.mins.set(t, [px, px, px, px, 0]); }
+  if (q){ const t = Math.floor((tm(q) + 8 * 3600e3) / 60e3) * 60e3, px = +q.close; ST.live = { px, t:Date.now() }; ST.ver++; const b = ST.mins.get(t); if (b){ b[1] = Math.max(b[1], px); b[2] = Math.min(b[2], px); b[3] = px; } else ST.mins.set(t, [px, px, px, px, 0]); }
   ST.at = Date.now();
 }
 // 分鐘 K 合成 N 分 K：日盤 08:45 起算、夜盤 15:00 起算（過半夜接著算）
@@ -294,7 +297,10 @@ function calcBD(Bars, p, conf){
   const hhv = (a, k, i) => { let m = -Infinity; for (let j = Math.max(0, i - k + 1); j <= i; j++) if (a[j] > m) m = a[j]; return m; };
   const tdxEMA = (a, N) => { const k = 2 / (N + 1), o = NaNs(a.length); let y = NaN; for (let i = 0; i < a.length; i++){ const x = a[i]; if (isNaN(x)){ o[i] = y; continue; } y = isNaN(y) ? x : y + k * (x - y); o[i] = y; } return o; };
   const tdxSMA = (a, N, M) => { const o = NaNs(a.length); let y = NaN; for (let i = 0; i < a.length; i++){ const x = a[i]; if (isNaN(x)){ o[i] = y; continue; } y = isNaN(y) ? x : (M * x + (N - M) * y) / N; o[i] = y; } return o; };
-  const pctl = (a, N, q) => { const o = NaNs(n); for (let i = N - 1; i < n; i++){ const w = []; for (let j = i - N + 1; j <= i; j++) if (!isNaN(a[j])) w.push(a[j]); if (w.length < N) continue; w.sort((x, y) => x - y); const r = (w.length - 1) * q, lo = Math.floor(r), hi = Math.ceil(r); o[i] = w[lo] + (w[hi] - w[lo]) * (r - lo); } return o; };   // 線性內插百分位（和 Pine 一樣）
+  // 線性內插百分位（和 Pine 一樣）；用排好序的滑動視窗，不用每根都重新排序
+  const pctl = (a, N, q) => { const o = NaNs(n), w = [], find = x => { let lo = 0, hi = w.length; while (lo < hi){ const m = (lo + hi) >> 1; if (w[m] < x) lo = m + 1; else hi = m; } return lo; };
+    for (let i = 0; i < n; i++){ if (i >= N){ const y = a[i - N]; if (!isNaN(y)){ const k = find(y); if (w[k] === y) w.splice(k, 1); } } const x = a[i]; if (!isNaN(x)) w.splice(find(x), 0, x);
+      if (i >= N - 1 && w.length >= N){ const r = (w.length - 1) * q, lo = Math.floor(r), hi = Math.ceil(r); o[i] = w[lo] + (w[hi] - w[lo]) * (r - lo); } } return o; };
   const pos = NaNs(n), rsv = NaNs(n);
   for (let i = 0; i < n; i++){ let lo = llv(L, 34, i), hi = hhv(H, 34, i); pos[i] = hi > lo ? ((2 * C[i] + H[i] + L[i]) / 4 - lo) / (hi - lo) * 100 : 0; lo = llv(L, 35, i); hi = hhv(H, 35, i); rsv[i] = hi > lo ? (C[i] - lo) / (hi - lo) * 100 : 0; }
   const K = tdxEMA(pos, 13), mix = NaNs(n); for (let i = 1; i < n; i++) mix[i] = 0.667 * K[i - 1] + 0.333 * K[i];
@@ -325,7 +331,7 @@ function calcBD(Bars, p, conf){
 let chart = null, sC = null, sV = null, sT = null, sG = null, fillCv = null, fillRaf = 0, hot = null, rangeSync = false;
 const SUBS = {};
 const S = { bars:[], T:null, O:null, W:null, D:null, tf:UI.tf };
-const chartOpts = () => ({ layout:{ background:{ color:'transparent' }, textColor:'#8892a3' }, grid:{ vertLines:{ color:'rgba(255,255,255,.04)' }, horzLines:{ color:'rgba(255,255,255,.05)' } }, rightPriceScale:{ borderColor:'#323c4c', minimumWidth:72 }, timeScale:{ borderColor:'#323c4c', rightOffset:4 } });
+const chartOpts = () => ({ layout:{ background:{ color:'transparent' }, textColor:'#8892a3' }, grid:{ vertLines:{ color:'rgba(255,255,255,.04)' }, horzLines:{ color:'rgba(255,255,255,.05)' } }, rightPriceScale:{ borderColor:'#323c4c', minimumWidth:72 }, timeScale:{ borderColor:'#323c4c', rightOffset:4 }, handleScroll:{ vertTouchDrag:false }, kineticScroll:{ touch:true, mouse:false } });
 const tLabel = t => { const d = new Date(t * 1000).toISOString(); return S.tf === 'D' ? d.slice(0, 10) : +d.slice(5, 7) + '/' + +d.slice(8, 10) + ' ' + d.slice(11, 16); };
 function overlay(el){ const cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;left:0;top:0;z-index:0;pointer-events:none'; el.insertBefore(cv, el.firstChild);
   const tbl = el.querySelector('.tv-lightweight-charts'); if (tbl){ tbl.style.position = 'relative'; tbl.style.zIndex = 1; } return cv; }
@@ -337,13 +343,14 @@ function initChart(){
   fillCv = overlay(el);
   sV = chart.addHistogramSeries({ priceScaleId:'vol', priceFormat:{ type:'volume' }, lastValueVisible:false, priceLineVisible:false }); chart.priceScale('vol').applyOptions({ scaleMargins:{ top:0.84, bottom:0 } });
   const ln = o => chart.addLineSeries(Object.assign({ priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false }, o));
-  sG = { uo:ln({ color:'#ffb300', lineWidth:2, lineType:1 }), lo:ln({ color:'#ffb300', lineWidth:2, lineType:1 }), ui:ln({ color:'rgba(255,179,0,.6)', lineWidth:1, lineType:1, lineStyle:2 }), li:ln({ color:'rgba(255,179,0,.6)', lineWidth:1, lineType:1, lineStyle:2 }) };
+  const noAuto = {};   // 大通道也算進價格軸範圍，方框才不會跑到成交量那一區
+  sG = { uo:ln(Object.assign({ color:'#ffb300', lineWidth:2, lineType:1 }, noAuto)), lo:ln(Object.assign({ color:'#ffb300', lineWidth:2, lineType:1 }, noAuto)), ui:ln(Object.assign({ color:'rgba(255,179,0,.6)', lineWidth:1, lineType:1, lineStyle:2 }, noAuto)), li:ln(Object.assign({ color:'rgba(255,179,0,.6)', lineWidth:1, lineType:1, lineStyle:2 }, noAuto)) };
   sT = { uo:ln({ color:CFG.tma.cOut, lineWidth:3 }), ui:ln({ color:CFG.tma.cIn, lineWidth:2 }), li:ln({ color:CFG.tma.cIn, lineWidth:2 }), lo:ln({ color:CFG.tma.cOut, lineWidth:3 }), mid:ln({ color:'rgba(150,160,180,.6)', lineWidth:1, lineStyle:2 }) };
   sC = chart.addCandlestickSeries({ upColor:'#ef5350', downColor:'#26a69a', borderUpColor:'#ef5350', borderDownColor:'#26a69a', wickUpColor:'#ef5350', wickDownColor:'#26a69a' });
   sC.priceScale().applyOptions({ scaleMargins:{ top:0.06, bottom:0.18 } });
   chart.timeScale().subscribeVisibleLogicalRangeChange(r => { reqFill(); syncRange(chart, r); }); chart.timeScale().subscribeSizeChange(reqFill); new ResizeObserver(reqFill).observe(el);
   el.addEventListener('pointerenter', () => hot = chart); el.addEventListener('touchstart', () => hot = chart, { passive:true });
-  chart.subscribeCrosshairMove(p => { reqFill(); if (hot === chart) xSync(p && p.time != null ? idxOf(p.time) : -1, chart); });
+  chart.subscribeCrosshairMove(p => { if (hot === chart) xReq(p && p.time != null ? idxOf(p.time) : -1, chart); });
 }
 const idxOf = t => { const B = S.bars; let lo = 0, hi = B.length - 1; while (lo <= hi){ const m = (lo + hi) >> 1; if (B[m].time === t) return m; if (B[m].time < t) lo = m + 1; else hi = m - 1; } return -1; };
 function subChart(key){
@@ -357,11 +364,16 @@ function subChart(key){
   else { o.s.ub = ln({ color:CFG.bd.cBand, lineWidth:1 }); o.s.lb = ln({ color:CFG.bd.cBand, lineWidth:1 }); o.s.d3 = ln({ lineWidth:2 }); o.s.raw = ln({ color:'rgba(150,160,180,.25)', lineWidth:1 }); o.s.p = ln({ lineWidth:3, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.p; }
   ch.timeScale().subscribeVisibleLogicalRangeChange(r => { reqFill(); syncRange(ch, r); }); new ResizeObserver(reqFill).observe(el);
   el.addEventListener('pointerenter', () => hot = ch); el.addEventListener('touchstart', () => hot = ch, { passive:true });
-  ch.subscribeCrosshairMove(p => { if (hot === ch) xSync(p && p.time != null ? idxOf(p.time) : -1, ch); });
+  ch.subscribeCrosshairMove(p => { if (hot === ch) xReq(p && p.time != null ? idxOf(p.time) : -1, ch); });
   SUBS[key] = o; return o;
 }
 function syncRange(src, r){ if (rangeSync || !r) return; rangeSync = true; try { [chart, ...Object.values(SUBS).filter(o => o.on).map(o => o.ch)].forEach(c => { if (c && c !== src) c.timeScale().setVisibleLogicalRange(r); }); } finally { rangeSync = false; } }
+// 十字線一個畫面只更新一次，滑動才不會卡
+let xRaf = 0, xArg = null;
+function xReq(i, src){ xArg = [i, src]; if (!xRaf) xRaf = requestAnimationFrame(() => { xRaf = 0; const [a, b] = xArg; xSync(a, b); }); }
+let lastXi = -2;
 function xSync(i, src){
+  if (i === lastXi && src === hot) return; lastXi = i;
   const b = S.bars[i]; $('lgMain').innerHTML = legMain(b ? i : S.bars.length - 1);
   if (src !== chart){ if (b) chart.setCrosshairPosition(b.close, b.time, sC); else chart.clearCrosshairPosition(); }
   for (const o of Object.values(SUBS)){ if (!o.on) continue; o.lg.innerHTML = legSub(o.key, b ? i : S.bars.length - 1); if (o.ch === src) continue; const v = b && o.vals ? o.vals[i] : NaN; if (b && isFinite(v)) o.ch.setCrosshairPosition(v, b.time, o.main); else o.ch.clearCrosshairPosition(); }
@@ -432,7 +444,8 @@ function build(){
 function draw(keepRange){
   if (!chart) initChart();
   const bars = S.bars, n = bars.length, T = S.T, c = CFG.tma, intra = UI.tf !== 'D';
-  const r0 = keepRange ? chart.timeScale().getVisibleLogicalRange() : null;
+  let r0 = keepRange ? chart.timeScale().getVisibleLogicalRange() : null; const nPrev = S.drawnN || 0;
+  if (r0 && n > nPrev && r0.to >= nPrev - 2){ const add = n - nPrev; r0 = { from:r0.from + add, to:r0.to + add }; }   // 原本在看最右邊，就跟著新 K 棒走
   chart.applyOptions({ timeScale:{ timeVisible:intra, secondsVisible:false } });
   const doji = b => c.doji && b.high > b.low && Math.abs(b.close - b.open) <= c.dojiPct * (b.high - b.low);
   sC.setData(bars.map(b => { const o = { time:b.time, open:b.open, high:b.high, low:b.low, close:b.close }; if (doji(b)) Object.assign(o, { color:'#1a237e', borderColor:'#3949ab', wickColor:'#3949ab' }); return o; }));
@@ -471,6 +484,7 @@ function draw(keepRange){
   // 只有最下面那張圖顯示時間軸
   const vis = ['osc', 'wt', 'bd'].filter(k => want[k]);
   chart.applyOptions({ timeScale:{ visible:!vis.length } }); vis.forEach((k, j) => SUBS[k].ch.applyOptions({ timeScale:{ visible:j === vis.length - 1, timeVisible:intra, secondsVisible:false, rightOffset:4 } }));
+  S.drawnN = n; lastXi = -2;
   if (r0) chart.timeScale().setVisibleLogicalRange(r0); else chart.timeScale().setVisibleLogicalRange({ from:Math.max(0, n - (intra ? 160 : 140)), to:n + 3 });
   syncRange(chart, chart.timeScale().getVisibleLogicalRange());
   $('lgMain').innerHTML = legMain(n - 1); info(); reqFill();
@@ -488,10 +502,11 @@ function info(){
     '・買賣圓點 ' + T.st.n + ' 次，勝率（中線先到算勝、停損先到算負）' + (cl ? (T.st.w / cl * 100).toFixed(0) + '%（' + T.st.w + '/' + cl + '）' : '—') +
     (s ? '・最近一次 ' + tLabel(S.bars[s.i].time) + ' <b style="color:' + (s.buy ? '#2962ff' : '#f23645') + '">' + (s.buy ? '買進' : '賣出') + '</b> ' + N0(s.e) + '，停損 ' + N0(s.sl) + '，目標一（中線）' + N0(s.tp) : '') + gTxt;
 }
+function status(){ msg(ST.err ? '⚠ ' + ST.err : (sessLive() ? '開盤中・每分鐘更新' + (ST.at ? '（' + tLabel(Math.round((ST.at + 8 * 3600e3) / 1000)).slice(-5) + '）' : '') : '現在沒開盤'), !!ST.err); }
 function msg(t, err){ const m = $('msg'); m.textContent = t || ''; m.className = 'msg' + (err ? ' err' : ''); }
 function segs(){ for (const b of $('tfSeg').children) b.classList.toggle('on', b.dataset.v === UI.tf); for (const id of ['subSeg', 'optSeg']) for (const b of $(id).children) b.classList.toggle('on', !!UI[b.dataset.v]); $('tok').style.display = token() ? 'none' : 'flex'; }
 
-let busy = false, again = false, lastLive = 0, lastToday = 0, drawnTf = null;
+let busy = false, again = false, lastLive = 0, lastToday = 0, drawnTf = null, builtVer = -1;
 async function tick(force){
   segs(); if (!token()){ msg(''); return; }
   if (busy){ again = true; return; } busy = true; const tf = UI.tf;
@@ -503,10 +518,13 @@ async function tick(force){
     ST.err = '';
   } catch (e){ ST.err = e.message; }
   finally { busy = false; }
-  if (tf === UI.tf){ if (build()){ draw(drawnTf === tf); drawnTf = tf; msg(ST.err ? '⚠ ' + ST.err : (sessLive() ? '開盤中・每分鐘更新' + (ST.at ? '（' + tLabel(Math.round((ST.at + 8 * 3600e3) / 1000)).slice(-5) + '）' : '') : '現在沒開盤'), !!ST.err); } else msg(ST.err ? '⚠ ' + ST.err : '沒有資料', !!ST.err); }
+  if (tf === UI.tf && !force && builtVer === ST.ver && drawnTf === tf){ status(); }
+  else if (tf === UI.tf){ if (build()){ draw(drawnTf === tf); drawnTf = tf; builtVer = ST.ver; msg(ST.err ? '⚠ ' + ST.err : (sessLive() ? '開盤中・每分鐘更新' + (ST.at ? '（' + tLabel(Math.round((ST.at + 8 * 3600e3) / 1000)).slice(-5) + '）' : '') : '現在沒開盤'), !!ST.err); } else msg(ST.err ? '⚠ ' + ST.err : '沒有資料', !!ST.err); }
   if (again){ again = false; tick(); }
 }
-$('tfSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === UI.tf) return; UI.tf = b.dataset.v; saveUI(); drawnTf = null; tick(true); });
+$('tfSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === UI.tf) return; UI.tf = b.dataset.v; saveUI(); drawnTf = null; segs();
+  if ((UI.tf === 'D' && ST.daily) || (UI.tf !== 'D' && ST.mins.size)){ if (build()){ draw(false); drawnTf = UI.tf; } }   // 先用手上已有的資料畫，不用等
+  tick(true); });
 for (const id of ['subSeg', 'optSeg']) $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; UI[b.dataset.v] = !UI[b.dataset.v]; saveUI(); segs(); if (build()) draw(true); });
 $('inBH').value = UI.BH; $('inBH').addEventListener('change', () => { const v = parseInt($('inBH').value, 10); UI.BH = isFinite(v) ? Math.max(5, Math.min(200, v)) : 30; $('inBH').value = UI.BH; saveUI(); if (build()) draw(true); });
 $('inH').value = UI.H; $('inH').addEventListener('change', () => { const v = parseInt($('inH').value, 10); UI.H = isFinite(v) ? Math.max(5, Math.min(200, v)) : 56; $('inH').value = UI.H; saveUI(); if (build()) draw(true); });
