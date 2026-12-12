@@ -54,7 +54,7 @@ button,input{font:inherit;color:inherit}
   <div class="top"><h1>台指期看盤</h1><span class="px" id="hPx">—</span><span class="chg" id="hChg"></span><span class="sp"></span><a href="sellerpnl.html">莊家損益</a><a href="gex.html">GEX 看盤</a><a href="optwar.html">戰情圖</a><a href="zhanshen-me.html">戰神看盤</a></div>
   <div class="ctl">
     <div class="seg" id="tfSeg"><button data-v="5">5 分</button><button data-v="15">15 分</button><button data-v="30">30 分</button><button data-v="60">60 分</button><button data-v="D">日 K</button></div>
-    <div class="seg" id="subSeg"><button data-v="osc">TMA 震盪</button><button data-v="wt">BotWT×3</button><button data-v="bd">神奇波段</button></div>
+    <div class="seg" id="subSeg"><button data-v="osc">TMA 震盪</button><button data-v="wt">BotWT×3</button><button data-v="bd">神奇波段</button><button data-v="tx">TXF 震盪</button></div>
     <div class="seg" id="optSeg"><button data-v="sig">買賣圓點</button><button data-v="mid">中線</button><button data-v="big">大通道</button></div>
     <label class="num" title="越大越平滑；主圖和 TMA 震盪共用">半長度 <input id="inH" type="number" min="5" max="200" step="1"></label>
     <label class="num" title="通道填色的濃淡；調淡 K 線比較清楚">通道濃淡 <input id="inFa" type="range" min="0" max="100" step="5" style="width:90px"></label>
@@ -66,6 +66,7 @@ button,input{font:inherit;color:inherit}
   <div class="box" id="boxOsc"><div class="lg" id="lgOsc"></div><div class="sub" id="cvOsc"></div></div>
   <div class="box" id="boxWt"><div class="lg" id="lgWt"></div><div class="sub" id="cvWt"></div></div>
   <div class="box" id="boxBd"><div class="lg" id="lgBd"></div><div class="sub" id="cvBd"></div></div>
+  <div class="box" id="boxTx"><div class="lg" id="lgTx"></div><div class="sub" id="cvTx"></div></div>
   <details class="read"><summary>這頁怎麼看</summary>
     <ul>
       <li><b>K 線</b>：台指期近月（每天成交量最大的月份），分 K 含夜盤；日 K 用日盤。5 分 K 讀 15 天、15 分 K 讀 30 天、30 分 K 讀 60 天、60 分 K 讀 120 天，日 K 約 5 年。開盤時每分鐘更新。上方「通道濃淡」可以把通道填色調淡，K 線比較清楚。</li>
@@ -73,6 +74,7 @@ button,input{font:inherit;color:inherit}
       <li><b>大通道（金色方框）</b>：用大一級週期的 K 棒算同一套 TMA 通道（5 分看 30 分、15 分看 60 分、30 分看 4 小時、60 分看日 K、日 K 看週 K），用不重繪的即時值，每根 K 棒只用「已經收完的那根大 K 棒」，所以是一格一格的方框，畫出來就不會再變。金色淡底＝大通道的上方區、下方區。<b>共振區</b>：小通道的下方區和大通道的下方區重疊的地方塗亮青色（頂部重疊塗亮粉紅），價格進到這裡就是兩個格局同時到了極端。主圖買賣圓點出現時如果碰到大通道的下（上）方區，會改標成黃色「共振買／共振賣」。</li>
       <li><b>TMA 平滑震盪 Pro</b>：價格在主圖通道裡的位置，0＝中線、±50＝內軌、±100＝外軌；上方粉紅＝樂觀區，下方淺藍＝絕望區。粗線是置中拋物線平滑（最右段會修正），橘色細線是不重繪的即時線，轉折圓點依它判斷。「共振」＝震盪轉折和主圖圓點在 3 根內先後出現。</li>
       <li><b>BotWT×3</b>：波浪趨勢（WaveTrend）雙線＋三段波浪階梯。王牌買＝第三跌段＋超賣區金叉；王牌賣＝第三漲段＋超買區死叉；B3／T3＝三段跌（漲）＋相對強弱指標背離；藍點＝超賣區多頭背離。黃底＝第三跌段觀察區。</li>
+      <li><b>台指期震盪轉折（TXF 震盪）</b>：價格離 55 均線的距離除以平均真實波幅，經超級平滑後，取「位置」和「速度」的標準分數合成 ±100 的震盪線（灰線是訊號線）。±70＝超買／超賣，±88＝極端。「警」＝在超買（超賣）區斜率反轉的預警，還沒確認；「轉折↑／↓」＝從超賣（超買）區穿越訊號線、且收盤突破前一根高點（跌破低點）的確認訊號。上方說明會顯示轉折分數（0～100）、斜率和趨勢濾網。</li>
       <li><b>神奇波段（全拋物線）</b>：短波線找出波段高低點（反向超過 15 點才算），高低點之間用兩段拋物線接起來，上升紅、下降綠。拋物底／拋物頂要等回升（回落）超過門檻才確認，所以會比真正低點晚幾根出現。最新一段會隨新 K 棒更新。</li>
     </ul>
     <p class="msg" style="margin:6px 0 0">指標算法照你給的 Pine Script 移植，參數用原本的預設值。分鐘資料來自 FinMind（要贊助會員），第一次讀比較久，之後會記住舊的日子只補今天。這是技術分析工具，不是投資建議。</p>
@@ -89,7 +91,7 @@ const N0 = v => isFinite(v) ? Math.round(v).toLocaleString('en-US') : '—';
 const F1 = v => v == null || !isFinite(v) ? '—' : (+v).toFixed(1);
 const sessLive = () => { const { mins:m, dow } = tpNow(), wk = dow >= 1 && dow <= 5; if (wk && m >= 525 && m <= 825) return 'D'; if ((wk && m >= 900) || (dow >= 2 && dow <= 6 && m < 300)) return 'N'; return null; };
 function token(){ const o = LS.get('od:set', {}); if (o && o.token) return o.token.trim(); const u = LS.get('me:ui', null) || LS.get('zs:ui', null); if (u && u.token) return String(u.token).trim(); return String(LS.get('sp:token', '') || '').trim(); }
-const UI = Object.assign({ tf:'15', osc:true, wt:true, bd:true, sig:true, mid:false, big:true, H:56, BH:30, fa:40 }, LS.get('tx:ui', {}));
+const UI = Object.assign({ tf:'15', osc:true, wt:true, bd:true, tx:true, sig:true, mid:false, big:true, H:56, BH:30, fa:40 }, LS.get('tx:ui', {}));
 const saveUI = () => LS.set('tx:ui', UI);
 
 /* ───── 參數（照 Pine 預設值） ───── */
@@ -97,6 +99,7 @@ const CFG = {
   tma:{ price:'hlcc4', inDev:1.25, outDev:2.5, strict:true, cool:5, slope:true, slopeTh:0.5, doji:true, dojiPct:0.2, cOut:'#1b7f3b', cIn:'#5b6270', cTop:'#f48fb1', cBot:'#80deea' },
   osc:{ mS:14, wickA:0.35, L:20, sigTh:60, turnPts:8, cdO:5, resN:3, cHi:'#f23645', cLo:'#2962ff', cMid:'#9e9e9e' },
   wt:{ n1:10, n2:21, sigLen:4, os1:-53, os2:-60, ob1:53, ob2:60, showDiv:true, divPiv:5, pivLen:5, trendLen:60, rsiLen:14, showUp:true, showStep:true },
+  tx:{ lenTrend:55, lenCycle:21, lenSmooth:5, lenAtr:14, wPos:0.55, wVel:0.35, ob:70, os:-70, ext:88 },
   bd:{ bandLen:250, bandPct:10, th:15, starTop:true, starRise:15, starVol:2, cUp:'#ff1744', cDn:'#00c853', cLongUp:'#2979ff', cLongDn:'#ff8f00', cBand:'#b388ff', cBot:'#ff1744', cTop:'#00a152' } };
 
 /* ───── FinMind ───── */
@@ -328,6 +331,35 @@ function calcBD(Bars, p, conf){
   return { K, Sg, D3, UB, LB, sig, P, Pc, pMk, lastPv:pvI };
 }
 
+/* ───── 附圖四：台指期震盪轉折指標（TXF Oscillator） ───── */
+function calcTX(Bars, P, conf){
+  const n = Bars.length, src = Bars.map(b => (b.h + b.l) / 2), C = Bars.map(b => b.c), O = Bars.map(b => b.o), Hh = Bars.map(b => b.h), Ll = Bars.map(b => b.l);
+  const pema = (a, len) => { const al = 2 / (len + 1), o = NaNs(a.length); let y = NaN; for (let i = 0; i < a.length; i++){ const x = a[i]; if (!isFinite(x)){ o[i] = y; continue; } y = isFinite(y) ? al * x + (1 - al) * y : x; o[i] = y; } return o; };   // Pine 的 ema：第一根直接用原值
+  const trend = pema(src, P.lenTrend), atr = NaNs(n); { let a = NaN, s = 0; for (let i = 0; i < n; i++){ const tr = i ? Math.max(Hh[i] - Ll[i], Math.abs(Hh[i] - C[i - 1]), Math.abs(Ll[i] - C[i - 1])) : Hh[i] - Ll[i];
+      if (i < P.lenAtr){ s += tr; if (i === P.lenAtr - 1){ a = s / P.lenAtr; atr[i] = a; } } else { a = (a * (P.lenAtr - 1) + tr) / P.lenAtr; atr[i] = a; } } }   // Pine 的 atr（rma）
+  const det = src.map((x, i) => atr[i] > 0 ? (x - trend[i]) / atr[i] : 0);
+  // SuperSmoother 平滑
+  const a1 = Math.exp(-1.41421356 * Math.PI / P.lenSmooth), b1 = 2 * a1 * Math.cos(1.41421356 * Math.PI / P.lenSmooth), c2 = b1, c3 = -a1 * a1, c1 = 1 - c2 - c3, sm = NaNs(n);
+  for (let i = 0; i < n; i++) sm[i] = i === 0 ? det[0] : c1 * (det[i] + det[i - 1]) / 2 + c2 * sm[i - 1] + c3 * (i >= 2 ? sm[i - 2] : sm[i - 1]);
+  const L = P.lenCycle, win = (a, i) => a.slice(i - L + 1, i + 1);
+  const sd = w => { const m = w.reduce((x, y) => x + y, 0) / w.length; return Math.sqrt(w.reduce((x, y) => x + (y - m) ** 2, 0) / w.length); };
+  const med = w => { const t = w.slice().sort((x, y) => x - y), k = t.length >> 1; return t.length % 2 ? t[k] : (t[k - 1] + t[k]) / 2; };
+  const vel = sm.map((x, i) => x - (i >= 3 ? sm[i - 3] : x)), raw = new Array(n).fill(0);
+  for (let i = 0; i < n; i++){ let zp = 0, zv = 0; if (i >= L - 1){ const w = win(sm, i), s1 = sd(w); if (s1 > 0) zp = (sm[i] - med(w)) / s1; const s2 = sd(win(vel, i)); if (s2 > 0) zv = vel[i] / s2; }
+    raw[i] = 100 * Math.tanh(P.wPos * zp + P.wVel * zv); }
+  const osc = pema(raw, 2), sig = pema(osc, 4), slope = osc.map((x, i) => i ? x - osc[i - 1] : 0);
+  const warnTop = new Array(n).fill(false), warnBot = new Array(n).fill(false), bull = new Array(n).fill(false), bear = new Array(n).fill(false), score = NaNs(n), state = [], stCol = [], up = [];
+  for (let i = 0; i < n; i++){ const v = osc[i], inOB = v >= P.ob, inOS = v <= P.os, ok = i >= 1 && i < conf;
+    if (ok){ const wasOB = osc[i - 1] >= P.ob, wasOS = osc[i - 1] <= P.os;
+      warnTop[i] = wasOB && slope[i - 1] > 0 && slope[i] <= 0; warnBot[i] = wasOS && slope[i - 1] < 0 && slope[i] >= 0;
+      bull[i] = wasOS && osc[i] > sig[i] && osc[i - 1] <= sig[i - 1] && C[i] > Hh[i - 1]; bear[i] = wasOB && osc[i] < sig[i] && osc[i - 1] >= sig[i - 1] && C[i] < Ll[i - 1]; }
+    const ext = Math.min(Math.abs(v), 100) / 100 * 40, decay = (inOB || inOS) && i && Math.abs(slope[i]) < Math.abs(slope[i - 1]) ? 20 : 0, cand = (inOS && C[i] > O[i]) || (inOB && C[i] < O[i]) ? 20 : 0, cross = (inOS && v > sig[i]) || (inOB && v < sig[i]) ? 20 : 0;
+    score[i] = Math.min(ext + decay + cand + cross, 100);
+    state.push(bull[i] ? '多方轉折確認' : bear[i] ? '空方轉折確認' : warnTop[i] ? '高檔轉折預警' : warnBot[i] ? '低檔轉折預警' : v >= P.ext ? '極端超買' : inOB ? '超買區' : v <= -P.ext ? '極端超賣' : inOS ? '超賣區' : '中性震盪');
+    stCol.push(bull[i] || warnBot[i] || inOS ? '#4caf50' : bear[i] || warnTop[i] || inOB ? '#f44336' : '#e3e8f0'); up.push(C[i] > trend[i]); }
+  return { osc, sig, slope, warnTop, warnBot, bull, bear, score, state, stCol, up };
+}
+
 /* ───── 圖表 ───── */
 let chart = null, sC = null, sV = null, sT = null, sG = null, fillCv = null, fillRaf = 0, hot = null, rangeSync = false;
 const SUBS = {};
@@ -356,12 +388,13 @@ function initChart(){
 const idxOf = t => { const B = S.bars; let lo = 0, hi = B.length - 1; while (lo <= hi){ const m = (lo + hi) >> 1; if (B[m].time === t) return m; if (B[m].time < t) lo = m + 1; else hi = m - 1; } return -1; };
 function subChart(key){
   if (SUBS[key]) return SUBS[key];
-  const el = $({ osc:'cvOsc', wt:'cvWt', bd:'cvBd' }[key]), O = chartOpts(); O.rightPriceScale.scaleMargins = { top:0.08, bottom:0.08 };
+  const el = $({ osc:'cvOsc', wt:'cvWt', bd:'cvBd', tx:'cvTx' }[key]), O = chartOpts(); O.rightPriceScale.scaleMargins = { top:0.08, bottom:0.08 };
   const ch = LightweightCharts.createChart(el, Object.assign({ autoSize:true, crosshair:{ mode:0 }, localization:{ locale:'zh-TW', priceFormatter:v => v.toFixed(0) } }, O));
   const ln = o => ch.addLineSeries(Object.assign({ priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false }, o));
-  const o = { key, ch, el, cv:overlay(el), s:{}, pl:[], lg:$({ osc:'lgOsc', wt:'lgWt', bd:'lgBd' }[key]) };
+  const o = { key, ch, el, cv:overlay(el), s:{}, pl:[], lg:$({ osc:'lgOsc', wt:'lgWt', bd:'lgBd', tx:'lgTx' }[key]) };
   if (key === 'osc'){ o.s.live = ln({ color:'rgba(255,152,0,.85)', lineWidth:1 }); o.s.sm = ln({ lineWidth:3, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.sm; o.fixLo = -135; o.fixHi = 135; }
   else if (key === 'wt'){ o.s.diff = ch.addHistogramSeries({ priceLineVisible:false, lastValueVisible:false }); o.s.step = ln({ lineType:1, lineWidth:2 }); o.s.wt2 = ln({ color:'#f6465d', lineWidth:1, lastValueVisible:true }); o.s.wt1 = ln({ color:'#2ebd85', lineWidth:2, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.wt1; }
+  else if (key === 'tx'){ o.s.sig = ln({ color:'#9e9e9e', lineWidth:1 }); o.s.osc = ln({ lineWidth:3, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.osc; }
   else { o.s.ub = ln({ color:CFG.bd.cBand, lineWidth:1 }); o.s.lb = ln({ color:CFG.bd.cBand, lineWidth:1 }); o.s.d3 = ln({ lineWidth:2 }); o.s.raw = ln({ color:'rgba(150,160,180,.25)', lineWidth:1 }); o.s.p = ln({ lineWidth:3, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.p; }
   ch.timeScale().subscribeVisibleLogicalRangeChange(r => { reqFill(); syncRange(ch, r); }); new ResizeObserver(reqFill).observe(el);
   el.addEventListener('pointerenter', () => hot = ch); el.addEventListener('touchstart', () => hot = ch, { passive:true });
@@ -400,6 +433,9 @@ function drawFills(){
   for (const o of Object.values(SUBS)){ if (!o.on) continue; const { g, W } = prepCv(o.cv, o.ch, o.el), y = v => o.main.priceToCoordinate(v);
     const hb = (a, b, col) => { const ya = y(a), yb = y(b); if (ya == null || yb == null) return; g.fillStyle = col; g.fillRect(0, Math.min(ya, yb), W, Math.abs(yb - ya)); };
     if (o.key === 'osc' && S.O){ const inn = S.O.inner; hb(inn, 100, 'rgba(244,143,177,.22)'); hb(-100, -inn, 'rgba(128,222,234,.22)'); hb(100, 130, 'rgba(236,64,122,.12)'); hb(-130, -100, 'rgba(0,172,193,.12)'); }
+    if (o.key === 'tx' && S.X){ const P = CFG.tx; hb(P.ob, P.ext, 'rgba(244,67,54,.09)'); hb(-P.ext, P.os, 'rgba(76,175,80,.09)');
+      const r = o.ch.timeScale().getVisibleLogicalRange(); if (r){ const i0 = Math.max(0, Math.floor(r.from)), i1 = Math.min(S.bars.length - 1, Math.ceil(r.to)), bw = Math.max(1, o.ch.timeScale().options().barSpacing);
+        for (let i = i0; i <= i1; i++){ const v = S.X.osc[i]; if (!(v >= P.ob || v <= P.os)) continue; const x = o.ch.timeScale().logicalToCoordinate(i); if (x == null) continue; g.fillStyle = v >= P.ob ? 'rgba(244,67,54,.07)' : 'rgba(76,175,80,.07)'; g.fillRect(x - bw / 2, 0, bw, o.el.clientHeight); } } }
     if (o.key === 'wt' && S.W){ const P = CFG.wt; hb(P.os1, P.os2, 'rgba(76,175,80,.12)'); hb(P.ob2, P.ob1, 'rgba(244,67,54,.12)');
       const r = o.ch.timeScale().getVisibleLogicalRange(); if (r){ const i0 = Math.max(0, Math.floor(r.from)), i1 = Math.min(S.bars.length - 1, Math.ceil(r.to)), bw = Math.max(1, o.ch.timeScale().options().barSpacing);
         for (let i = i0; i <= i1; i++){ const ld = S.W.legD[i], lu = S.W.legU[i]; if (ld < 3 && lu < 3) continue; const x = o.ch.timeScale().logicalToCoordinate(i); if (x == null) continue; g.fillStyle = ld >= 3 ? 'rgba(255,235,59,.09)' : 'rgba(255,152,0,.07)'; g.fillRect(x - bw / 2, 0, bw, o.el.clientHeight); } } } }
@@ -422,8 +458,11 @@ function legSub(k, i){
     return 'BotWT×3　<b style="color:#2ebd85">' + F1(w) + (v.diff[i] == null ? '' : v.diff[i] >= 0 ? ' ▲' : ' ▼') + '</b> <span style="color:#f6465d">' + F1(v.wt2[i]) + '</span>　<b style="color:' + zc + '">' + zone + '</b>　' +
       (ld > 0 ? '<b style="color:' + (ld >= 3 ? '#f23645' : '') + '">跌勢第 ' + ld + ' 段</b>' : lu > 0 ? '<b style="color:' + (lu >= 3 ? '#2ebd85' : '') + '">漲勢第 ' + lu + ' 段</b>' : '無明確波段') +
       (ld >= 3 && L(w, P.os1) ? '　<b style="color:#ff9900">⚡ 等金叉就是王牌買</b>' : lu >= 3 && G(w, P.ob1) ? '　<b style="color:#ff9900">⚡ 等死叉就是王牌賣</b>' : ''); }
+  if (k === 'tx'){ const X = S.X; if (!X) return 'TXF 震盪轉折'; const v = X.osc[i], st = X.state[i], sc = X.stCol[i];
+    return 'TXF 震盪轉折　<b style="color:' + txCol(v) + '">' + F1(v) + '</b>　訊號 ' + F1(X.sig[i]) + '　<b style="color:' + sc + '">' + st + '</b>　轉折分數 <b>' + (isFinite(X.score[i]) ? Math.round(X.score[i]) : '—') + '</b>／100　斜率 ' + (X.slope[i] > 0 ? '向上' : X.slope[i] < 0 ? '向下' : '持平') + '　' + (X.up[i] ? '<span style="color:var(--up)">趨勢偏多</span>' : '<span style="color:var(--down)">趨勢偏空</span>'); }
   const v = S.D, p = CFG.bd; if (!v) return '神奇波段'; const up = i && v.P[i] >= v.P[i - 1];
   return '神奇波段　拋物線 <b style="color:' + (up ? p.cUp : p.cDn) + '">' + F1(v.P[i]) + (up ? ' ↑' : ' ↓') + '</b>　短波 ' + F1(v.K[i]) + '　長波 <span style="color:' + (i && v.D3[i] >= v.D3[i - 1] ? p.cLongUp : p.cLongDn) + '">' + F1(v.D3[i]) + '</span>　<span style="color:' + p.cBand + '">上界 ' + F1(v.UB[i]) + '／下界 ' + F1(v.LB[i]) + '</span>' + (i >= v.lastPv ? '　<span class="dim">（最新一段會更新）</span>' : ''); }
+const txCol = v => { const P = CFG.tx; return !isFinite(v) ? '#9e9e9e' : v >= P.ext ? '#f44336' : v >= P.ob ? '#ff9800' : v <= -P.ext ? '#009688' : v <= P.os ? '#4caf50' : '#2196f3'; };
 const oscCol = v => { if (!isFinite(v)) return '#9e9e9e'; const mix = (a, b, t) => { t = Math.max(0, Math.min(1, t)); const h = s => [1, 3, 5].map(k => parseInt(s.slice(k, k + 2), 16)), A = h(a), B = h(b); return 'rgb(' + A.map((x, k) => Math.round(x + (B[k] - x) * t)).join(',') + ')'; };
   return v >= 0 ? mix(CFG.osc.cMid, CFG.osc.cHi, v / 100) : mix(CFG.osc.cMid, CFG.osc.cLo, -v / 100); };
 
@@ -439,6 +478,7 @@ function build(){
   S.O = S.T && UI.osc ? calcOsc(B, S.T, CFG.tma, CFG.osc, conf, H) : null;
   S.W = UI.wt && n > 30 ? WTX.calcWT(B, CFG.wt, conf) : null;
   S.D = UI.bd && n > 40 ? calcBD(B, CFG.bd, conf) : null;
+  S.X = UI.tx && n > 30 ? calcTX(B, CFG.tx, conf) : null;
   S.G = UI.big ? calcBig(B, bigBars(UI.tf), CFG.tma, Math.max(5, Math.min(200, UI.BH | 0)), S.T, conf) : null;
   return true;
 }
@@ -457,8 +497,8 @@ function draw(keepRange){
   sC.setMarkers(T && UI.sig ? T.sig.map(s => G && (G.buy[s.i] || G.sell[s.i]) ? { time:bars[s.i].time, position:s.buy ? 'belowBar' : 'aboveBar', color:'#ffd600', shape:s.buy ? 'arrowUp' : 'arrowDown', text:s.buy ? '共振買' : '共振賣', size:1.4 }
     : { time:bars[s.i].time, position:s.buy ? 'belowBar' : 'aboveBar', color:s.buy ? '#2962ff' : '#f23645', shape:'circle', size:1 }) : []);
   // 附圖
-  const want = { osc:!!S.O, wt:!!S.W, bd:!!S.D };
-  for (const k of ['osc', 'wt', 'bd']){ $({ osc:'boxOsc', wt:'boxWt', bd:'boxBd' }[k]).hidden = !want[k]; if (!want[k]){ if (SUBS[k]) SUBS[k].on = false; continue; }
+  const want = { osc:!!S.O, wt:!!S.W, bd:!!S.D, tx:!!S.X };
+  for (const k of ['osc', 'wt', 'bd', 'tx']){ $({ osc:'boxOsc', wt:'boxWt', bd:'boxBd', tx:'boxTx' }[k]).hidden = !want[k]; if (!want[k]){ if (SUBS[k]) SUBS[k].on = false; continue; }
     const o = subChart(k); o.on = true; o.pl.forEach(p => o.main.removePriceLine(p)); o.pl = [];
     const pl = (price, color, style, title, w) => o.pl.push(o.main.createPriceLine({ price, color, lineWidth:w || 1, lineStyle:style, axisLabelVisible:!!title, title:title || '' }));
     const mk = []; const add = (i, pos, shape, color, text, size) => { if (bars[i]) mk.push(Object.assign({ time:bars[i].time, position:pos, shape, color }, text ? { text } : {}, size ? { size } : {})); };
@@ -475,6 +515,12 @@ function draw(keepRange){
       v.sig.forEach((s, i) => { if (s.aceBuy) add(i, 'belowBar', 'arrowUp', '#ff9900', '王牌買'); else if (s.deepOnly) add(i, 'inBar', 'circle', '#ffc400'); else if (s.botOnly) add(i, 'inBar', 'circle', '#2ebd85');
         if (s.aceSell) add(i, 'aboveBar', 'arrowDown', '#9c27b0', '王牌賣'); if (s.b3) add(i, 'belowBar', 'arrowUp', '#00a86b', 'B3'); if (s.t3) add(i, 'aboveBar', 'arrowDown', '#e53935', 'T3'); });
       v.div.forEach(d => add(d.i, 'inBar', 'circle', '#3fa9f5', 'D')); o.s.wt1.setMarkers(mk.sort((a, b) => a.time - b.time)); }
+    else if (k === 'tx'){ const X = S.X, P = CFG.tx; o.vals = X.osc;
+      o.s.osc.setData(ln(X.osc, i => txCol(X.osc[i]))); o.s.sig.setData(ln(X.sig));
+      pl(P.ext, 'rgba(244,67,54,.55)', 1); pl(P.ob, 'rgba(244,67,54,.8)', 2, '超買'); pl(0, 'rgba(150,160,180,.5)', 0); pl(P.os, 'rgba(76,175,80,.8)', 2, '超賣'); pl(-P.ext, 'rgba(0,150,136,.55)', 1);
+      for (let i = 0; i < n; i++){ if (X.bull[i]) add(i, 'belowBar', 'arrowUp', '#4caf50', '轉折↑'); else if (X.warnBot[i]) add(i, 'belowBar', 'circle', '#c6ff00', '警', 0.7);
+        if (X.bear[i]) add(i, 'aboveBar', 'arrowDown', '#f44336', '轉折↓'); else if (X.warnTop[i]) add(i, 'aboveBar', 'circle', '#ff9800', '警', 0.7); }
+      o.s.osc.setMarkers(mk); }
     else { const v = S.D, p = CFG.bd; o.vals = v.P;
       o.s.p.setData(ln(v.P, i => v.Pc[i] || p.cUp)); o.s.raw.setData(ln(null)); o.s.ub.setData(ln(v.UB)); o.s.lb.setData(ln(v.LB)); o.s.d3.setData(ln(v.D3, i => i && v.D3[i] >= v.D3[i - 1] ? 'rgba(41,121,255,.75)' : 'rgba(255,143,0,.75)'));
       pl(80, 'rgba(150,160,180,.45)', 1); pl(20, 'rgba(150,160,180,.45)', 1);
@@ -483,7 +529,7 @@ function draw(keepRange){
       o.s.p.setMarkers(mk.sort((a, b) => a.time - b.time)); }
     o.lg.innerHTML = legSub(k, n - 1); }
   // 只有最下面那張圖顯示時間軸
-  const vis = ['osc', 'wt', 'bd'].filter(k => want[k]);
+  const vis = ['osc', 'wt', 'bd', 'tx'].filter(k => want[k]);
   chart.applyOptions({ timeScale:{ visible:!vis.length } }); vis.forEach((k, j) => SUBS[k].ch.applyOptions({ timeScale:{ visible:j === vis.length - 1, timeVisible:intra, secondsVisible:false, rightOffset:4 } }));
   S.drawnN = n; lastXi = -2;
   if (r0) chart.timeScale().setVisibleLogicalRange(r0); else chart.timeScale().setVisibleLogicalRange({ from:Math.max(0, n - Math.max(120, Math.round(($('chart').clientWidth - 72) / 3.2))), to:n + 3 });
