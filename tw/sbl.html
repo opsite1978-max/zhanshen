@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>借券看盤</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-me-192.png">
+<style>
+:root{--bg:#0b0f17;--panel:#121826;--panel2:#1a2233;--line:#232c3d;--line2:#2e3a50;--fg:#e6ebf3;--muted:#93a0b4;--dim:#5f6b80;--accent:#4dabf7;--up:#ef5350;--down:#26a69a;--sold:#ef5350;--ret:#26a69a;--bal:#ffa726;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme: light){:root{--bg:#f6f7fb;--panel:#fff;--panel2:#eef1f6;--line:#e1e5ee;--line2:#cfd6e3;--fg:#1b2333;--muted:#5b6678;--dim:#98a2b3;--accent:#1971c2;--bal:#ef6c00}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:18px;margin:0}
+header .sub{color:var(--muted);font-size:12.5px}
+header .spacer{flex:1}
+a.btn,button{font:inherit;border:1px solid var(--line2);background:var(--panel2);color:var(--fg);border-radius:6px;padding:6px 12px;cursor:pointer;text-decoration:none;font-size:13px}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+main{display:grid;grid-template-columns:370px 1fr;gap:12px;padding:12px 16px;max-width:1560px;margin:0 auto}
+@media (max-width: 900px){main{grid-template-columns:1fr;padding:10px 12px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.card h3{margin:0 0 6px;font-size:16px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+input,select,textarea{font:inherit;background:var(--bg);border:1px solid var(--line2);border-radius:6px;padding:6px 8px;color:var(--fg);font-size:13px}
+#q{flex:1;min-width:140px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line2);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:6px 9px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line2)}
+.seg button[aria-pressed="true"]{background:var(--panel2);color:var(--accent);font-weight:700}
+.note{color:var(--muted);font-size:12px;margin:6px 0}
+#list{margin-top:8px;max-height:calc(100vh - 290px);overflow:auto;border-top:1px solid var(--line)}
+@media (max-width: 900px){#list{max-height:46vh}}
+.it{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.it:hover,.it.on{background:var(--panel2)}
+.it b.id{font-family:var(--mono);margin-right:6px}
+.it small{display:block;color:var(--muted);font-size:11.5px}
+.it .v{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.it .v small{display:block}
+.tag{display:inline-block;font-size:11px;border-radius:4px;padding:0 5px;margin-left:4px;background:#5c6bc0;color:#fff}
+#head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+#head h2{margin:0;font-size:20px}
+#head .big{font:700 22px var(--mono)}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin:8px 0}
+.kv div{background:var(--panel2);border-radius:7px;padding:6px 8px}
+.kv span{display:block;color:var(--muted);font-size:11.5px}
+.kv b{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:15px}
+.kv small{display:block;color:var(--muted);font-size:11px}
+.up{color:var(--up)} .dn{color:var(--down)}
+.cbox{position:relative;border-top:1px solid var(--line)}
+#c1{height:380px} #c2{height:170px} #c3{height:170px}
+@media (max-width: 900px){#c1{height:320px} #c2,#c3{height:140px}}
+.lg{position:absolute;left:8px;top:4px;z-index:3;font-size:12px;color:var(--muted);pointer-events:none;background:color-mix(in srgb,var(--panel) 78%,transparent);padding:1px 6px;border-radius:4px;line-height:1.55}
+.lg b{font-family:var(--mono)}
+#msg{color:var(--accent);font-size:13px;min-height:1.2em}
+#msg.bad{color:var(--up)}
+.say{background:var(--panel2);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px;line-height:1.7}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px}
+table.t th,table.t td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.t th{color:var(--muted);font-weight:600;cursor:pointer;position:sticky;top:0;background:var(--panel)}
+table.t th.on{color:var(--accent)}
+table.t td:first-child,table.t th:first-child{text-align:left}
+table.t tbody tr{cursor:pointer}
+table.t tbody tr:hover{background:var(--panel2)}
+.tw{overflow:auto;max-height:70vh}
+.sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:8px 0}
+.sum div{background:var(--panel2);border-radius:7px;padding:6px 8px;font-size:12px;color:var(--muted)}
+.sum b{display:block;color:var(--fg);font:700 15px var(--mono)}
+textarea{width:100%;min-height:140px;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<header>
+  <h1>借券看盤</h1><span class="sub">每天借券賣出、還券、還沒還的張數，對照股價；ETF 另外看成分股（資料來源 FinMind，收盤後約 21:30 才有當天借券資料）</span>
+  <span class="spacer"></span>
+  <a class="btn" href="elec.html">電子股看盤</a><a class="btn" href="esb.html">興櫃看盤</a><a class="btn" href="zhanshen-me.html">回我的戰神看盤</a>
+</header>
+<main>
+  <section class="card">
+    <div class="row"><input id="q" list="dl" placeholder="代號或名稱，例如 2330、0056" autocomplete="off"><button id="go" class="pri">查詢</button><datalist id="dl"></datalist></div>
+    <h3 style="margin-top:10px">全市場排行 <span class="note" id="mkD" style="font-weight:400"></span></h3>
+    <div class="seg" id="rk"><button data-v="ret">還券最多</button><button data-v="sold">借券賣出最多</button><button data-v="bal">還沒還最多</button><button data-v="inc">5 日增加最多</button><button data-v="dec">5 日減少最多</button><button data-v="dtc">回補天數最多</button></div>
+    <div class="row" style="margin-top:6px"><div class="seg" id="kind"><button data-v="all">全部</button><button data-v="stk">只看個股</button><button data-v="etf">只看 ETF</button></div>
+      <select id="unit"><option value="amt">依金額排</option><option value="lot">依張數排</option></select></div>
+    <div class="note" id="lmsg">載入中…</div>
+    <div id="list"></div>
+  </section>
+  <section style="min-width:0;display:flex;flex-direction:column;gap:12px">
+    <div class="card">
+      <div id="head"><h2 id="hName">選一檔股票或 ETF</h2><span class="big" id="hPx"></span><span id="hChg"></span><span class="tag" id="hEtf" hidden>ETF</span></div>
+      <div class="kv" id="kv"></div>
+      <div class="say" id="say" hidden></div>
+      <div class="row"><div class="seg" id="rng"><button data-v="60">3 個月</button><button data-v="125">半年</button><button data-v="250">1 年</button><button data-v="500">2 年</button><button data-v="0">全部</button></div>
+        <label class="note" style="margin:0"><input type="checkbox" id="showCost" checked> 主圖畫空方成本線</label></div>
+      <div id="msg"></div>
+      <div class="cbox"><div id="c1"></div><div class="lg" id="lg1"></div></div>
+      <div class="cbox"><div id="c2"></div><div class="lg" id="lg2"></div></div>
+      <div class="cbox"><div id="c3"></div><div class="lg" id="lg3"></div></div>
+      <p class="note">紅柱＝當天借券賣出（借來的股票賣掉）、綠柱（往下）＝當天還券；橘線＝借券賣出「還沒還」的餘額。空方成本是用每天借券賣出量 × 收盤價、還券照平均成本扣掉估出來的，不是真的成交價。借券不一定是放空，也可能是避險、套利。只是參考，不是投資建議。</p>
+    </div>
+    <div class="card" id="etfCard" hidden>
+      <h3>ETF 成分股的借券狀況 <span class="note" id="etfD" style="font-weight:400"></span></h3>
+      <div class="sum" id="etfSum"></div>
+      <div class="row"><button id="etfEdit">編輯成分股</button><span class="note" id="etfMsg" style="margin:0"></span></div>
+      <div id="etfEd" hidden style="margin-top:6px"><p class="note">一行一檔：代號 權重（例如「2330 45.2」，權重可省略）。存在這台裝置，只影響這檔 ETF。清空後儲存＝改回內建名單。</p><textarea id="etfTa"></textarea>
+        <div class="row" style="margin-top:6px"><button id="etfSave" class="pri">儲存</button><button id="etfCancel">取消</button></div></div>
+      <div class="tw"><table class="t" id="etfT"></table></div>
+    </div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+'use strict';
+const API = 'https://api.finmindtrade.com/api/v4/data';
+const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e){} } };
+function token(){ for (const k of ['me:ui', 'zs:ui', 'zx:ui']){ const u = LS.get(k, null); if (u && u.token) return String(u.token).trim(); } return (LS.get('ele:token', '') || LS.get('esb:token', '') || '').trim(); }
+async function fm(params){
+  const t = token(); if (!t) throw new Error('NOTOKEN');
+  const r = await fetch(API + '?' + new URLSearchParams(Object.assign({}, params, { token:t })), { cache:'no-store' });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || (j.status && j.status !== 200)) throw new Error(j.msg || ('HTTP ' + r.status));
+  return j.data || [];
+}
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+const fmt = (v, d = 0) => v == null || !isFinite(v) ? '—' : (+v).toLocaleString('zh-TW', { minimumFractionDigits:d, maximumFractionDigits:d });
+const fmtP = v => !isFinite(v) ? '—' : v >= 1000 ? fmt(v, 0) : v >= 100 ? fmt(v, 1) : fmt(v, 2);
+const sg = (v, d = 0) => !isFinite(v) ? '—' : (v > 0 ? '+' : '') + fmt(v, d);
+const yi = v => !isFinite(v) ? '—' : Math.abs(v) >= 1e8 ? fmt(v / 1e8, 2) + ' 億' : fmt(v / 1e4, 0) + ' 萬';
+const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+const addDay = (d, n) => { const t = new Date(d + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const md = d => d ? d.slice(5).replace('-', '/') : '';
+function msg(t, bad){ $('msg').textContent = t || ''; $('msg').className = bad ? 'bad' : ''; }
+let dbP = null;
+function db(){ return dbP || (dbP = new Promise(res => { try { const r = indexedDB.open('sbl', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e){ res(null); } })); }
+async function dget(k){ const d = await db(); if (!d) return null; return new Promise(res => { try { const q = d.transaction('f').objectStore('f').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e){ res(null); } }); }
+async function dput(k, v){ const d = await db(); if (!d) return; try { d.transaction('f', 'readwrite').objectStore('f').put(v, k); } catch (e){} }
+
+/* ── 內建 ETF 成分股（玩股網 2026/12/15 持股明細快照）；0050、006208 用台灣 50（上市市值前 50 大）即時算 ── */
+const ETF_DB = {
+  '0056':{ d:'2026-12-15', s:'1303 7.72,2880 4.58,2890 4.34,2886 4.1,2357 3.97,2603 3.9,2891 3.89,3231 3.55,2382 3.52,2408 2.99,1216 2.95,3045 2.93,4904 2.81,2884 2.72,2883 2.66,2885 2.56,2344 2.55,2379 2.42,2887 2.39,2317 2.2,2301 2.09,3034 1.91,3044 1.83,2618 1.71,5876 1.7,4938 1.54,3036 1.53,2303 1.35,3711 1.23,2454 1.2,2376 1.01,6239 0.98,2356 0.97,3702 0.93,2347 0.91,2474 0.81,2449 0.78,1102 0.76,2027 0.75,6285 0.75,2324 0.74,2377 0.7,2105 0.66,2353 0.59,2385 0.49,3023 0.49,1513 0.47,3005 0.47,9904 0.42,2645 0.33' },
+  '00878':{ d:'2026-12-15', s:'2382 8.64,2891 8.34,2412 7.01,2886 5.59,2303 4.7,2357 4.25,3045 3.9,1216 3.57,2454 3.54,2301 3.11,4904 3.1,2880 2.85,3711 2.82,2885 2.63,2890 2.62,2379 2.6,8299 2.58,2882 2.56,2887 2.54,2892 2.52,2881 2.37,3231 2.34,4958 2.16,3034 2.09,5876 1.92,2618 1.88,2912 1.7,5347 1.6,2356 1.12,2376 1.1' },
+  '00919':{ d:'2026-12-15', s:'2881 13.58,2882 12.29,2382 9.76,2891 9.4,2887 7.42,2603 5.7,2357 5.63,2883 4.84,3034 2.8,4938 2.38,2379 2,5871 1.61,2618 1.59,3293 1.31,2347 1.05,2855 1.02,1402 1.02,2474 0.98,5522 0.82,1477 0.75,2504 0.67,2105 0.67,2542 0.64,2385 0.62,2637 0.59,2597 0.57,8112 0.54,2606 0.51,8454 0.45,6121 0.45,6670 0.45,9910 0.44,1210 0.42,9941 0.41,1319 0.39,2458 0.35,6890 0.22,2211 0.22,4915 0.18,4763 0.16' },
+  '00713':{ d:'2026-12-15', s:'3045 10.67,1216 9.44,2912 6.53,2892 6.48,4904 5.37,2884 4.87,2880 4.23,5876 3.55,1402 3.41,2633 2.11,2382 1.93,2006 1.76,1477 1.59,2379 1.5,1215 1.41,2890 1.38,2610 1.33,2207 1.32,1476 1.31,8464 1.21,2845 1.2,3034 1.18,9917 1.18,1210 1.17,2618 1.15,2206 1.11,6670 1.1,9939 1.06,2377 1.02,4766 1,2606 0.99,2887 0.96,2891 0.94,2885 0.88,2347 0.87,2385 0.85,2504 0.82,2357 0.81,3596 0.79,2850 0.76,2303 0.73,2882 0.71,5434 0.7,8926 0.68,2458 0.65,4915 0.59,2903 0.57,3036 0.52,2015 0.51,2376 0.49' } };
+const TW50 = new Set(['0050', '006208', '00692']);
+const parseCons = s => String(s).split(/[,\n]+/).map(x => x.trim().split(/\s+/)).filter(a => /^\d{4,6}[A-Z]?$/.test(a[0])).map(a => ({ id:a[0], w:a[1] != null && isFinite(+a[1]) ? +a[1] : NaN }));
+
+const S = { info:new Map(), cur:null, rk:LS.get('sbl:rk', 'ret'), kind:LS.get('sbl:kind', 'all'), unit:LS.get('sbl:unit', 'amt'), rng:LS.get('sbl:rng', 125), mk:null, etfSort:{ k:'w', d:-1 } };
+
+/* ── 名單 ── */
+async function loadInfo(){
+  const c = LS.get('sbl:info', null); if (c && c.d === today() && c.list) return c.list;
+  const rows = await fm({ dataset:'TaiwanStockInfo' }), last = new Map();
+  for (const r of rows){ const p = last.get(r.stock_id); if (!p || String(r.date) > String(p.date)) last.set(r.stock_id, r); }
+  const list = [...last.values()].filter(r => (r.type === 'twse' || r.type === 'tpex') && /^\d{4,6}[A-Z]?$/.test(r.stock_id) && !/權證|受益證券/.test(r.industry_category || ''))
+    .map(r => [r.stock_id, r.stock_name, r.industry_category || '', r.type === 'twse' ? 1 : 2, /^00/.test(r.stock_id) || /ETF/i.test(r.industry_category || '') ? 1 : 0]);
+  LS.set('sbl:info', { d:today(), list }); return list;
+}
+const nm = id => (S.info.get(id) || {}).n || '';
+const isEtf = id => !!(S.info.get(id) || { e:/^00/.test(id) }).e;
+
+/* ── 全市場快照：最近 6 個交易日的借券賣出餘額表＋收盤 ── */
+async function tradeDays(){
+  let ds = []; try { ds = (await fm({ dataset:'TaiwanStockTradingDate', start_date:addDay(today(), -40) })).map(r => r.date).filter(d => d <= today()).sort(); } catch (e){}
+  if (!ds.length) for (let k = 40; k >= 0; k--){ const d = addDay(today(), -k), w = new Date(d + 'T00:00:00Z').getUTCDay(); if (w > 0 && w < 6) ds.push(d); }
+  return ds;
+}
+async function mkDay(kind, d){
+  const key = 'm:' + kind + ':' + d, c = await dget(key); if (c) return c;
+  const rows = await fm(kind === 'sbl' ? { dataset:'TaiwanDailyShortSaleBalances', start_date:d, end_date:d } : { dataset:'TaiwanStockPrice', start_date:d, end_date:d });
+  if (rows.length < 300) return null;
+  const m = {};
+  if (kind === 'sbl') for (const r of rows) m[r.stock_id] = [+r.SBLShortSalesShortSales || 0, +r.SBLShortSalesReturns || 0, +r.SBLShortSalesAdjustments || 0, +r.SBLShortSalesCurrentDayBalance || 0, +r.SBLShortSalesQuota || 0].map(x => Math.round(x / 1000));
+  else for (const r of rows) m[r.stock_id] = [+r.close || 0, +r.spread || 0, Math.round((+r.Trading_Volume || 0) / 1000), +r.Trading_money || 0];
+  const v = { d, m }; if (d < today()) dput(key, v); return v;
+}
+async function loadMarket(){
+  const ds = await tradeDays(), sbl = [], px = [];
+  for (let k = ds.length - 1; k >= 0 && sbl.length < 6; k--){
+    let s = null; try { s = await mkDay('sbl', ds[k]); } catch (e){ if (!sbl.length && /token|權限|level|會員|sponsor|data_id/i.test(e.message)) throw e; }
+    if (!s) continue; sbl.push(s); $('lmsg').textContent = '讀取全市場借券資料 ' + sbl.length + '／6 天…';
+  }
+  if (!sbl.length) throw new Error('最近沒有借券資料');
+  for (const s of sbl){ let p = null; try { p = await mkDay('px', s.d); } catch (e){} px.push(p ? p.m : {}); }
+  return { d:sbl.map(s => s.d), sbl:sbl.map(s => s.m), px };   // index 0 = 最新
+}
+// 一檔在快照裡的數字（張）：今天借券賣出、還券、餘額、5 日前餘額、收盤、漲跌、5 日均量
+function mkRow(id){ const M = S.mk; if (!M) return null; const t = M.sbl[0][id]; if (!t) return null; const p0 = M.px[0][id] || [];
+  const old = M.sbl[M.sbl.length - 1][id], vols = M.px.map(p => (p[id] || [])[2]).filter(v => v > 0), av = vols.length ? vols.reduce((a, b) => a + b, 0) / vols.length : NaN;
+  const c = p0[0] || NaN; return { id, sold:t[0], ret:t[1], bal:t[3], bal5:old ? old[3] : NaN, chg5:old ? t[3] - old[3] : NaN, c, spr:p0[1], vol:p0[2], av, dtc:av > 0 ? t[3] / av : NaN, amt:x => x * c * 1000 }; }
+
+/* ── 左邊排行 ── */
+function renderRank(){
+  const M = S.mk; if (!M){ return; }
+  let rows = Object.keys(M.sbl[0]).filter(id => S.info.has(id)).map(mkRow).filter(Boolean);
+  if (S.kind === 'stk') rows = rows.filter(r => !isEtf(r.id)); else if (S.kind === 'etf') rows = rows.filter(r => isEtf(r.id));
+  const A = S.unit === 'amt', val = r => { const v = { ret:r.ret, sold:r.sold, bal:r.bal, inc:r.chg5, dec:-r.chg5, dtc:r.dtc }[S.rk]; return S.rk === 'dtc' ? v : A && r.c > 0 ? v * r.c * 1000 : v; };
+  rows = rows.filter(r => isFinite(val(r)) && val(r) > 0 && (S.rk !== 'dtc' || r.bal >= 100)).sort((a, b) => val(b) - val(a)).slice(0, 150);
+  const show = r => { const v = { ret:r.ret, sold:r.sold, bal:r.bal, inc:r.chg5, dec:r.chg5, dtc:r.dtc }[S.rk];
+    if (S.rk === 'dtc') return fmt(v, 1) + ' 天'; return (S.rk === 'inc' || S.rk === 'dec' ? sg(v) : fmt(v)) + ' 張' + (A && r.c > 0 ? '<small>' + yi(Math.abs(v) * r.c * 1000) + '</small>' : ''); };
+  const chg = r => r.c > 0 && isFinite(r.spr) ? (r.spr / (r.c - r.spr) * 100) : NaN;
+  $('list').innerHTML = rows.map(r => { const c = chg(r); return '<div class="it' + (r.id === S.cur ? ' on' : '') + '" data-id="' + r.id + '"><div><b class="id">' + esc(r.id) + '</b>' + esc(nm(r.id)) + (isEtf(r.id) ? '<span class="tag">ETF</span>' : '') +
+    '<small>收 ' + fmtP(r.c) + ' <span class="' + (c > 0 ? 'up' : c < 0 ? 'dn' : '') + '">' + (isFinite(c) ? sg(c, 2) + '%' : '') + '</span>・還沒還 ' + fmt(r.bal) + ' 張' + (S.rk !== 'inc' && S.rk !== 'dec' && isFinite(r.chg5) ? '（5 日 ' + sg(r.chg5) + '）' : '') + '</small></div><div class="v">' + show(r) + '</div></div>'; }).join('') || '<div class="note" style="padding:10px">沒有資料</div>';
+  $('lmsg').textContent = { ret:'當天還券（借券賣出的人買回來還）', sold:'當天借券賣出', bal:'借券賣出還沒還的餘額', inc:'還沒還的餘額 5 個交易日增加', dec:'還沒還的餘額 5 個交易日減少（回補）', dtc:'還沒還的張數要用幾天的成交量才買得回來（餘額 100 張以上）' }[S.rk] + '，前 150 名。' + (S.rk === 'dtc' ? '' : S.unit === 'amt' ? '用金額排（張數 × 收盤價），大型股小型股比較公平。' : '');
+}
+
+/* ── 單一股票：股價＋借券賣出餘額表（近 3 年，存在裝置上，每天只補新的） ── */
+async function loadOne(id){
+  const key = 'h:' + id, c = await dget(key), td = today();
+  if (c && c.t > Date.now() - 30 * 60e3) return c;
+  const st = c && c.d.length ? addDay(c.d[c.d.length - 1], -3) : addDay(td, -365 * 3);
+  const [px, sb] = await Promise.all([fm({ dataset:'TaiwanStockPrice', data_id:id, start_date:st, end_date:td }), fm({ dataset:'TaiwanDailyShortSaleBalances', data_id:id, start_date:st, end_date:td }).catch(e => { S.sbErr = e.message; return []; })]);
+  const m = new Map(); if (c) c.d.forEach((d, i) => m.set(d, c.r[i]));
+  const sbm = new Map(sb.map(r => [r.date, r]));
+  for (const r of px){ if (!(+r.close > 0)) continue; const s = sbm.get(r.date), o = m.get(r.date) || [];
+    m.set(r.date, [+r.open || +r.close, +r.max || +r.close, +r.min || +r.close, +r.close, Math.round((+r.Trading_Volume || 0) / 1000),
+      s ? Math.round((+s.SBLShortSalesShortSales || 0) / 1000) : o[5], s ? Math.round((+s.SBLShortSalesReturns || 0) / 1000) : o[6], s ? Math.round((+s.SBLShortSalesAdjustments || 0) / 1000) : o[7], s ? Math.round((+s.SBLShortSalesCurrentDayBalance || 0) / 1000) : o[8],
+      s ? Math.round((+s.MarginShortSalesCurrentDayBalance || 0) / 1000) : o[9], s ? Math.round((+s.SBLShortSalesQuota || 0) / 1000) : o[10]]); }
+  const d = [...m.keys()].sort(), v = { t:Date.now(), d, r:d.map(k => m.get(k)) }; dput(key, v); return v;
+}
+// 空方平均成本：每天借券賣出量 × 收盤價加進去，還券照平均成本扣掉（估計）
+function shortCost(H){ const n = H.d.length, cost = new Array(n).fill(NaN); let pos = 0, amt = 0, init = false;
+  for (let i = 0; i < n; i++){ const r = H.r[i], c = r[3], sold = r[5], ret = r[6], bal = r[8];
+    if (bal == null){ cost[i] = pos > 0 ? amt / pos : NaN; continue; }
+    if (!init){ pos = Math.max(0, bal - (sold || 0) + (ret || 0)); amt = pos * c; init = true; }
+    if (sold > 0){ pos += sold; amt += sold * c; }
+    if (ret > 0 && pos > 0){ const q = Math.min(ret, pos), a = amt / pos; pos -= q; amt -= q * a; }
+    if (bal >= 0 && pos > 0 && Math.abs(pos - bal) > 0){ const a = amt / pos; pos = bal; amt = a * bal; } else if (pos <= 0 && bal > 0){ pos = bal; amt = bal * c; }
+    cost[i] = pos > 0 ? amt / pos : NaN; }
+  return cost; }
+
+/* ── 圖表：K 線＋空方成本／借券賣出、還券／還沒還餘額，三張圖同步 ── */
+let C1, C2, C3, sK, sCost, sVol, sSold, sRet, sBal, sMs, hot = null, syncing = false;
+function chartOpt(timeVisible){ const css = getComputedStyle(document.documentElement), dark = matchMedia('(prefers-color-scheme: dark)').matches, g = dark ? '#1b2232' : '#eceff5', b = dark ? '#2e3a50' : '#cfd6e3';
+  return { autoSize:true, layout:{ background:{ color:'transparent' }, textColor:css.getPropertyValue('--muted').trim() }, grid:{ vertLines:{ color:g }, horzLines:{ color:g } }, rightPriceScale:{ borderColor:b, minimumWidth:76 }, timeScale:{ borderColor:b, visible:timeVisible }, crosshair:{ mode:0 }, localization:{ locale:'zh-TW' } }; }
+function initCharts(){
+  C1 = LightweightCharts.createChart($('c1'), chartOpt(false)); C2 = LightweightCharts.createChart($('c2'), chartOpt(false)); C3 = LightweightCharts.createChart($('c3'), chartOpt(true));
+  sK = C1.addCandlestickSeries({ upColor:'#ef5350', downColor:'#26a69a', borderUpColor:'#ef5350', borderDownColor:'#26a69a', wickUpColor:'#ef5350', wickDownColor:'#26a69a' });
+  sVol = C1.addHistogramSeries({ priceScaleId:'v', priceFormat:{ type:'volume' }, lastValueVisible:false, priceLineVisible:false }); C1.priceScale('v').applyOptions({ scaleMargins:{ top:0.82, bottom:0 } }); sK.priceScale().applyOptions({ scaleMargins:{ top:0.06, bottom:0.2 } });
+  sCost = C1.addLineSeries({ color:'#ab47bc', lineWidth:2, lineType:1, priceLineVisible:false, lastValueVisible:true, title:'空方成本', crosshairMarkerVisible:false });
+  const vf = { type:'custom', formatter:v => fmt(v) }, pf = { priceFormat:vf, priceLineVisible:false, lastValueVisible:false };
+  sSold = C2.addHistogramSeries(Object.assign({ color:'rgba(239,83,80,.8)' }, pf)); sRet = C2.addHistogramSeries(Object.assign({ color:'rgba(38,166,154,.8)' }, pf));
+  sBal = C3.addAreaSeries({ lineColor:'#ffa726', topColor:'rgba(255,167,38,.35)', bottomColor:'rgba(255,167,38,.02)', lineWidth:2, priceFormat:vf, priceLineVisible:false, lastValueVisible:true });
+  sMs = C3.addLineSeries({ color:'rgba(150,160,180,.8)', lineWidth:1, lineStyle:2, priceFormat:vf, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, priceScaleId:'left', visible:false });
+  const all = [C1, C2, C3];
+  all.forEach((c, k) => { const el = $(['c1', 'c2', 'c3'][k]); el.addEventListener('pointerenter', () => hot = c); el.addEventListener('touchstart', () => hot = c, { passive:true });
+    c.timeScale().subscribeVisibleLogicalRangeChange(r => { if (syncing || !r) return; syncing = true; all.forEach(o => { if (o !== c) o.timeScale().setVisibleLogicalRange(r); }); syncing = false; });
+    c.subscribeCrosshairMove(p => { if (hot !== c) return; const tk = p && p.time ? (typeof p.time === 'object' ? p.time.year + '-' + String(p.time.month).padStart(2, '0') + '-' + String(p.time.day).padStart(2, '0') : p.time) : null, i = tk && S.D ? S.D.ix.get(tk) : null; legend(i);
+      all.forEach(o => { if (o === c) return; if (i == null){ o.clearCrosshairPosition(); return; } const t = S.D.time[i], ser = o === C1 ? sK : o === C2 ? sSold : sBal, v = o === C1 ? S.D.c[i] : o === C2 ? S.D.sold[i] : S.D.bal[i]; if (isFinite(v)) o.setCrosshairPosition(v, t, ser); }); }); });
+}
+function draw(){
+  const H = S.H; if (!H || !H.d.length) return; if (!C1) initCharts();
+  const n = H.d.length, D = { time:H.d, ix:new Map(H.d.map((d, i) => [d, i])), c:H.r.map(r => r[3]), sold:H.r.map(r => r[5]), ret:H.r.map(r => r[6]), bal:H.r.map(r => r[8]), ms:H.r.map(r => r[9]), cost:shortCost(H) }; S.D = D;
+  sK.setData(H.r.map((r, i) => ({ time:H.d[i], open:r[0], high:r[1], low:r[2], close:r[3] })));
+  sVol.setData(H.r.map((r, i) => ({ time:H.d[i], value:r[4], color:r[3] >= r[0] ? 'rgba(239,83,80,.35)' : 'rgba(38,166,154,.35)' })));
+  sCost.applyOptions({ visible:$('showCost').checked }); sCost.setData(H.d.map((t, i) => isFinite(D.cost[i]) && D.bal[i] > 0 ? { time:t, value:+D.cost[i].toFixed(3) } : { time:t }));
+  sSold.setData(H.d.map((t, i) => D.sold[i] != null ? { time:t, value:D.sold[i] } : { time:t }));
+  sRet.setData(H.d.map((t, i) => D.ret[i] != null ? { time:t, value:-D.ret[i] } : { time:t }));
+  sBal.setData(H.d.map((t, i) => D.bal[i] != null ? { time:t, value:D.bal[i] } : { time:t }));
+  const show = +S.rng; if (show > 0) C1.timeScale().setVisibleLogicalRange({ from:Math.max(0, n - show), to:n + 1 }); else C1.timeScale().fitContent();
+  const r = C1.timeScale().getVisibleLogicalRange(); if (r){ C2.timeScale().setVisibleLogicalRange(r); C3.timeScale().setVisibleLogicalRange(r); }
+  legend(null); summary();
+}
+function legend(i){ const D = S.D; if (!D) return; if (i == null) i = D.time.length - 1; const c = D.c[i], cost = D.cost[i];
+  $('lg1').innerHTML = esc(D.time[i]) + '　收 <b>' + fmtP(c) + '</b>' + (isFinite(cost) && D.bal[i] > 0 ? '　<span style="color:#ab47bc">空方成本 <b>' + fmtP(cost) + '</b>（' + (c > cost ? '空方賠 ' : '空方賺 ') + fmt(Math.abs(c / cost - 1) * 100, 1) + '%）</span>' : '');
+  $('lg2').innerHTML = D.sold[i] == null ? '這天沒有借券資料' : '<span style="color:var(--sold)">借券賣出 <b>' + fmt(D.sold[i]) + '</b> 張</span>　<span style="color:var(--ret)">還券 <b>' + fmt(D.ret[i]) + '</b> 張</span>　淨 ' + sg((D.sold[i] || 0) - (D.ret[i] || 0)) + ' 張';
+  $('lg3').innerHTML = D.bal[i] == null ? '' : '<span style="color:var(--bal)">還沒還 <b>' + fmt(D.bal[i]) + '</b> 張</span>' + (isFinite(c) ? '（約 ' + yi(D.bal[i] * c * 1000) + '）' : '');
+}
+function avgN(a, e, n){ let s = 0, k = 0; for (let i = Math.max(0, e - n + 1); i <= e; i++) if (a[i] != null && isFinite(a[i])){ s += a[i]; k++; } return k ? s / k : NaN; }
+function summary(){
+  const D = S.D, H = S.H, e = D.time.length - 1; let j = e; while (j >= 0 && D.bal[j] == null) j--; if (j < 0){ $('kv').innerHTML = ''; $('say').hidden = true; msg('這檔沒有借券賣出資料' + (S.sbErr ? '（' + S.sbErr + '）' : ''), true); return; }
+  const bal = D.bal[j], c = D.c[e], v20 = avgN(H.r.map(r => r[4]), e, 20), dtc = v20 > 0 ? bal / v20 : NaN, b5 = D.bal[Math.max(0, j - 5)], b20 = D.bal[Math.max(0, j - 20)], cost = D.cost[j];
+  let hi = -Infinity, lo = Infinity; for (let i = Math.max(0, j - 250); i <= j; i++) if (D.bal[i] != null){ hi = Math.max(hi, D.bal[i]); lo = Math.min(lo, D.bal[i]); }
+  const pos = hi > lo ? (bal - lo) / (hi - lo) * 100 : NaN, s5 = (() => { let s = 0, r = 0; for (let i = Math.max(0, j - 4); i <= j; i++){ s += D.sold[i] || 0; r += D.ret[i] || 0; } return [s, r]; })();
+  const q = H.r[j][10];
+  $('kv').innerHTML = [
+    ['今天借券賣出', fmt(D.sold[j]) + ' 張', md(D.time[j]) + (isFinite(c) ? '・約 ' + yi(D.sold[j] * c * 1000) : '')],
+    ['今天還券', fmt(D.ret[j]) + ' 張', isFinite(c) ? '約 ' + yi(D.ret[j] * c * 1000) : ''],
+    ['還沒還（餘額）', fmt(bal) + ' 張', isFinite(c) ? '約 ' + yi(bal * c * 1000) : ''],
+    ['5 日變化', '<span class="' + (bal - b5 > 0 ? 'up' : bal - b5 < 0 ? 'dn' : '') + '">' + sg(bal - b5) + ' 張</span>', '5 日借券賣出 ' + fmt(s5[0]) + '、還 ' + fmt(s5[1])],
+    ['20 日變化', '<span class="' + (bal - b20 > 0 ? 'up' : bal - b20 < 0 ? 'dn' : '') + '">' + sg(bal - b20) + ' 張</span>', b20 > 0 ? sg((bal / b20 - 1) * 100, 1) + '%' : ''],
+    ['回補天數', fmt(dtc, 1) + ' 天', '還沒還 ÷ 20 日均量 ' + fmt(v20) + ' 張'],
+    ['一年內位置', isFinite(pos) ? fmt(pos, 0) + '%' : '—', '0%＝一年最少、100%＝一年最多'],
+    ['空方成本（估）', fmtP(cost), isFinite(cost) && c > 0 ? '現價' + (c >= cost ? '高 ' : '低 ') + fmt(Math.abs(c / cost - 1) * 100, 1) + '%' : ''],
+    ['可借券賣出額度', q != null ? fmt(q) + ' 張' : '—', '次一營業日'] ].map(([a, b, s]) => '<div><span>' + a + '</span><b>' + b + '</b><small>' + s + '</small></div>').join('');
+  const L = [];
+  const d5 = bal - b5;
+  if (isFinite(d5) && b5 > 0){ const p = d5 / b5 * 100; if (p <= -5) L.push('<b class="dn">近 5 日空方在回補</b>：還沒還的張數少了 ' + fmt(-d5) + ' 張（' + fmt(p, 1) + '%）。'); else if (p >= 5) L.push('<b class="up">近 5 日空方在加碼</b>：還沒還的張數多了 ' + fmt(d5) + ' 張（+' + fmt(p, 1) + '%）。'); else L.push('近 5 日還沒還的張數變化不大（' + sg(p, 1) + '%）。'); }
+  if (isFinite(cost) && c > 0){ const g = (c / cost - 1) * 100; L.push(g > 3 ? '現價比空方成本高 ' + fmt(g, 1) + '%，整體空方是<b class="up">賠錢</b>的，股價再漲容易逼出回補。' : g < -3 ? '現價比空方成本低 ' + fmt(-g, 1) + '%，整體空方還在<b class="dn">賺錢</b>。' : '現價和空方成本差不多（' + sg(g, 1) + '%）。'); }
+  if (isFinite(dtc)) L.push('要全部買回來大約要 ' + fmt(dtc, 1) + ' 天的成交量' + (dtc >= 5 ? '，<b>籌碼偏緊</b>。' : dtc < 1 ? '，量很小。' : '。'));
+  if (isFinite(pos)) L.push('還沒還的張數在一年區間的 ' + fmt(pos, 0) + '% 位置' + (pos >= 90 ? '（接近一年最多）' : pos <= 10 ? '（接近一年最少）' : '') + '。');
+  $('say').innerHTML = L.join(''); $('say').hidden = !L.length;
+  msg(D.bal[e] == null ? '今天的借券資料還沒出來（通常晚上 9 點半以後），先看到 ' + md(D.time[j]) + '。' : '');
+}
+
+/* ── ETF 成分股 ── */
+async function tw50(){
+  const c = LS.get('sbl:tw50', null); if (c && Date.now() - c.t < 3 * 864e5) return c;
+  let rows = [];
+  for (let m = 0; m < 3 && !rows.length; m++){ const t = new Date(today() + 'T00:00:00Z'); t.setUTCDate(1); t.setUTCMonth(t.getUTCMonth() - m); t.setUTCDate(0);
+    for (let k = 0; k < 7 && !rows.length; k++){ const d = addDay(t.toISOString().slice(0, 10), -k); rows = (await fm({ dataset:'TaiwanStockMarketValueWeight', start_date:d }).catch(() => [])).filter(r => r.type === 'twse' && r.date === d && !/^00/.test(r.stock_id)); } }
+  rows.sort((a, b) => b.weight_per - a.weight_per); rows = rows.slice(0, 50); const sum = rows.reduce((a, r) => a + (+r.weight_per || 0), 0);
+  const o = { t:Date.now(), d:rows.length ? rows[0].date : '', list:rows.map(r => ({ id:r.stock_id, w:+(r.weight_per / sum * 100).toFixed(2) })) }; if (rows.length) LS.set('sbl:tw50', o); return o;
+}
+async function consOf(id){
+  const u = LS.get('sbl:etf:' + id, null); if (u && u.length) return { list:u, src:'你自己輸入的名單' };
+  if (ETF_DB[id]) return { list:parseCons(ETF_DB[id].s), src:'內建持股明細（' + ETF_DB[id].d + '，玩股網）' };
+  if (TW50.has(id)){ const t = await tw50(); if (t.list.length) return { list:t.list, src:'台灣 50 指數近似：上市市值前 50 大（' + t.d + ' 月底市值權重，重新換算成 100%）' }; }
+  return { list:[], src:'' };
+}
+async function renderEtf(id){
+  const card = $('etfCard'); if (!isEtf(id)){ card.hidden = true; return; } card.hidden = false;
+  const C = await consOf(id); S.cons = C;
+  if (!C.list.length){ $('etfT').innerHTML = ''; $('etfSum').innerHTML = ''; $('etfD').textContent = ''; $('etfMsg').textContent = '還沒有這檔 ETF 的成分股名單：按「編輯成分股」貼上（可以從投信官網或證交所複製代號和權重）。'; return; }
+  $('etfMsg').textContent = '成分股來源：' + C.src;
+  let rows = C.list.map(x => Object.assign({ w:x.w }, mkRow(x.id) || { id:x.id }));
+  // 全市場快照沒有的（例如快照讀不到），逐檔補最近 8 天
+  const miss = rows.filter(r => r.bal == null).map(r => r.id);
+  if (miss.length){ $('etfMsg').textContent = '逐檔讀成分股借券資料 0／' + miss.length + '…'; let k = 0, done = 0;
+    await Promise.all(Array.from({ length:4 }, async () => { while (k < miss.length){ const sid = miss[k++]; try { const H = await loadOne(sid), e = H.d.length - 1; let j = e; while (j >= 0 && H.r[j][8] == null) j--;
+      if (j >= 0){ const R = H.r, b5 = R[Math.max(0, j - 5)][8], av = avgN(R.map(r => r[4]), e, 5); Object.assign(rows.find(r => r.id === sid), { sold:R[j][5], ret:R[j][6], bal:R[j][8], chg5:b5 != null ? R[j][8] - b5 : NaN, c:R[e][3], spr:e ? R[e][3] - R[e - 1][3] : NaN, av, dtc:av > 0 ? R[j][8] / av : NaN }); } } catch (e){}
+      $('etfMsg').textContent = '逐檔讀成分股借券資料 ' + (++done) + '／' + miss.length + '…'; } }));
+    $('etfMsg').textContent = '成分股來源：' + C.src; }
+  S.etfRows = rows; $('etfD').textContent = S.mk ? '借券資料 ' + md(S.mk.d[0]) + '，5 日變化對照 ' + md(S.mk.d[S.mk.d.length - 1]) : '';
+  const A = (f) => rows.reduce((a, r) => a + (isFinite(f(r)) ? f(r) : 0), 0), M = x => x * 1000;
+  const sold = A(r => r.sold * r.c * 1000), ret = A(r => r.ret * r.c * 1000), bal = A(r => r.bal * r.c * 1000), ch = A(r => r.chg5 * r.c * 1000);
+  const wNet = A(r => isFinite(r.w) && r.bal > 0 && isFinite(r.chg5) && r.bal - r.chg5 > 0 ? r.w * (r.chg5 / (r.bal - r.chg5)) : NaN), wSum = A(r => isFinite(r.w) && r.bal > 0 && isFinite(r.chg5) ? r.w : NaN);
+  $('etfSum').innerHTML = [['成分股今天借券賣出', yi(sold)], ['成分股今天還券', yi(ret)], ['成分股還沒還合計', yi(bal)], ['還沒還 5 日變化', '<span class="' + (ch > 0 ? 'up' : ch < 0 ? 'dn' : '') + '">' + (ch > 0 ? '+' : '') + yi(ch) + '</span>'],
+    ['依權重加權的 5 日變化', wSum > 0 ? '<span class="' + (wNet > 0 ? 'up' : 'dn') + '">' + sg(wNet / wSum * 100, 1) + '%</span>' : '—'], ['成分股檔數', rows.length + ' 檔']].map(([a, b]) => '<div>' + a + '<b>' + b + '</b></div>').join('');
+  drawEtfTable();
+}
+function drawEtfTable(){
+  const rows = (S.etfRows || []).slice(), so = S.etfSort, chg = r => r.c > 0 && isFinite(r.spr) ? r.spr / (r.c - r.spr) * 100 : NaN;
+  const cols = [['id', '股票', r => r.id], ['w', '權重%', r => r.w], ['chg', '漲跌%', chg], ['sold', '借券賣出', r => r.sold], ['ret', '還券', r => r.ret], ['bal', '還沒還（張）', r => r.bal], ['chg5', '5 日變化', r => r.chg5], ['p5', '5 日變化%', r => r.bal > 0 && r.bal - r.chg5 > 0 ? r.chg5 / (r.bal - r.chg5) * 100 : NaN], ['amt', '還沒還金額', r => r.bal * r.c * 1000], ['dtc', '回補天數', r => r.dtc]];
+  const f = (cols.find(c => c[0] === so.k) || cols[1])[2]; rows.sort((a, b) => { const x = f(a), y = f(b); if (so.k === 'id') return so.d * String(x).localeCompare(String(y)); return ((isFinite(y) ? y : -1e18) - (isFinite(x) ? x : -1e18)) * -so.d; });
+  const cl = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
+  $('etfT').innerHTML = '<thead><tr>' + cols.map(c => '<th data-k="' + c[0] + '" class="' + (so.k === c[0] ? 'on' : '') + '">' + c[1] + (so.k === c[0] ? (so.d < 0 ? ' ▼' : ' ▲') : '') + '</th>').join('') + '</tr></thead><tbody>' +
+    rows.map(r => { const c = chg(r), p5 = cols[7][2](r); return '<tr data-id="' + esc(r.id) + '"><td><b>' + esc(r.id) + '</b> ' + esc(nm(r.id)) + '</td><td>' + fmt(r.w, 2) + '</td><td class="' + cl(c) + '">' + (isFinite(c) ? sg(c, 2) : '—') + '</td><td>' + fmt(r.sold) + '</td><td>' + fmt(r.ret) + '</td><td>' + fmt(r.bal) + '</td><td class="' + cl(r.chg5) + '">' + sg(r.chg5) + '</td><td class="' + cl(p5) + '">' + (isFinite(p5) ? sg(p5, 1) : '—') + '</td><td>' + yi(r.bal * r.c * 1000) + '</td><td>' + fmt(r.dtc, 1) + '</td></tr>'; }).join('') + '</tbody>';
+}
+
+/* ── 選股票 ── */
+async function pick(id){
+  id = String(id || '').trim().toUpperCase(); if (!id) return;
+  if (!S.info.has(id)){ const hit = [...S.info.entries()].find(([k, v]) => v.n === id || v.n.includes(id)); if (hit) id = hit[0]; }
+  S.cur = id; LS.set('sbl:cur', id); history.replaceState(null, '', '#' + id); document.querySelectorAll('#list .it').forEach(x => x.classList.toggle('on', x.dataset.id === id));
+  $('hName').textContent = id + ' ' + nm(id); $('hEtf').hidden = !isEtf(id); $('hPx').textContent = ''; $('hChg').textContent = ''; msg('讀取 ' + id + ' …'); S.sbErr = '';
+  try { const H = await loadOne(id); if (S.cur !== id) return; S.H = H; if (!H.d.length){ msg('找不到這檔的股價資料', true); return; }
+    const e = H.d.length - 1, c = H.r[e][3], p = e ? H.r[e - 1][3] : NaN, ch = c - p;
+    $('hPx').textContent = fmtP(c); $('hChg').innerHTML = '<span class="' + (ch > 0 ? 'up' : ch < 0 ? 'dn' : '') + '">' + sg(ch, 2) + '（' + sg(ch / p * 100, 2) + '%）</span> <span class="note">' + md(H.d[e]) + '</span>';
+    msg(''); draw(); }
+  catch (e){ msg(e.message === 'NOTOKEN' ? '還沒有 FinMind 金鑰：請先到「我的戰神看盤」設定金鑰' : '讀取失敗：' + e.message, true); }
+  renderEtf(id).catch(e => { $('etfMsg').textContent = '成分股讀取失敗：' + e.message; });
+}
+
+/* ── 啟動 ── */
+function segs(id, key, fn){ const el = $(id); el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(S[key]))));
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; S[key] = isNaN(+b.dataset.v) ? b.dataset.v : +b.dataset.v; LS.set('sbl:' + key, S[key]); el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); fn(); }; }
+segs('rk', 'rk', renderRank); segs('kind', 'kind', renderRank); segs('rng', 'rng', draw);
+$('unit').value = S.unit; $('unit').onchange = () => { S.unit = $('unit').value; LS.set('sbl:unit', S.unit); renderRank(); };
+$('showCost').onchange = draw;
+$('go').onclick = () => pick($('q').value.split(' ')[0]); $('q').onkeydown = e => { if (e.key === 'Enter') pick($('q').value.split(' ')[0]); };
+$('list').onclick = e => { const it = e.target.closest('.it'); if (it) pick(it.dataset.id); };
+$('etfT').onclick = e => { const th = e.target.closest('th'); if (th){ const k = th.dataset.k; S.etfSort = { k, d:S.etfSort.k === k ? -S.etfSort.d : (k === 'id' ? 1 : -1) }; drawEtfTable(); return; }
+  const tr = e.target.closest('tr[data-id]'); if (tr){ pick(tr.dataset.id); scrollTo({ top:0, behavior:'smooth' }); } };
+$('etfEdit').onclick = () => { const C = S.cons || { list:[] }; $('etfTa').value = C.list.map(x => x.id + (isFinite(x.w) ? ' ' + x.w : '')).join('\n'); $('etfEd').hidden = false; };
+$('etfCancel').onclick = () => $('etfEd').hidden = true;
+$('etfSave').onclick = () => { const l = parseCons($('etfTa').value); if (l.length) LS.set('sbl:etf:' + S.cur, l); else localStorage.removeItem('sbl:etf:' + S.cur); $('etfEd').hidden = true; renderEtf(S.cur); };
+async function boot(){
+  try { const list = await loadInfo(); S.info = new Map(list.map(([id, n, ind, mk, e]) => [id, { n, ind, mk, e }]));
+    $('dl').innerHTML = list.map(([id, n]) => '<option value="' + esc(id + ' ' + n) + '">').join(''); }
+  catch (e){ $('lmsg').textContent = e.message === 'NOTOKEN' ? '還沒有 FinMind 金鑰：請先到「我的戰神看盤」設定金鑰。' : '讀取名單失敗：' + e.message; return; }
+  const first = (location.hash || '').slice(1) || LS.get('sbl:cur', '2330'); pick(first);
+  try { $('lmsg').textContent = '讀取全市場借券資料…'; S.mk = await loadMarket(); $('mkD').textContent = '（' + md(S.mk.d[0]) + '）'; renderRank(); if (S.cur && isEtf(S.cur)) renderEtf(S.cur); }
+  catch (e){ $('lmsg').textContent = '全市場排行讀不到（' + e.message + '）。全市場一次讀一天需要 FinMind 贊助會員；單檔查詢不受影響。'; }
+}
+boot();
+</script>
+</body>
+</html>
