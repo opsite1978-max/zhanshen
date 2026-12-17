@@ -74,6 +74,7 @@ textarea{width:100%;min-height:140px;font-family:var(--mono)}
 <header>
   <h1>借券看盤</h1><span class="sub">每天借券賣出、還券、還沒還的張數，對照股價；ETF 另外看成分股（資料來源 FinMind，收盤後約 21:30 才有當天借券資料）</span>
   <span class="spacer"></span>
+  <button id="aggBtn" class="pri">📊 ETF 放空統整</button>
   <button id="keyBtn" title="設定 FinMind 金鑰">🔑 金鑰</button>
   <a class="btn" href="elec.html">電子股看盤</a><a class="btn" href="esb.html">興櫃看盤</a><a class="btn" href="zhanshen-me.html">回我的戰神看盤</a>
 </header>
@@ -90,6 +91,10 @@ textarea{width:100%;min-height:140px;font-family:var(--mono)}
     <div id="list"></div>
   </section>
   <section style="min-width:0;display:flex;flex-direction:column;gap:12px">
+    <div class="card" id="aggCard" hidden>
+      <div class="row"><h3 style="margin:0;flex:1">📊 ETF 被放空統整：拆到個股的張數、金額、回補天數</h3><button id="aggClose">關閉</button></div>
+      <div id="aggBox"></div>
+    </div>
     <div class="card">
       <div id="head"><h2 id="hName">選一檔股票或 ETF</h2><span class="big" id="hPx"></span><span id="hChg"></span><span class="tag" id="hEtf" hidden>ETF</span></div>
       <div class="kv" id="kv"></div>
@@ -235,7 +240,7 @@ function mkRow(id){ const M = S.mk; if (!M) return null; const t = M.sbl[0][id];
 /* ── 左邊排行 ── */
 function renderRank(){
   const M = S.mk; if (!M){ return; }
-  if (S.rk === 'via'){ viaRank().then(V => { if (S.rk !== 'via' || !V) return; const A = S.unit === 'amt';
+  if (S.rk === 'via'){ renderAgg(); viaRank().then(V => { if (S.rk !== 'via' || !V) return; const A = S.unit === 'amt';
     const rows = [...V.m.values()].sort((a, b) => A ? b.amt - a.amt : b.bal - a.bal).slice(0, 150), cl = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
     $('list').innerHTML = rows.map(o => { const r = o.r, all = o.bal + (r.bal || 0); return '<div class="it' + (r.id === S.cur ? ' on' : '') + '" data-id="' + r.id + '"><div><b class="id">' + esc(r.id) + '</b>' + esc(nm(r.id)) +
       '<small>自己還沒還 ' + fmt(r.bal) + ' 張・間接佔合計 ' + (all > 0 ? fmt(o.bal / all * 100, 0) + '%' : '—') + '・5 日 <span class="' + cl(o.chg5) + '">' + sg(o.chg5) + '</span></small><small>來自 ' + o.by.join('、') + '</small></div><div class="v">' + fmt(o.bal) + ' 張<small>' + yi(o.amt) + '</small></div></div>'; }).join('') || '<div class="note" style="padding:10px">沒有資料</div>';
@@ -428,10 +433,29 @@ async function renderIn(id){
 // 全市場：ETF 間接放空最多的股票
 async function viaRank(){
   if (!S.mk) return null; if (S.viaR) return S.viaR; const L = await etfList(), m = new Map();
-  for (const E0 of L){ const E = mkRow(E0.etf); if (!E || !(E.bal > 0)) continue;
-    for (const x of E0.cons){ const r = mkRow(x.id); if (!r || !(r.c > 0)) continue; const v = via(E, x.w, r.c); let o = m.get(x.id); if (!o){ o = { r, bal:0, chg5:0, amt:0, n:0, by:[] }; m.set(x.id, o); }
-      o.bal += v.bal; o.chg5 += isFinite(v.chg5) ? v.chg5 : 0; o.amt += v.amt; o.n++; o.by.push(E0.etf); } }
-  return (S.viaR = { m, etfs:L.map(x => x.etf) }); }
+  const es = [];
+  for (const E0 of L){ const E = mkRow(E0.etf); es.push({ id:E0.etf, E, src:E0.src, n:E0.cons.length }); if (!E || !(E.bal > 0)) continue;
+    for (const x of E0.cons){ const r = mkRow(x.id); if (!r || !(r.c > 0)) continue; const v = via(E, x.w, r.c); let o = m.get(x.id); if (!o){ o = { r, bal:0, chg5:0, net:0, amt:0, n:0, by:[] }; m.set(x.id, o); }
+      o.bal += v.bal; o.chg5 += isFinite(v.chg5) ? v.chg5 : 0; o.net += isFinite(v.net) ? v.net : 0; o.amt += v.amt; o.n++; o.by.push(E0.etf + '（' + fmt(v.bal) + ' 張）'); } }
+  return (S.viaR = { m, es, etfs:L.map(x => x.etf) }); }
+// 統整表：所有被放空的 ETF 拆到成分股後加總，加上個股自己的借券賣出，算張數、金額、回補天數
+S.aggSort = { k:'amt', d:-1 };
+async function renderAgg(){
+  const card = $('aggCard'); card.hidden = false; const V = await viaRank();
+  if (!V){ $('aggBox').innerHTML = '<p class="note">全市場借券資料還在讀，等左邊排行出現後再按一次。</p>'; return; }
+  const cl = v => v > 0 ? 'up' : v < 0 ? 'dn' : '', es = V.es.filter(x => x.E);
+  const eAmt = es.reduce((a, x) => a + x.E.bal * 1000 * x.E.c, 0), e5 = es.reduce((a, x) => a + (isFinite(x.E.chg5) ? x.E.chg5 * 1000 * x.E.c : 0), 0), eNet = es.reduce((a, x) => a + ((x.E.sold || 0) - (x.E.ret || 0)) * 1000 * x.E.c, 0);
+  const rows = [...V.m.values()].map(o => { const r = o.r, own = r.bal || 0, all = own + o.bal; return { id:r.id, w:o.n, vb:o.bal, va:o.amt, vn:o.net, v5:o.chg5, ob:own, oa:own * r.c * 1000, ab:all, aa:all * r.c * 1000, av:r.av, vd:r.av > 0 ? o.bal / r.av : NaN, ad:r.av > 0 ? all / r.av : NaN, sh:all > 0 ? o.bal / all * 100 : NaN, by:o.by, c:r.c }; });
+  const cols = [['id', '股票'], ['vb', 'ETF 換算（張）'], ['va', 'ETF 換算金額'], ['vd', 'ETF 部分回補天數'], ['vn', '今天淨增減（張）'], ['v5', '5 日變化（張）'], ['ob', '自己借券賣出（張）'], ['ab', '合計（張）'], ['aa', '合計金額'], ['ad', '合計回補天數'], ['sh', 'ETF 佔合計'], ['av', '5 日均量（張）']];
+  const so = S.aggSort; rows.sort((a, b) => so.k === 'id' ? so.d * a.id.localeCompare(b.id) : ((isFinite(b[so.k]) ? b[so.k] : -1e18) - (isFinite(a[so.k]) ? a[so.k] : -1e18)) * -so.d);
+  const tv = rows.reduce((a, r) => a + r.vb * r.c * 1000, 0);
+  $('aggBox').innerHTML = '<div class="say">' + es.length + ' 檔 ETF 借券賣出還沒還合計約 <b>' + yi(eAmt) + '</b>（今天淨' + (eNet >= 0 ? '增加 ' : '減少 ') + yi(Math.abs(eNet)) + '、5 日' + (e5 >= 0 ? '增加 ' : '減少 ') + yi(Math.abs(e5)) + '）。依權重拆到 ' + rows.length + ' 檔股票，金額合計約 <b>' + yi(tv) + '</b>。' +
+      '<br><span class="note">回補天數＝張數 ÷ 最近 5 天平均成交量，代表要用幾天的量才能全部買回。資料日 ' + md(S.mk.d[0]) + '，5 日變化對照 ' + md(S.mk.d[S.mk.d.length - 1]) + (S.mk.partial ? '；⚠ 全市場一次讀不到，只涵蓋 ' + S.mk.partial + ' 檔' : '') + '。ETF 借券賣出有不少是造市、套利、避險，不一定是看空。</span></div>' +
+    '<h3 style="margin-top:10px">各 ETF 被放空的狀況</h3><div class="tw"><table class="t"><thead><tr><th>ETF</th><th>還沒還（張）</th><th>金額</th><th>今天淨增減（張）</th><th>5 日變化（張）</th><th>回補天數</th><th>成分股</th><th>名單來源</th></tr></thead><tbody>' +
+    es.sort((a, b) => b.E.bal * b.E.c - a.E.bal * a.E.c).map(x => { const E = x.E, net = (E.sold || 0) - (E.ret || 0); return '<tr data-id="' + esc(x.id) + '"><td><b>' + esc(x.id) + '</b> ' + esc(nm(x.id)) + '</td><td>' + fmt(E.bal) + '</td><td>' + yi(E.bal * 1000 * E.c) + '</td><td class="' + cl(net) + '">' + sg(net) + '</td><td class="' + cl(E.chg5) + '">' + sg(E.chg5) + '</td><td>' + fmt(E.dtc, 1) + '</td><td>' + x.n + ' 檔</td><td style="text-align:left;white-space:normal;font-size:11.5px">' + esc(x.src) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    '<h3 style="margin-top:12px">拆到個股後的統整（點表頭排序，點股票看細節）</h3><div class="tw" style="max-height:80vh"><table class="t" id="aggT"><thead><tr>' + cols.map(([k, l]) => '<th data-k="' + k + '" class="' + (so.k === k ? 'on' : '') + '">' + l + (so.k === k ? (so.d < 0 ? ' ▼' : ' ▲') : '') + '</th>').join('') + '<th>來自哪些 ETF</th></tr></thead><tbody>' +
+    rows.map(r => '<tr data-id="' + esc(r.id) + '"><td><b>' + esc(r.id) + '</b> ' + esc(nm(r.id)) + '</td><td>' + fmt(r.vb) + '</td><td>' + yi(r.va) + '</td><td>' + fmt(r.vd, 2) + '</td><td class="' + cl(r.vn) + '">' + sg(r.vn) + '</td><td class="' + cl(r.v5) + '">' + sg(r.v5) + '</td><td>' + fmt(r.ob) + '</td><td><b>' + fmt(r.ab) + '</b></td><td>' + yi(r.aa) + '</td><td><b>' + fmt(r.ad, 1) + '</b></td><td>' + fmt(r.sh, 0) + '%</td><td>' + fmt(r.av) + '</td><td style="text-align:left;white-space:normal;font-size:11.5px;min-width:180px">' + esc(r.by.join('、')) + '</td></tr>').join('') + '</tbody></table></div>';
+}
 
 /* ── 選股票 ── */
 async function pick(id){
@@ -458,6 +482,9 @@ $('go').onclick = () => pick($('q').value.split(' ')[0]); $('q').onkeydown = e =
 $('list').onclick = e => { const it = e.target.closest('.it'); if (it) pick(it.dataset.id); };
 $('etfT').onclick = e => { const th = e.target.closest('th'); if (th){ const k = th.dataset.k; S.etfSort = { k, d:S.etfSort.k === k ? -S.etfSort.d : (k === 'id' ? 1 : -1) }; drawEtfTable(); return; }
   const tr = e.target.closest('tr[data-id]'); if (tr){ pick(tr.dataset.id); scrollTo({ top:0, behavior:'smooth' }); } };
+$('aggBtn').onclick = () => { renderAgg(); $('aggCard').scrollIntoView({ behavior:'smooth', block:'start' }); };
+$('aggClose').onclick = () => $('aggCard').hidden = true;
+$('aggBox').onclick = e => { const th = e.target.closest('th[data-k]'); if (th){ const k = th.dataset.k; S.aggSort = { k, d:S.aggSort.k === k ? -S.aggSort.d : (k === 'id' ? 1 : -1) }; renderAgg(); return; } const tr = e.target.closest('tr[data-id]'); if (tr){ pick(tr.dataset.id); $('hName').scrollIntoView({ behavior:'smooth' }); } };
 $('viaBox').onclick = $('inBox').onclick = e => { const tr = e.target.closest('tr[data-id]'); if (tr){ pick(tr.dataset.id); scrollTo({ top:0, behavior:'smooth' }); } };
 $('etfEdit').onclick = () => { const C = S.cons || { list:[] }; $('etfTa').value = C.list.map(x => x.id + (isFinite(x.w) ? ' ' + x.w : '')).join('\n'); $('etfEd').hidden = false; };
 $('etfCancel').onclick = () => $('etfEd').hidden = true;
