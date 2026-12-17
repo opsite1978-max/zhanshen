@@ -161,10 +161,13 @@ table.t th{color:var(--muted);font-weight:500}
 'use strict';
 const API = 'https://api.finmindtrade.com/api/v4/data';
 const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e){} } };
-function token(){ for (const k of ['me:ui', 'zs:ui', 'zx:ui']){ const u = LS.get(k, null); if (u && u.token) return String(u.token).trim(); } return (LS.get('esb:token', '') || '').trim(); }
+function token(){ const pick = v => v && typeof v === 'object' && v.token ? String(v.token).trim() : typeof v === 'string' && /^[A-Za-z0-9._-]{20,}$/.test(v.trim()) ? v.trim() : '';
+  for (const k of ['me:ui', 'zs:ui', 'zx:ui', 'od:set', 'esb:token', 'ele:token', 'esb:token', 'sbl:token']){ const t = pick(LS.get(k, null)); if (t) return t; }
+  try { for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (!/(:ui|:set|:token)$/.test(k || '')) continue; const t = pick(LS.get(k, null)); if (t) return t; } } catch (e){}
+  return ''; }
 async function fm(params){
-  const t = token(); if (!t) throw new Error('NOTOKEN');
-  const r = await fetch(API + '?' + new URLSearchParams(Object.assign({}, params, { token:t })), { cache:'no-store' });
+  const t = token(), p = Object.assign({}, params); if (t) p.token = t;
+  const r = await fetch(API + '?' + new URLSearchParams(p), { cache:'no-store' });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || (j.status && j.status !== 200)) throw new Error(j.msg || ('HTTP ' + r.status));
   return j.data || [];

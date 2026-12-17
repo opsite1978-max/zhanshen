@@ -79,6 +79,7 @@ textarea{width:100%;min-height:140px;font-family:var(--mono)}
 <main>
   <section class="card">
     <div class="row"><input id="q" list="dl" placeholder="代號或名稱，例如 2330、0056" autocomplete="off"><button id="go" class="pri">查詢</button><datalist id="dl"></datalist></div>
+    <div class="row" id="tokRow" style="margin-top:8px" hidden><input id="tok" placeholder="貼上 FinMind 金鑰（token）" style="flex:1"><button id="tokSave">儲存</button></div>
     <h3 style="margin-top:10px">全市場排行 <span class="note" id="mkD" style="font-weight:400"></span></h3>
     <div class="seg" id="rk"><button data-v="ret">還券最多</button><button data-v="sold">借券賣出最多</button><button data-v="bal">還沒還最多</button><button data-v="inc">5 日增加最多</button><button data-v="dec">5 日減少最多</button><button data-v="dtc">回補天數最多</button><button data-v="via">ETF 間接放空最多</button></div>
     <div class="row" style="margin-top:6px"><div class="seg" id="kind"><button data-v="all">全部</button><button data-v="stk">只看個股</button><button data-v="etf">只看 ETF</button></div>
@@ -122,10 +123,13 @@ textarea{width:100%;min-height:140px;font-family:var(--mono)}
 'use strict';
 const API = 'https://api.finmindtrade.com/api/v4/data';
 const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e){} } };
-function token(){ for (const k of ['me:ui', 'zs:ui', 'zx:ui']){ const u = LS.get(k, null); if (u && u.token) return String(u.token).trim(); } return (LS.get('ele:token', '') || LS.get('esb:token', '') || '').trim(); }
+function token(){ const pick = v => v && typeof v === 'object' && v.token ? String(v.token).trim() : typeof v === 'string' && /^[A-Za-z0-9._-]{20,}$/.test(v.trim()) ? v.trim() : '';
+  for (const k of ['me:ui', 'zs:ui', 'zx:ui', 'od:set', 'sbl:token', 'ele:token', 'esb:token', 'sbl:token']){ const t = pick(LS.get(k, null)); if (t) return t; }
+  try { for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (!/(:ui|:set|:token)$/.test(k || '')) continue; const t = pick(LS.get(k, null)); if (t) return t; } } catch (e){}
+  return ''; }
 async function fm(params){
-  const t = token(); if (!t) throw new Error('NOTOKEN');
-  const r = await fetch(API + '?' + new URLSearchParams(Object.assign({}, params, { token:t })), { cache:'no-store' });
+  const t = token(), p = Object.assign({}, params); if (t) p.token = t;
+  const r = await fetch(API + '?' + new URLSearchParams(p), { cache:'no-store' });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || (j.status && j.status !== 200)) throw new Error(j.msg || ('HTTP ' + r.status));
   return j.data || [];
@@ -184,14 +188,33 @@ async function mkDay(kind, d){
   const v = { d, m }; if (d < today()) dput(key, v); return v;
 }
 async function loadMarket(){
-  const ds = await tradeDays(), sbl = [], px = [];
-  for (let k = ds.length - 1; k >= 0 && sbl.length < 6; k--){
-    let s = null; try { s = await mkDay('sbl', ds[k]); } catch (e){ if (!sbl.length && /token|權限|level|會員|sponsor|data_id/i.test(e.message)) throw e; }
-    if (!s) continue; sbl.push(s); $('lmsg').textContent = '讀取全市場借券資料 ' + sbl.length + '／6 天…';
+  const ds = await tradeDays(), sbl = [], px = []; let err = '', miss = 0;
+  for (let k = ds.length - 1; k >= 0 && sbl.length < 6 && miss < 4; k--){
+    let s = null; try { s = await mkDay('sbl', ds[k]); } catch (e){ err = e.message; if (!sbl.length) break; }
+    if (!s){ if (!sbl.length) miss++; continue; } sbl.push(s); $('lmsg').textContent = '讀取全市場借券資料 ' + sbl.length + '／6 天…';
   }
-  if (!sbl.length) throw new Error('最近沒有借券資料');
+  if (!sbl.length) return loadPartial(ds, err || '全市場一次讀取沒有回傳資料');
   for (const s of sbl){ let p = null; try { p = await mkDay('px', s.d); } catch (e){} px.push(p ? p.m : {}); }
   return { d:sbl.map(s => s.d), sbl:sbl.map(s => s.m), px };   // index 0 = 最新
+}
+// 讀不到全市場（會員等級不夠）：改成逐檔讀「成交值前 100 名＋有成分股名單的 ETF 和它們的成分股」
+async function loadPartial(ds, why){
+  const px = [], pd = []; for (let k = ds.length - 1; k >= 0 && px.length < 6; k--){ let p = null; try { p = await mkDay('px', ds[k]); } catch (e){} if (p){ px.push(p.m); pd.push(p.d); } }
+  const L = await etfList().catch(() => []), set = new Set(L.map(x => x.etf));
+  L.forEach(E => E.cons.forEach(c => set.add(c.id)));
+  if (px.length) Object.entries(px[0]).filter(([id]) => S.info.has(id)).sort((a, b) => b[1][3] - a[1][3]).slice(0, 100).forEach(([id]) => set.add(id));
+  else ['2330', '2317', '2454', '2308', '2382', '2891', '2881', '2882', '2303', '3711'].forEach(id => set.add(id));
+  const ids = [...set].filter(id => S.info.has(id)), dates = pd.length ? pd : ds.slice(-6).reverse(), d0 = dates[0], start = dates[dates.length - 1];
+  const sbl = dates.map(() => ({})); let k = 0, done = 0, fail = 0, fe = '';
+  await Promise.all(Array.from({ length:6 }, async () => { while (k < ids.length){ const id = ids[k++], key = 'p:' + id + ':' + d0;
+    try { let v = await dget(key); if (!v){ v = (await fm({ dataset:'TaiwanDailyShortSaleBalances', data_id:id, start_date:start, end_date:d0 })).map(r => [r.date, Math.round((+r.SBLShortSalesShortSales || 0) / 1000), Math.round((+r.SBLShortSalesReturns || 0) / 1000), Math.round((+r.SBLShortSalesAdjustments || 0) / 1000), Math.round((+r.SBLShortSalesCurrentDayBalance || 0) / 1000), Math.round((+r.SBLShortSalesQuota || 0) / 1000)]); if (v.length && v.some(x => x[0] === d0)) dput(key, v); }
+      for (const [d, a, b, c, e, q] of v){ const i = dates.indexOf(d); if (i >= 0) sbl[i][id] = [a, b, c, e, q]; } }
+    catch (e){ fail++; fe = fe || e.message; }
+    if (++done % 10 === 0) $('lmsg').textContent = '逐檔讀借券資料 ' + done + '／' + ids.length + '…（全市場一次讀不到：' + why + '）'; } }));
+  // 最新一天如果還沒出來（晚上 9 點半前），整個往前挪一天
+  while (sbl.length > 1 && !Object.keys(sbl[0]).length){ sbl.shift(); px.shift(); dates.shift(); }
+  if (!Object.keys(sbl[0] || {}).length) throw new Error(why + (fe ? '；逐檔也讀不到：' + fe : ''));
+  return { d:dates, sbl, px:px.length ? px : dates.map(() => ({})), partial:ids.length, why, fail };
 }
 // 一檔在快照裡的數字（張）：今天借券賣出、還券、餘額、5 日前餘額、收盤、漲跌、5 日均量
 function mkRow(id){ const M = S.mk; if (!M) return null; const t = M.sbl[0][id]; if (!t) return null; const p0 = M.px[0][id] || [];
@@ -205,7 +228,7 @@ function renderRank(){
     const rows = [...V.m.values()].sort((a, b) => A ? b.amt - a.amt : b.bal - a.bal).slice(0, 150), cl = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
     $('list').innerHTML = rows.map(o => { const r = o.r, all = o.bal + (r.bal || 0); return '<div class="it' + (r.id === S.cur ? ' on' : '') + '" data-id="' + r.id + '"><div><b class="id">' + esc(r.id) + '</b>' + esc(nm(r.id)) +
       '<small>自己還沒還 ' + fmt(r.bal) + ' 張・間接佔合計 ' + (all > 0 ? fmt(o.bal / all * 100, 0) + '%' : '—') + '・5 日 <span class="' + cl(o.chg5) + '">' + sg(o.chg5) + '</span></small><small>來自 ' + o.by.join('、') + '</small></div><div class="v">' + fmt(o.bal) + ' 張<small>' + yi(o.amt) + '</small></div></div>'; }).join('') || '<div class="note" style="padding:10px">沒有資料</div>';
-    $('lmsg').textContent = '透過 ETF 被間接放空的張數（ETF 還沒還的空方依權重拆到成分股），只算有成分股名單的 ' + V.etfs.join('、') + '。'; }); return; }
+    $('lmsg').textContent = (S.mk.partial ? '（只涵蓋 ' + S.mk.partial + ' 檔）' : '') + '透過 ETF 被間接放空的張數（ETF 還沒還的空方依權重拆到成分股），只算有成分股名單的 ' + V.etfs.join('、') + '。'; }); return; }
   let rows = Object.keys(M.sbl[0]).filter(id => S.info.has(id)).map(mkRow).filter(Boolean);
   if (S.kind === 'stk') rows = rows.filter(r => !isEtf(r.id)); else if (S.kind === 'etf') rows = rows.filter(r => isEtf(r.id));
   const A = S.unit === 'amt', val = r => { const v = { ret:r.ret, sold:r.sold, bal:r.bal, inc:r.chg5, dec:-r.chg5, dtc:r.dtc }[S.rk]; return S.rk === 'dtc' ? v : A && r.c > 0 ? v * r.c * 1000 : v; };
@@ -215,7 +238,7 @@ function renderRank(){
   const chg = r => r.c > 0 && isFinite(r.spr) ? (r.spr / (r.c - r.spr) * 100) : NaN;
   $('list').innerHTML = rows.map(r => { const c = chg(r); return '<div class="it' + (r.id === S.cur ? ' on' : '') + '" data-id="' + r.id + '"><div><b class="id">' + esc(r.id) + '</b>' + esc(nm(r.id)) + (isEtf(r.id) ? '<span class="tag">ETF</span>' : '') +
     '<small>收 ' + fmtP(r.c) + ' <span class="' + (c > 0 ? 'up' : c < 0 ? 'dn' : '') + '">' + (isFinite(c) ? sg(c, 2) + '%' : '') + '</span>・還沒還 ' + fmt(r.bal) + ' 張' + (S.rk !== 'inc' && S.rk !== 'dec' && isFinite(r.chg5) ? '（5 日 ' + sg(r.chg5) + '）' : '') + '</small></div><div class="v">' + show(r) + '</div></div>'; }).join('') || '<div class="note" style="padding:10px">沒有資料</div>';
-  $('lmsg').textContent = { ret:'當天還券（借券賣出的人買回來還）', sold:'當天借券賣出', bal:'借券賣出還沒還的餘額', inc:'還沒還的餘額 5 個交易日增加', dec:'還沒還的餘額 5 個交易日減少（回補）', dtc:'還沒還的張數要用幾天的成交量才買得回來（餘額 100 張以上）' }[S.rk] + '，前 150 名。' + (S.rk === 'dtc' ? '' : S.unit === 'amt' ? '用金額排（張數 × 收盤價），大型股小型股比較公平。' : '');
+  $('lmsg').textContent = (M.partial ? '⚠ 全市場一次讀不到（' + M.why + '），先只排成交值前 100 名＋熱門 ETF 和成分股，共 ' + M.partial + ' 檔。' : '') + { ret:'當天還券（借券賣出的人買回來還）', sold:'當天借券賣出', bal:'借券賣出還沒還的餘額', inc:'還沒還的餘額 5 個交易日增加', dec:'還沒還的餘額 5 個交易日減少（回補）', dtc:'還沒還的張數要用幾天的成交量才買得回來（餘額 100 張以上）' }[S.rk] + '，前 150 名。' + (S.rk === 'dtc' ? '' : S.unit === 'amt' ? '用金額排（張數 × 收盤價），大型股小型股比較公平。' : '');
 }
 
 /* ── 單一股票：股價＋借券賣出餘額表（近 3 年，存在裝置上，每天只補新的） ── */
@@ -428,13 +451,15 @@ $('viaBox').onclick = $('inBox').onclick = e => { const tr = e.target.closest('t
 $('etfEdit').onclick = () => { const C = S.cons || { list:[] }; $('etfTa').value = C.list.map(x => x.id + (isFinite(x.w) ? ' ' + x.w : '')).join('\n'); $('etfEd').hidden = false; };
 $('etfCancel').onclick = () => $('etfEd').hidden = true;
 $('etfSave').onclick = () => { const l = parseCons($('etfTa').value); if (l.length) LS.set('sbl:etf:' + S.cur, l); else localStorage.removeItem('sbl:etf:' + S.cur); S.etfL = null; S.viaR = null; $('etfEd').hidden = true; renderEtf(S.cur); };
+$('tokSave').onclick = () => { const v = $('tok').value.trim(); if (!v) return; LS.set('sbl:token', v); location.reload(); };
 async function boot(){
+  if (!token()) $('tokRow').hidden = false;
   try { const list = await loadInfo(); S.info = new Map(list.map(([id, n, ind, mk, e]) => [id, { n, ind, mk, e }]));
     $('dl').innerHTML = list.map(([id, n]) => '<option value="' + esc(id + ' ' + n) + '">').join(''); }
-  catch (e){ $('lmsg').textContent = e.message === 'NOTOKEN' ? '還沒有 FinMind 金鑰：請先到「我的戰神看盤」設定金鑰。' : '讀取名單失敗：' + e.message; return; }
+  catch (e){ $('lmsg').textContent = '讀取股票名單失敗：' + e.message + (token() ? '' : '（這台裝置沒有 FinMind 金鑰，請在上面貼上）'); $('tokRow').hidden = false; return; }
   const first = (location.hash || '').slice(1) || LS.get('sbl:cur', '2330'); pick(first);
   try { $('lmsg').textContent = '讀取全市場借券資料…'; S.mk = await loadMarket(); $('mkD').textContent = '（' + md(S.mk.d[0]) + '）'; renderRank(); if (S.cur && isEtf(S.cur)) renderEtf(S.cur); }
-  catch (e){ $('lmsg').textContent = '全市場排行讀不到（' + e.message + '）。全市場一次讀一天需要 FinMind 贊助會員；單檔查詢不受影響。'; }
+  catch (e){ $('lmsg').textContent = '排行讀不到（' + e.message + '）。單檔查詢不受影響：在上面輸入代號。'; }
 }
 boot();
 </script>
