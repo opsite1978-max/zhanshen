@@ -92,7 +92,7 @@ textarea{width:100%;min-height:140px;font-family:var(--mono)}
     <div class="note" id="byType"></div>
   </section>
   <section class="card">
-    <div class="seg" id="tabs"><button data-v="rank">ETF 排行</button><button data-v="trend">每天合計走勢</button><button data-v="via">拆到個股</button></div>
+    <div class="seg" id="tabs"><button data-v="rank">ETF 排行</button><button data-v="trend">每天合計走勢</button><button data-v="via">拆到個股</button><button data-v="press">空方壓力（軋空可能性）</button></div>
     <div id="p_rank" style="margin-top:8px">
       <div class="row"><div class="seg" id="typ"><button data-v="all">全部</button><button data-v="股票">股票型</button><button data-v="槓桿">槓桿</button><button data-v="反向">反向</button><button data-v="債券">債券</button><button data-v="期貨商品">期貨商品</button></div><span class="note" id="rankN" style="margin:0"></span></div>
       <p class="note">點表頭排序，點 ETF 打開借券看盤看 K 線和成分股。回補天數＝還沒還 ÷ 5 日均量。紅色＝空方增加、綠色＝空方減少（回補）。</p>
@@ -101,6 +101,12 @@ textarea{width:100%;min-height:140px;font-family:var(--mono)}
     <div id="p_trend" style="margin-top:8px" hidden>
       <div class="cbox"><div id="trend"></div><div class="lg" id="tLg"></div></div>
       <p class="note">橘色面積＝全部 ETF 借券賣出還沒還的合計金額（右邊刻度）；柱子＝每天的增減（左邊刻度，紅增綠減）。金額用當天收盤價換算，所以 ETF 漲跌也會讓金額變動。</p>
+    </div>
+    <div id="p_press" style="margin-top:8px" hidden>
+      <div class="row"><div class="seg" id="pk"><button data-v="stk">個股</button><button data-v="etf">ETF</button><button data-v="all">全部</button></div>
+        <label class="note" style="margin:0">被空金額至少 <select id="minAmt"><option value="30000000">3,000 萬</option><option value="100000000">1 億</option><option value="500000000">5 億</option><option value="1000000000">10 億</option></select></label></div>
+      <p class="note">估算空方的成本、要漲多少空方才會痛、照波動算碰到的機率、全部買回要多少錢和幾天，綜合成分數。這是用公開的借券和股價資料做的估計，不是預測；只是參考，不是投資建議。</p>
+      <div id="pressBox"></div>
     </div>
     <div id="p_via" style="margin-top:8px" hidden>
       <p class="note">放空 ETF 等於依權重放空裡面的股票。下面把有成分股名單的 ETF 被放空的部位拆到個股，再加上個股自己的借券賣出，算出合計張數、金額和回補天數。ETF 借券賣出有不少是造市、套利、避險，不一定是看空。</p>
@@ -264,6 +270,62 @@ function tLeg(x){ if (!x) return; const i = S.daily.indexOf(x), dv = i > 0 ? x.a
   $('tLg').innerHTML = esc(x.d) + '　<span style="color:#ffa726">全部 ETF 還沒還 <b>' + yi(x.amt) + '</b></span>（' + fmt(x.lots) + ' 張）　當天' + (dv >= 0 ? '<span class="up">增加 ' : '<span class="dn">減少 ') + yi(Math.abs(dv)) + '</span>　借券賣出 ' + yi(x.sold) + '・還券 ' + yi(x.ret); }
 // 拆到個股
 const via = (E, w, sc) => { const k = E.c > 0 && sc > 0 && isFinite(w) ? E.c * w / 100 / sc : NaN; return { bal:E.bal * k, net:E.net * k, c5:E.c5 * k, amt:E.bal * 1000 * E.c * w / 100 }; };
+/* ── 空方壓力評估：空方成本（估）、要漲多少空方才會痛、照波動算的碰到機率、全部買回要多少錢和幾天 ── */
+const Phi = x => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
+const hitP = (S0, L, sig, T) => !(S0 > 0) || !(L > 0) || !(sig > 0) ? NaN : L <= S0 ? 1 : Math.min(1, 2 * (1 - Phi(Math.log(L / S0) / (sig * Math.sqrt(T)))));   // 不考慮趨勢，T 天內最高價碰到 L 的機率
+function winCost(id){ const M = S.M, n = M.dates.length; let pos = 0, amt = 0, init = false;
+  for (let i = n - 1; i >= 0; i--){ const a = M.sbl[i][id], p = (M.px[i][id] || [])[0]; if (!a || !(p > 0)) continue; const [sold, ret, , bal] = a;
+    if (!init){ pos = Math.max(0, bal - sold + ret); amt = pos * p; init = true; }
+    if (sold > 0){ pos += sold; amt += sold * p; } if (ret > 0 && pos > 0){ const q = Math.min(ret, pos), av = amt / pos; pos -= q; amt -= q * av; }
+    if (pos > 0 && bal >= 0){ const av = amt / pos; pos = bal; amt = av * bal; } else if (bal > 0){ pos = bal; amt = bal * p; } }
+  return pos > 0 ? amt / pos : NaN; }
+function volOf(id){ const M = S.M, c = []; for (let i = M.dates.length - 1; i >= 0; i--){ const p = (M.px[i][id] || [])[0]; if (p > 0) c.push(p); }
+  if (c.length < 8) return NaN; const r = []; for (let i = 1; i < c.length; i++) r.push(Math.log(c[i] / c[i - 1])); const m = r.reduce((a, b) => a + b, 0) / r.length; return Math.sqrt(r.reduce((a, b) => a + (b - m) ** 2, 0) / (r.length - 1)); }
+async function implied(){
+  if (S.impl) return S.impl; const ids = new Set([...Object.keys(ETF_DB), ...TW50]); for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k && k.startsWith('sbl:etf:')) ids.add(k.slice(8)); }
+  const m = new Map(), M = S.M;
+  for (const id of ids){ const C = await consOf(id).catch(() => ({ list:[] })), E = S.rows.find(r => r.id === id); if (!C.list.length || !E || !(E.bal > 0)) continue;
+    for (const x of C.list){ let c = NaN; for (let i = 0; i < M.px.length && !(c > 0); i++){ const p = M.px[i][x.id]; if (p && p[0] > 0) c = p[0]; } if (!(c > 0)) continue;
+      const v = via(E, x.w, c), o = m.get(x.id) || { vb:0, by:[] }; o.vb += isFinite(v.bal) ? v.bal : 0; o.by.push(id); m.set(x.id, o); } }
+  return (S.impl = m); }
+async function pressRows(){
+  const M = S.M, I = await implied(), out = [];
+  for (const [id, a] of Object.entries(M.sbl[0])){ const v = S.info.get(id); if (!v) continue; const bal = a[3], im = I.get(id), vb = im ? im.vb : 0; if (!(bal > 0) && !(vb > 0)) continue;
+    let c = NaN; for (let i = 0; i < M.px.length && !(c > 0); i++){ const p = M.px[i][id]; if (p && p[0] > 0) c = p[0]; } if (!(c > 0)) continue;
+    const amt = (bal + vb) * c * 1000; if (amt < S.minAmt) continue;
+    const vols = M.px.slice(0, 5).map(p => (p[id] || [])[2]).filter(x => x > 0), av = vols.length ? vols.reduce((x, y) => x + y, 0) / vols.length : NaN;
+    const mons = M.px.slice(0, 5).map(p => (p[id] || [])[3]).filter(x => x > 0), am = mons.length ? mons.reduce((x, y) => x + y, 0) / mons.length : NaN;
+    const cost = winCost(id), pnl = cost > 0 ? c / cost - 1 : NaN, sig = volOf(id), L10 = cost > 0 ? cost * 1.1 : NaN, L20 = cost > 0 ? cost * 1.2 : NaN;
+    const b5 = (M.sbl[Math.min(5, M.dates.length - 1)][id] || [])[3], c5 = b5 != null ? bal - b5 : NaN, all = bal + vb, dtc = av > 0 ? all / av : NaN;
+    const p20 = hitP(c, L10, sig, 20), p60 = hitP(c, L10, sig, 60), turn = am > 0 ? amt / am : NaN;
+    const sc = Math.round(Math.min(dtc / 5, 1) * 30 * (isFinite(dtc) ? 1 : 0) + (pnl > 0 ? Math.min(pnl / 0.15, 1) * 25 : 0) + (isFinite(p20) ? p20 * 25 : 0) + (c5 > 0 && bal > 0 ? Math.min(c5 / bal / 0.1, 1) * 10 : 0) + (isFinite(turn) ? Math.min(turn / 5, 1) * 10 : 0));
+    out.push({ id, n:v.n, etf:!!v.e, bal, vb, all, c, amt, cost, pnl, sig, L10, L20, up10:L10 / c - 1, up20:L20 / c - 1, p20, p60, av, am, dtc, d20:dtc / 0.2, turn, c5, sc, by:im ? im.by : [] }); }
+  return out; }
+S.minAmt = LS.get('es:minAmt', 1e8); S.pk = LS.get('es:pk', 'stk'); S.sortP = { k:'sc', d:-1 };
+async function renderPress(){
+  const box = $('pressBox'); box.innerHTML = '<p class="note">計算中…</p>'; const all = await pressRows(), so = S.sortP;
+  let R = all.filter(r => S.pk === 'all' || (S.pk === 'etf') === r.etf);
+  R.sort((a, b) => so.k === 'id' ? so.d * a.id.localeCompare(b.id) : ((isFinite(b[so.k]) ? b[so.k] : -1e18) - (isFinite(a[so.k]) ? a[so.k] : -1e18)) * -so.d);
+  const sum = (arr, f) => arr.reduce((x, r) => x + (isFinite(f(r)) ? f(r) : 0), 0), E = all.filter(r => r.etf), K = all.filter(r => !r.etf);
+  const lv = s => s >= 60 ? '<b class="up">高</b>' : s >= 40 ? '<b style="color:#ff9800">中</b>' : '<span class="dn">低</span>', pc = v => isFinite(v) ? fmt(v * 100, 0) + '%' : '—';
+  const cols = [['id', '股票／ETF'], ['amt', '被空金額'], ['all', '被空張數'], ['cost', '空方成本（估）'], ['pnl', '空方賺賠'], ['up10', '漲到空方賠 10%'], ['p20', '20 天內碰到機率'], ['p60', '60 天內'], ['dtc', '回補天數'], ['d20', '只吃 20% 量要幾天'], ['turn', '買回金額 ÷ 日均成交值'], ['c5', '5 日空方增減（張）'], ['sc', '綜合分數']];
+  box.innerHTML = '<div id="cards2" class="sum">' + [['全部 ETF 被借券賣出', yi(sum(E, r => r.bal * r.c * 1000))], ['全部個股被借券賣出（直接）', yi(sum(K, r => r.bal * r.c * 1000))], ['ETF 換算到個股', yi(sum(K, r => r.vb * r.c * 1000))], ['個股合計（直接＋換算）', yi(sum(K, r => r.amt))]].map(([a, b]) => '<div>' + a + '<b>' + b + '</b></div>').join('') + '</div>' +
+    '<p class="note">只列被空金額 ' + yi(S.minAmt) + ' 以上的（可調）。' + (S.M.partial ? '⚠ 全市場一次讀不到，個股只算得到 ETF 換算的部分。' : '') + '點一列看這檔的完整說明。</p>' +
+    '<div id="pressDet"></div><div class="tw" style="max-height:75vh"><table class="t" id="pressT"><thead><tr>' + cols.map(([k, l]) => '<th data-k="' + k + '" class="' + (so.k === k ? 'on' : '') + '">' + l + (so.k === k ? (so.d < 0 ? ' ▼' : ' ▲') : '') + '</th>').join('') + '<th>可能性</th></tr></thead><tbody>' +
+    R.slice(0, 300).map(r => '<tr data-id="' + esc(r.id) + '"><td><b>' + esc(r.id) + '</b> ' + esc(r.n) + '</td><td>' + yi(r.amt) + '</td><td>' + fmt(r.all) + (r.vb > 0 ? '<small style="display:block;color:var(--muted)">含 ETF ' + fmt(r.vb) + '</small>' : '') + '</td><td>' + fmtP(r.cost) + '</td><td class="' + cl(r.pnl) + '">' + (isFinite(r.pnl) ? (r.pnl > 0 ? '賠 ' : '賺 ') + fmt(Math.abs(r.pnl) * 100, 1) + '%' : '—') + '</td><td>' + (isFinite(r.up10) ? (r.up10 <= 0 ? '已經到了' : '再漲 ' + fmt(r.up10 * 100, 1) + '%') : '—') + '</td><td>' + pc(r.p20) + '</td><td>' + pc(r.p60) + '</td><td>' + fmt(r.dtc, 1) + '</td><td>' + fmt(r.d20, 0) + '</td><td>' + fmt(r.turn, 1) + ' 倍</td><td class="' + cl(r.c5) + '">' + sg(r.c5) + '</td><td><b>' + r.sc + '</b></td><td>' + lv(r.sc) + '</td></tr>').join('') + '</tbody></table></div>';
+  S.pressAll = all;
+}
+function pressDetail(id){ const r = (S.pressAll || []).find(x => x.id === id); if (!r) return; const pc = v => isFinite(v) ? fmt(v * 100, 0) + '%' : '—', L = [];
+  L.push('<b>' + esc(r.id) + ' ' + esc(r.n) + '</b>　被借券賣出還沒還 <b>' + fmt(r.bal) + ' 張</b>' + (r.vb > 0 ? '，加上透過 ' + esc(r.by.join('、')) + ' 換算的 ' + fmt(r.vb) + ' 張' : '') + '，合計約 <b>' + yi(r.amt) + '</b>。');
+  if (isFinite(r.cost)) L.push('空方平均成本估計在 <b>' + fmtP(r.cost) + '</b>，現價 ' + fmtP(r.c) + '，空方目前' + (r.pnl > 0 ? '<b class="up">賠 ' + fmt(r.pnl * 100, 1) + '%</b>' : '<b class="dn">賺 ' + fmt(-r.pnl * 100, 1) + '%</b>') + '。');
+  if (isFinite(r.L10)) L.push('要讓空方平均賠 10%，股價要到 <b>' + fmtP(r.L10) + '</b>' + (r.up10 > 0 ? '（還要漲 ' + fmt(r.up10 * 100, 1) + '%）' : '（已經超過）') + '；賠 20% 要到 ' + fmtP(r.L20) + (r.up20 > 0 ? '（還要漲 ' + fmt(r.up20 * 100, 1) + '%）' : '（已經超過）') + '。');
+  if (isFinite(r.sig)) L.push('照最近 ' + S.M.dates.length + ' 天每天約 ' + fmt(r.sig * 100, 1) + '% 的波動，20 個交易日內碰到「空方賠 10%」價位的機率約 <b>' + pc(r.p20) + '</b>，60 個交易日內約 <b>' + pc(r.p60) + '</b>（不考慮漲跌趨勢，只看波動）。');
+  if (isFinite(r.dtc)) L.push('空方全部買回要買 <b>' + yi(r.amt) + '</b>，是最近日均成交值的 <b>' + fmt(r.turn, 1) + ' 倍</b>；照 5 日均量要 ' + fmt(r.dtc, 1) + ' 天，如果回補只佔每天成交量的兩成，要大約 <b>' + fmt(r.d20, 0) + ' 個交易日</b>。');
+  if (isFinite(r.c5)) L.push('近 5 天空方' + (r.c5 > 0 ? '還在<b class="up">加碼</b> ' + fmt(r.c5) + ' 張' : r.c5 < 0 ? '已經在<b class="dn">回補</b> ' + fmt(-r.c5) + ' 張' : '沒什麼變化') + '。');
+  L.push('綜合分數 <b>' + r.sc + '</b>（' + (r.sc >= 60 ? '軋空可能性偏高' : r.sc >= 40 ? '軋空可能性中等' : '軋空可能性偏低') + '）：回補天數 30 分、空方已經在賠 25 分、碰到痛點的機率 25 分、空方還在加碼 10 分、買回金額相對成交值 10 分。');
+  L.push('<span class="note">會逼空方回補的常見情況：股價持續站上空方成本、出借人召回股票（股東會、除權息前常見）、借券費率變高、公司有利多消息。反過來，空方如果是避險或套利部位（ETF、可轉債、權證造市常見），股價漲也不一定會回補。成本是用這段期間的資料估的，期間越長越準（上面可以選 60 個交易日）。</span>');
+  $('pressDet').innerHTML = '<div class="say">' + L.join('<br>') + '<div class="row" style="margin-top:6px"><a class="btn" href="sbl.html#' + esc(r.id) + '">看這檔的 K 線和借券細節</a></div></div>'; $('pressDet').scrollIntoView({ behavior:'smooth', block:'nearest' }); }
+
 async function renderVia(){
   const box = $('viaBox'); box.innerHTML = '<p class="note">計算中…</p>';
   const ids = new Set([...Object.keys(ETF_DB), ...TW50]); for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k && k.startsWith('sbl:etf:')) ids.add(k.slice(8)); }
@@ -281,8 +343,8 @@ async function renderVia(){
     '<div class="tw"><table class="t" id="viaT"><thead><tr>' + cols.map(([k, l]) => '<th data-k="' + k + '" class="' + (so.k === k ? 'on' : '') + '">' + l + (so.k === k ? (so.d < 0 ? ' ▼' : ' ▲') : '') + '</th>').join('') + '<th>來自（張）</th></tr></thead><tbody>' +
     rows.map(r => '<tr data-id="' + esc(r.id) + '"><td><b>' + esc(r.id) + '</b> ' + esc(nm(r.id)) + '</td><td><b>' + fmt(r.vb) + '</b></td><td>' + yi(r.va) + '</td><td>' + fmt(r.vd, 2) + '</td><td class="' + cl(r.vn) + '">' + sg(r.vn) + '</td><td class="' + cl(r.v5) + '">' + sg(r.v5) + '</td><td>' + fmt(r.ob) + '</td><td><b>' + fmt(r.ab) + '</b></td><td>' + yi(r.aa) + '</td><td><b>' + fmt(r.ad, 1) + '</b></td><td>' + fmt(r.sh, 0) + '%</td><td style="text-align:left;white-space:normal;font-size:11.5px;min-width:160px">' + esc(r.by.join('、')) + '</td></tr>').join('') + '</tbody></table></div>';
 }
-function setTab(t){ S.tab = t; LS.set('es:tab', t); document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === t))); ['rank', 'trend', 'via'].forEach(k => $('p_' + k).hidden = k !== t);
-  if (!S.rows) return; if (t === 'rank') renderRank(); else if (t === 'trend') renderTrend(); else renderVia(); }
+function setTab(t){ S.tab = t; LS.set('es:tab', t); document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === t))); ['rank', 'trend', 'via', 'press'].forEach(k => $('p_' + k).hidden = k !== t);
+  if (!S.rows) return; if (t === 'rank') renderRank(); else if (t === 'trend') renderTrend(); else if (t === 'via') renderVia(); else renderPress(); }
 async function boot(){
   try { const list = await loadInfo(); S.info = new Map(list.map(([id, n, ind, mk, e]) => [id, { n, ind, mk, e }])); } catch (e){ $('st').textContent = '讀取名單失敗：' + e.message + '（按右上「🔑 金鑰」檢查金鑰）'; return; }
   try { S.M = await loadDays(S.N); } catch (e){ $('st').textContent = e.message + '（按右上「🔑 金鑰」檢查金鑰）'; return; }
@@ -291,9 +353,13 @@ async function boot(){
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.v));
 $('typ').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.typ)));
 $('typ').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.typ = b.dataset.v; LS.set('es:typ', S.typ); $('typ').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderRank(); };
-$('per').value = S.N; $('per').onchange = () => { S.N = +$('per').value; LS.set('es:N', S.N); if (ch){ ch.remove(); ch = null; } boot(); };
+$('per').value = S.N; $('per').onchange = () => { S.impl = null; S.N = +$('per').value; LS.set('es:N', S.N); if (ch){ ch.remove(); ch = null; } boot(); };
 $('rankT').onclick = e => { const th = e.target.closest('th[data-k]'); if (th){ const k = th.dataset.k; S.sort = { k, d:S.sort.k === k ? -S.sort.d : (k === 'id' || k === 'typ' ? 1 : -1) }; renderRank(); return; } const tr = e.target.closest('tr[data-id]'); if (tr) location.href = 'sbl.html#' + tr.dataset.id; };
 $('viaBox').onclick = e => { const th = e.target.closest('th[data-k]'); if (th){ const k = th.dataset.k; S.sortV = { k, d:S.sortV.k === k ? -S.sortV.d : (k === 'id' ? 1 : -1) }; renderVia(); return; } const tr = e.target.closest('tr[data-id]'); if (tr) location.href = 'sbl.html#' + tr.dataset.id; };
+$('pk').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.pk)));
+$('pk').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.pk = b.dataset.v; LS.set('es:pk', S.pk); $('pk').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderPress(); };
+$('minAmt').value = String(S.minAmt); $('minAmt').onchange = () => { S.minAmt = +$('minAmt').value; LS.set('es:minAmt', S.minAmt); renderPress(); };
+$('pressBox').onclick = e => { const th = e.target.closest('th[data-k]'); if (th){ const k = th.dataset.k; S.sortP = { k, d:S.sortP.k === k ? -S.sortP.d : (k === 'id' ? 1 : -1) }; renderPress(); return; } const tr = e.target.closest('tr[data-id]'); if (tr) pressDetail(tr.dataset.id); };
 boot();
 </script>
 </body>
