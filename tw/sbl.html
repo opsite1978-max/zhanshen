@@ -74,8 +74,10 @@ textarea{width:100%;min-height:140px;font-family:var(--mono)}
 <header>
   <h1>借券看盤</h1><span class="sub">每天借券賣出、還券、還沒還的張數，對照股價；ETF 另外看成分股（資料來源 FinMind，收盤後約 21:30 才有當天借券資料）</span>
   <span class="spacer"></span>
+  <button id="keyBtn" title="設定 FinMind 金鑰">🔑 金鑰</button>
   <a class="btn" href="elec.html">電子股看盤</a><a class="btn" href="esb.html">興櫃看盤</a><a class="btn" href="zhanshen-me.html">回我的戰神看盤</a>
 </header>
+<div id="keyP" class="card" hidden style="margin:10px 16px 0"><b>FinMind 金鑰</b><p class="note" style="margin:4px 0">貼上後按儲存，會一起更新這個網站在這台裝置上所有看盤頁用的金鑰（戰神看盤、興櫃、電子股、借券、選擇權操盤台）。金鑰只存在你的裝置，不會上傳到網站。</p><div class="row"><input id="keyIn" type="password" autocomplete="off" placeholder="貼上金鑰" style="flex:1;min-width:200px"><button class="pri" id="keySave">儲存並重新載入</button><button id="keyClose">關閉</button></div><div class="note" id="keyMsg"></div></div>
 <main>
   <section class="card">
     <div class="row"><input id="q" list="dl" placeholder="代號或名稱，例如 2330、0056" autocomplete="off"><button id="go" class="pri">查詢</button><datalist id="dl"></datalist></div>
@@ -124,9 +126,18 @@ textarea{width:100%;min-height:140px;font-family:var(--mono)}
 const API = 'https://api.finmindtrade.com/api/v4/data';
 const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e){} } };
 function token(){ const pick = v => v && typeof v === 'object' && v.token ? String(v.token).trim() : typeof v === 'string' && /^[A-Za-z0-9._-]{20,}$/.test(v.trim()) ? v.trim() : '';
-  for (const k of ['me:ui', 'zs:ui', 'zx:ui', 'od:set', 'sbl:token', 'ele:token', 'esb:token', 'sbl:token']){ const t = pick(LS.get(k, null)); if (t) return t; }
+  for (const k of ['sbl:token', 'me:ui', 'zs:ui', 'zx:ui', 'od:set', 'ele:token', 'esb:token', 'sbl:token']){ const t = pick(LS.get(k, null)); if (t) return t; }
   try { for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (!/(:ui|:set|:token)$/.test(k || '')) continue; const t = pick(LS.get(k, null)); if (t) return t; } } catch (e){}
   return ''; }
+function saveKeyAll(t){ const upd = k => { const o = LS.get(k, null); if (o && typeof o === 'object'){ o.token = t; LS.set(k, o); return true; } return false; };
+  let n = 0; for (const k of ['me:ui', 'zs:ui', 'zx:ui', 'od:set']) if (upd(k)) n++;
+  try { for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (/:ui$|:set$/.test(k || '') && !['me:ui', 'zs:ui', 'zx:ui', 'od:set'].includes(k)){ const o = LS.get(k, null); if (o && typeof o === 'object' && 'token' in o){ o.token = t; LS.set(k, o); n++; } } } } catch (e){}
+  if (!LS.get('me:ui', null)) LS.set('me:ui', { token:t });
+  for (const k of ['sbl:token', 'ele:token', 'esb:token']) LS.set(k, t); return n; }
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('keyBtn').onclick = () => { const p = document.getElementById('keyP'); p.hidden = !p.hidden; document.getElementById('keyMsg').textContent = token() ? '目前已經有一組金鑰（結尾 …' + token().slice(-6) + '）。如果讀資料一直失敗，貼上新的蓋過去。' : '目前這台裝置找不到金鑰。'; };
+  document.getElementById('keyClose').onclick = () => document.getElementById('keyP').hidden = true;
+  document.getElementById('keySave').onclick = () => { const t = document.getElementById('keyIn').value.trim(); if (t.length < 20){ document.getElementById('keyMsg').textContent = '看起來不像完整的金鑰，請整段複製貼上。'; return; } saveKeyAll(t); location.reload(); }; });
 async function fm(params){
   const t = token(), p = Object.assign({}, params); if (t) p.token = t;
   const r = await fetch(API + '?' + new URLSearchParams(p), { cache:'no-store' });
@@ -451,7 +462,7 @@ $('viaBox').onclick = $('inBox').onclick = e => { const tr = e.target.closest('t
 $('etfEdit').onclick = () => { const C = S.cons || { list:[] }; $('etfTa').value = C.list.map(x => x.id + (isFinite(x.w) ? ' ' + x.w : '')).join('\n'); $('etfEd').hidden = false; };
 $('etfCancel').onclick = () => $('etfEd').hidden = true;
 $('etfSave').onclick = () => { const l = parseCons($('etfTa').value); if (l.length) LS.set('sbl:etf:' + S.cur, l); else localStorage.removeItem('sbl:etf:' + S.cur); S.etfL = null; S.viaR = null; $('etfEd').hidden = true; renderEtf(S.cur); };
-$('tokSave').onclick = () => { const v = $('tok').value.trim(); if (!v) return; LS.set('sbl:token', v); location.reload(); };
+$('tokSave').onclick = () => { const v = $('tok').value.trim(); if (!v) return; saveKeyAll(v); location.reload(); };
 async function boot(){
   if (!token()) $('tokRow').hidden = false;
   try { const list = await loadInfo(); S.info = new Map(list.map(([id, n, ind, mk, e]) => [id, { n, ind, mk, e }]));
