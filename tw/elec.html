@@ -109,7 +109,7 @@ table.t th{color:var(--muted);font-weight:500}
 <div id="thP" class="cfgp" hidden style="margin:10px 16px 0"></div>
 <main>
   <section class="card">
-    <div class="row">範圍 <div class="seg" id="uni"><button data-v="elec">電子股</button><button data-v="all">全部上市櫃股票</button></div></div>
+    <div class="row">範圍 <div class="seg" id="uni"><button data-v="elec">電子股</button><button data-v="all">全部上市櫃股票</button><button data-v="tw">全台股（含興櫃）</button></div></div>
     <div class="row"><input id="q" placeholder="代號或名稱，例如 2330"><select id="ind"><option value="">全部產業</option></select></div>
     <div class="row" style="margin-top:8px"><div class="seg" id="selMode"><button data-v="list">📋 股票清單</button><button data-v="ch">🔍 通道底選股</button><button data-v="fq">📊 體質＋內部人選股</button></div></div>
     <div class="row" style="margin-top:6px">
@@ -153,7 +153,7 @@ table.t th{color:var(--muted);font-weight:500}
     <div id="subs"></div>
     <div class="note" id="tmaInfo"></div>
     <div id="msg"></div>
-    <p class="note">範圍：「電子股」＝上市、上櫃的電子類股（半導體、電腦及週邊、光電、通信網路、電子零組件、電子通路、資訊服務、其他電子）；「全部上市櫃股票」＝所有上市、上櫃普通股。都不含權證、ETF。「均價」＝成交金額÷成交股數。成交量單位換算成「張」（1 張＝1,000 股）。只是參考，不是投資建議。</p>
+    <p class="note">範圍：「電子股」＝上市、上櫃的電子類股（半導體、電腦及週邊、光電、通信網路、電子零組件、電子通路、資訊服務、其他電子）；「全部上市櫃股票」＝所有上市、上櫃普通股。「全台股」再加上興櫃（興櫃常整天沒成交、開盤價是前一天均價，看圖時要注意）。都不含權證、ETF。「均價」＝成交金額÷成交股數。成交量單位換算成「張」（1 張＝1,000 股）。只是參考，不是投資建議。</p>
     <div class="grid2" id="fundBox" hidden>
       <div class="card"><h3>公司體質 <span id="fGrade"></span></h3><div id="fBody" class="note">讀取中…</div></div>
       <div class="card"><h3>內部人佈局（董監持股） <span id="iGrade"></span></h3><div id="iBody" class="note">讀取中…</div></div>
@@ -199,11 +199,11 @@ function msg(t, bad){ const m = $('msg'); m.textContent = t || ''; m.className =
 /* ── 電子股名單：TaiwanStockInfo 同一檔取最新那一列，上市＋上櫃、產業屬電子類、代號 4 碼 ── */
 const ELEC = ['半導體業', '電腦及週邊設備業', '光電業', '通信網路業', '電子零組件業', '電子通路業', '資訊服務業', '其他電子業'];
 async function loadInfo(){
-  const c = LS.get('ele:info2', null); if (c && c.d === today() && c.list && c.list.length) return c.list;
+  const c = LS.get('ele:info3', null); if (c && c.d === today() && c.list && c.list.length) return c.list;
   const rows = await fm({ dataset:'TaiwanStockInfo' }), last = new Map();
   for (const r of rows){ const p = last.get(r.stock_id); if (!p || String(r.date) > String(p.date)) last.set(r.stock_id, r); }
-  const list = [...last.values()].filter(r => (r.type === 'twse' || r.type === 'tpex') && /^[1-9]\d{3}$/.test(r.stock_id) && !/ETF|ETN|指數|受益證券|Index/i.test(r.industry_category || '')).map(r => ({ id:r.stock_id, n:r.stock_name, ind:r.industry_category || '其他', mk:r.type === 'twse' ? '上市' : '上櫃', el:ELEC.includes(r.industry_category) || /電子/.test(r.industry_category || '') })).sort((a, b) => a.id < b.id ? -1 : 1);
-  LS.set('ele:info2', { d:today(), list }); return list;
+  const list = [...last.values()].filter(r => (r.type === 'twse' || r.type === 'tpex' || r.type === 'emerging') && /^[1-9]\d{3}$/.test(r.stock_id) && !/ETF|ETN|指數|受益證券|Index/i.test(r.industry_category || '')).map(r => ({ id:r.stock_id, n:r.stock_name, ind:r.industry_category || '其他', mk:r.type === 'twse' ? '上市' : r.type === 'tpex' ? '上櫃' : '興櫃', el:ELEC.includes(r.industry_category) || /電子/.test(r.industry_category || '') })).sort((a, b) => a.id < b.id ? -1 : 1);
+  LS.set('ele:info3', { d:today(), list }); return list;
 }
 /* ── 最近一個交易日的全市場行情（上市櫃股票） ── */
 async function loadQuotes(ids){
@@ -970,9 +970,9 @@ async function scanFund(only){
 
 // 範圍：電子股／全部上市櫃股票
 S.uni = LS.get('ele:uni', 'elec'); S.all = [];
-const UNI = { elec:['電子股', '上市＋上櫃電子類股'], all:['全部股票', '全部上市＋上櫃股票'] };
+const UNI = { elec:['電子股', '上市＋上櫃電子類股'], all:['全部股票', '全部上市＋上櫃股票'], tw:['全台股', '全部上市＋上櫃＋興櫃股票'] };
 function setUni(){
-  S.info = S.uni === 'all' ? S.all : S.all.filter(x => x.el); document.title = UNI[S.uni][0] + '看盤'; $('pgT').textContent = UNI[S.uni][0] + '看盤'; $('pgS').textContent = UNI[S.uni][1] + '清單、選股、K 線（資料來源 FinMind，收盤後約 17:30 更新）';
+  S.info = S.uni === 'tw' ? S.all : S.uni === 'all' ? S.all.filter(x => x.mk !== '興櫃') : S.all.filter(x => x.el && x.mk !== '興櫃'); document.title = UNI[S.uni][0] + '看盤'; $('pgT').textContent = UNI[S.uni][0] + '看盤'; $('pgS').textContent = UNI[S.uni][1] + '清單、選股、K 線（資料來源 FinMind，收盤後約 17:30 更新）';
   $('uni').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.uni)));
   const inds = [...new Set(S.info.map(x => x.ind))].sort(); if (S.ind && !inds.includes(S.ind)) S.ind = '';
   $('ind').innerHTML = '<option value="">全部產業</option>' + inds.map(i => '<option' + (i === S.ind ? ' selected' : '') + '>' + esc(i) + '</option>').join('');
