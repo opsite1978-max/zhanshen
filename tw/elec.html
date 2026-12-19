@@ -112,7 +112,7 @@ table.t th{color:var(--muted);font-weight:500}
   <section class="card">
     <div class="row">範圍 <div class="seg" id="uni"><button data-v="elec">電子股</button><button data-v="all">全部上市櫃股票</button><button data-v="tw">全台股（含興櫃）</button></div></div>
     <div class="row"><input id="q" placeholder="代號或名稱，例如 2330"><select id="ind"><option value="">全部產業</option></select></div>
-    <div class="row" style="margin-top:8px"><div class="seg" id="selMode"><button data-v="list">📋 股票清單</button><button data-v="ch">🔍 通道底選股</button><button data-v="fq">📊 體質＋內部人選股</button><button data-v="bk">🕵 分點佈局選股</button></div></div>
+    <div class="row" style="margin-top:8px"><div class="seg" id="selMode"><button data-v="list">📋 股票清單</button><button data-v="ch">🔍 通道底選股</button><button data-v="fq">📊 體質＋內部人選股</button><button data-v="bk">🕵 大戶偷偷佈局</button></div></div>
     <div class="row" style="margin-top:6px">
       <div class="seg" id="tab">
         <button data-v="all" aria-pressed="true">全部</button><button data-v="fav">自選</button><button data-v="up">漲幅</button><button data-v="dn">跌幅</button><button data-v="amt">成交值</button>
@@ -130,13 +130,14 @@ table.t th{color:var(--muted);font-weight:500}
     <div class="row xrow"><b>交叉</b><label><input type="checkbox" id="chxG"> 只留體質 A、B</label><label><input type="checkbox" id="chxI"> 只留董監加碼（半年 ≥ +1%）</label>
       <button id="chxGo">把這批拿去分析體質＋內部人</button></div>
     </div>
-    <div id="bkBox" class="selbox" hidden><h3>🕵 分點佈局選股（找偷偷吃貨的）</h3>
-      <div class="row"><button id="bkScan" class="pri">掃描分點佈局</button><span class="note" id="bkMsg" style="margin:0"></span></div>
-      <div class="row chopt">看最近 <select id="bkWin"><option value="10">10</option><option value="20">20</option><option value="40">40</option><option value="60">60</option></select> 個交易日・細看前 <input type="number" id="bkN" min="5" max="200" step="5"> 檔</div>
-      <div class="row chopt">分點淨買超占成交量 ≥ <input type="number" id="bkSh" min="0.2" max="20" step="0.2"> %・買超天數 ≥ <input type="number" id="bkCons" min="50" max="100" step="5"> %・期間漲幅 ≤ <input type="number" id="bkRise" min="-50" max="200" step="1"> %</div>
-      <div class="row chopt"><label><input type="checkbox" id="bkIns"> 只留董監持股近 3 個月也增加的（內部人同步加碼）</label></div>
+    <div id="bkBox" class="selbox" hidden><h3>🕵 大戶偷偷佈局（還沒漲）</h3>
+      <div class="row"><button id="bkScan" class="pri">掃描大戶佈局</button><span class="note" id="bkMsg" style="margin:0"></span></div>
+      <div class="row chopt"><b style="color:var(--fg)">① 還沒漲</b> 近 <select id="bkWin"><option value="10">10</option><option value="20">20</option><option value="40">40</option><option value="60">60</option></select> 天漲幅 ≤ <input type="number" id="bkRise" min="-50" max="100" step="1"> %・半年區間位置 ≤ <input type="number" id="bkPos" min="5" max="100" step="5"> %・20 日均量 ≥ <input type="number" id="bkVol" min="0" max="100000" step="100"> 張</div>
+      <div class="row chopt"><b style="color:var(--fg)">② 大戶</b><label><input type="checkbox" id="bkBig"> 一定要 400 張以上大戶 4 週增加 0.3% 以上</label></div>
+      <div class="row chopt"><b style="color:var(--fg)">③ 分點</b> 細看前 <input type="number" id="bkN" min="5" max="200" step="5"> 檔・淨買超占成交量 ≥ <input type="number" id="bkSh" min="0.2" max="20" step="0.2"> %・買超天數 ≥ <input type="number" id="bkCons" min="50" max="100" step="5"> %</div>
+      <div class="row chopt"><b style="color:var(--fg)">④ 內部人</b><label><input type="checkbox" id="bkIns"> 只留董監持股近 3 個月也增加的</label></div>
       <div class="row xrow"><b>交叉</b><button id="bkxFq">把這批拿去分析體質＋內部人</button><button id="bkxCh">把這批拿去掃通道底</button></div>
-      <p class="note" style="margin:4px 0 0">先用「前 15 大分點買賣差」初篩範圍裡最像在吃貨的前 N 檔，再逐日讀它們的分點進出（每檔每天一個請求，存在裝置上）。分點資料要 FinMind 贊助會員；興櫃沒有分點資料。</p></div>
+      <p class="note" style="margin:4px 0 0">順序：先挑股價還在半年低檔、最近沒漲、有成交量的；再看集保大戶持股和股東人數（每週）、前 15 大分點買賣差；最後把最像的前 N 檔逐日看分點。大戶持股 4 週增加 0.3% 以上，或有分點持續分批買，才會列出來。分點和集保資料要 FinMind 贊助會員；興櫃沒有。</p></div>
     <div id="fqBox" class="selbox"><h3>📊 體質＋內部人選股</h3>
       <div class="row"><button id="scan" class="pri">掃描體質＋內部人</button><span class="note" id="smsg" style="margin:0"></span></div>
       <div class="row chopt">排序 <div class="seg" id="fqS"><button data-v="g">體質好的在前</button><button data-v="ins">董監加碼多的在前</button></div></div>
@@ -162,7 +163,7 @@ table.t th{color:var(--muted);font-weight:500}
     <div class="note" id="tmaInfo"></div>
     <div id="msg"></div>
     <p class="note">範圍：「電子股」＝上市、上櫃的電子類股（半導體、電腦及週邊、光電、通信網路、電子零組件、電子通路、資訊服務、其他電子）；「全部上市櫃股票」＝所有上市、上櫃普通股。「全台股」再加上興櫃（興櫃常整天沒成交、開盤價是前一天均價，看圖時要注意）。都不含權證、ETF。「均價」＝成交金額÷成交股數。成交量單位換算成「張」（1 張＝1,000 股）。只是參考，不是投資建議。</p>
-    <div class="card" id="bkCard" hidden><h3>🕵 分點佈局</h3><div id="bkBody" class="note"></div></div>
+    <div class="card" id="bkCard" hidden><h3>🕵 大戶與分點佈局</h3><div id="bkBody" class="note"></div></div>
     <div class="grid2" id="fundBox" hidden>
       <div class="card"><h3>公司體質 <span id="fGrade"></span></h3><div id="fBody" class="note">讀取中…</div></div>
       <div class="card"><h3>內部人佈局（董監持股） <span id="iGrade"></span></h3><div id="iBody" class="note">讀取中…</div></div>
@@ -242,8 +243,8 @@ function renderList(){
     $('chxGo').textContent = '把這 ' + rows.length + ' 檔拿去分析體質＋內部人'; $('chxGo').disabled = !rows.length; S.view = rows.map(x => x.id);
   } else if (S.mode === 'bk'){
     rows = rows.filter(x => bkInfo(x.id)); const n0 = Object.values(S.bk.res).filter(r => !r.na).length;
-    rows.sort((a, b) => (bkInfo(b.id).sh + (bkInfo(b.id).ins > 0 ? 100 : 0)) - (bkInfo(a.id).sh + (bkInfo(a.id).ins > 0 ? 100 : 0)));
-    pre = !n0 ? '先按「掃描分點佈局」。' : '細看過 ' + n0 + ' 檔，' + rows.length + ' 檔有分點在持續佈局（董監也加碼的排前面，再依占成交量排）。';
+    rows.sort((a, b) => bkScore(bkInfo(b.id)) - bkScore(bkInfo(a.id)));
+    pre = !n0 ? '先按「掃描大戶佈局」。' : '看過 ' + n0 + ' 檔低檔股，' + rows.length + ' 檔有大戶或分點在偷偷佈局（大戶增加、股東人數減少、分點持續買、董監加碼越多越前面）。';
     S.view = rows.map(x => x.id);
   } else if (S.mode === 'fq'){
     rows = rows.filter(x => FQ[x.id]); const n0 = rows.length;
@@ -875,18 +876,16 @@ function renderHead(){
   $('kv').innerHTML = kv.map(([k, v]) => '<div><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>').join('');
 }
 const sg = (v, d = 0) => !isFinite(v) ? '—' : (v > 0 ? '+' : '') + fmt(v, d);
-/* ── 分點佈局選股：找「同一個分點持續、分批、安靜地買」而且股價還沒漲的股票，再對照董監持股有沒有一起增加 ── */
-S.bkOpt = Object.assign({ win:20, n:40, minSh:1, cons:65, rise:15, ins:false }, LS.get('ele:bkOpt', {}));
-S.bk = (() => { const c = LS.get('ele:bk', null); return c && c.res ? c : { d:'', key:'', res:{} }; })();
-const saveBk = () => { LS.set('ele:bk', S.bk); LS.set('ele:bkOpt', S.bkOpt); };
+/* ── 大戶偷偷佈局選股（還沒漲）：①股價還在低檔、沒漲 ②集保大戶持股增加、股東人數減少 ③分點持續分批買 ④董監同步加碼 ── */
+S.bkOpt = Object.assign({ win:20, n:40, minSh:1, cons:65, rise:5, pos:40, minVol:200, needBig:false, ins:false }, LS.get('ele:bkOpt2', {}));
+S.bk = (() => { const c = LS.get('ele:bk2', null); return c && c.res ? c : { d:'', key:'', res:{} }; })();
+const saveBk = () => { LS.set('ele:bk2', S.bk); LS.set('ele:bkOpt2', S.bkOpt); };
 const bkKey = () => [S.bkOpt.win, S.bkOpt.minSh, S.bkOpt.cons].join(':');
-// 一檔一天的分點進出（壓縮成每個分點：名稱、買股數、賣股數、買進金額），存在裝置上
 async function brDay(id, d){
   const key = 'br:' + id + ':' + d, c = await fget(key); if (c) return c;
   const rows = await fm({ dataset:'TaiwanStockTradingDailyReport', data_id:id, start_date:d }); if (!rows.length) return null;
   const m = {}; for (const r of rows){ const k = r.securities_trader_id, o = m[k] || (m[k] = [r.securities_trader, 0, 0, 0]); const b = +r.buy || 0, s = +r.sell || 0; o[1] += b; o[2] += s; o[3] += b * (+r.price || 0); }
   fput(key, m); return m; }
-// 一檔的分點佈局分析
 async function bkDeep(id, rows, prog){
   const P = S.bkOpt, D = rows.slice(-P.win), dates = D.map(r => r.d), days = new Array(dates.length).fill(null);
   for (let i = 0; i < dates.length; i += 4){ const part = await Promise.all(dates.slice(i, i + 4).map(d => brDay(id, d).catch(e => { if (/level|sponsor|會員|權限|upgrade|limit|額度|402|429/i.test(e.message)) throw e; return null; })));
@@ -899,67 +898,105 @@ async function bkDeep(id, rows, prog){
     let st = 0; for (let j = okI.length - 1; j >= 0; j--){ const x = o.dn[okI[j]]; if (x == null) continue; if (x > 0) st++; else break; }
     return { k, n:o.n, net, sh:tv ? net / tv * 100 : 0, act, bd, cons:act ? bd / act * 100 : 0, ab:o.b ? o.ba / o.b : NaN, mxp:net > 0 ? mx / net * 100 : NaN, st, heat:okI.map(i => o.dn[i] == null ? null : Math.round(o.dn[i] / 1000)) }; });
   const acc = L.filter(o => o.net > 0 && o.sh >= P.minSh && o.act >= need && o.cons >= P.cons && o.mxp <= 50).sort((a, b) => b.sh - a.sh);
-  const top = L.filter(o => o.net > 0).sort((a, b) => b.net - a.net).slice(0, 10), c0 = D[0].c, c1 = D[D.length - 1].c;
+  const top = L.filter(o => o.net > 0).sort((a, b) => b.net - a.net).slice(0, 10), c1 = D[D.length - 1].c;
   const cost = acc.length ? acc.reduce((a, o) => a + o.net * o.ab, 0) / acc.reduce((a, o) => a + o.net, 0) : NaN;
   const pack = o => ({ k:o.k, n:o.n, net:Math.round(o.net / 1000), sh:+o.sh.toFixed(2), act:o.act, bd:o.bd, cons:Math.round(o.cons), ab:+(o.ab || 0).toFixed(2), mxp:Math.round(o.mxp || 0), st:o.st, heat:o.heat, acc:acc.includes(o) });
-  return { d:dates[dates.length - 1], dates:okI.map(i => dates[i]), n:okI.length, rise:+((c1 / c0 - 1) * 100).toFixed(1), c:c1, cost:+(cost || 0).toFixed(2), na_cost:!isFinite(cost), sh:+acc.reduce((a, o) => a + o.sh, 0).toFixed(2), cnt:acc.length, acc:acc.slice(0, 8).map(pack), top:top.map(pack) };
+  return { d:dates[dates.length - 1], dates:okI.map(i => dates[i]), n:okI.length, c:c1, cost:+(cost || 0).toFixed(2), sh:+acc.reduce((a, o) => a + o.sh, 0).toFixed(2), cnt:acc.length, acc:acc.slice(0, 8).map(pack), top:top.map(pack) };
 }
-// 董監持股近 3 個月變化（用內部人成本那份資料）
+// 股價位置：期間漲幅、半年區間位置、20 日均量
+function priceM(rows, win){ const n = rows.length; if (n < 30) return null; const D = rows.slice(-win), R = rows.slice(-120); let hi = -Infinity, lo = Infinity; for (const r of R){ hi = Math.max(hi, r.h); lo = Math.min(lo, r.l); }
+  const c = rows[n - 1].c, v20 = rows.slice(-20).reduce((a, r) => a + r.v, 0) / Math.min(20, n) / 1000;
+  return { rise:+((c / D[0].c - 1) * 100).toFixed(1), pos:hi > lo ? +((c - lo) / (hi - lo) * 100).toFixed(0) : 50, v20:Math.round(v20), c, hi, lo }; }
+// 集保股權分散（每週）：400 張以上大戶、千張大戶、10 張以下散戶持股比例、股東人數
+async function hsWeeks(id){
+  const key = 'hs:' + id, c = await fget(key); if (c && Date.now() - c.t < 2 * 864e5) return c;
+  let w = null, src = 'FinMind';
+  try { const rows = await fm({ dataset:'TaiwanStockHoldingSharesPer', data_id:id, start_date:addDay(today(), -100) }), g = new Map();
+    for (const r of rows){ const d = r.date; if (!g.has(d)) g.set(d, { b400:0, b1000:0, ret:0, ppl:0, sum:0 }); const o = g.get(d), lv = String(r.HoldingSharesLevel || ''), pct = +r.percent || 0;
+      if (/total|合計/i.test(lv)){ o.ppl = +r.people || 0; continue; } if (/差異|adjust/i.test(lv)) continue; const nums = (lv.replace(/,/g, '').match(/\d+/g) || []).map(Number), lo = nums[0] || 0, more = /more|以上/i.test(lv) || nums.length === 1;
+      o.sum += pct; if (lo >= 400001 || (more && lo >= 400000)) o.b400 += pct; if (lo >= 1000001 || (more && lo >= 1000000)) o.b1000 += pct; if (!more && nums.length > 1 && nums[1] <= 10000) o.ret += pct; }
+    w = [...g.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, o]) => ({ d, b400:+o.b400.toFixed(2), b1000:+o.b1000.toFixed(2), ret:+o.ret.toFixed(2), ppl:o.ppl })); if (!w.length) throw new Error('沒有資料'); }
+  catch (e){ try { const j = await fetch('data/holders/' + id + '.json').then(r => r.ok ? r.json() : null); if (j && j.w){ src = '集保快照（到 ' + Object.keys(j.w).sort().pop() + '，之後沒更新）';
+      w = Object.keys(j.w).sort().slice(-14).map(d => { const a = j.w[d], tot = a[1] || 1, sh = i => a[17 + i] || 0; return { d, b400:+((sh(11) + sh(12) + sh(13) + sh(14)) / tot * 100).toFixed(2), b1000:+(sh(14) / tot * 100).toFixed(2), ret:+((sh(0) + sh(1) + sh(2)) / tot * 100).toFixed(2), ppl:a[0] }; }); } } catch (e2){} }
+  const v = { t:Date.now(), w:w || [], src }; fput(key, v); return v; }
+function hsM(h){ const w = h && h.w; if (!w || w.length < 2) return null; const L = w[w.length - 1], P4 = w[Math.max(0, w.length - 5)], P8 = w[Math.max(0, w.length - 9)];
+  return { d:L.d, b400:L.b400, b1000:L.b1000, big4:+(L.b400 - P4.b400).toFixed(2), big8:+(L.b400 - P8.b400).toFixed(2), k4:+(L.b1000 - P4.b1000).toFixed(2), ret4:+(L.ret - P4.ret).toFixed(2), ppl4:P4.ppl > 0 ? +((L.ppl / P4.ppl - 1) * 100).toFixed(1) : null, src:h.src }; }
 async function insChg(id){ try { const r = await insHist(id), m = new Map(); for (const [mo, , s] of r) m.set(mo, (m.get(mo) || 0) + s); const ks = [...m.keys()].sort(); if (ks.length < 2) return null;
   const a = m.get(ks[ks.length - 1]), b = m.get(ks[Math.max(0, ks.length - 4)]); return b > 0 ? +((a / b - 1) * 100).toFixed(2) : null; } catch (e){ return null; } }
-function bkInfo(id){ const r = S.bk.res[id]; if (!r || r.na || !r.cnt) return null; const P = S.bkOpt; if (r.rise > P.rise) return null; if (P.ins && !(r.ins > 0)) return null; return r; }
-function bkBadge(id){ const r = bkInfo(id); if (!r) return ''; return '<span class="bd" style="background:#6d4c41;color:#fff" title="近 ' + r.n + ' 個交易日有 ' + r.cnt + ' 家分點持續買超，合計占成交量 ' + r.sh + '%，期間漲跌 ' + r.rise + '%">分點佈局 ' + r.cnt + ' 家・' + r.sh + '%</span>' + (r.ins > 0 ? '<span class="bd gA" title="董監持股近 3 個月 +' + r.ins + '%">董監也加碼</span>' : ''); }
+function bkScore(r){ const h = r.hm || {}; return (h.big4 || 0) * 3 + (h.k4 || 0) * 3 - (h.ppl4 || 0) * 0.5 - (h.ret4 || 0) * 1 + (r.sh || 0) * 0.3 + (r.ins > 0 ? 3 : 0) - (r.pm ? r.pm.pos : 50) * 0.02; }
+function bkInfo(id){ const r = S.bk.res[id], P = S.bkOpt; if (!r || !r.pm) return null; if (r.pm.rise > P.rise || r.pm.pos > P.pos) return null;
+  const big = r.hm && r.hm.big4 >= 0.3, br = r.cnt > 0; if (!big && !br) return null; if (P.needBig && !big) return null; if (P.ins && !(r.ins > 0)) return null; return r; }
+function bkBadge(id){ const r = bkInfo(id); if (!r) return ''; const h = r.hm, b = [];
+  b.push('<span class="bd" style="background:#455a64;color:#fff" title="半年區間位置（0%＝半年最低、100%＝半年最高），近 ' + S.bkOpt.win + ' 天漲跌 ' + r.pm.rise + '%">低位 ' + r.pm.pos + '%・' + (r.pm.rise >= 0 ? '+' : '') + r.pm.rise + '%</span>');
+  if (h && h.big4 >= 0.3) b.push('<span class="bd" style="background:#6d4c41;color:#fff" title="400 張以上大戶持股比例 4 週變化；股東人數 4 週變化 ' + h.ppl4 + '%">大戶 +' + h.big4 + '%' + (h.ppl4 != null && h.ppl4 < 0 ? '・股東 ' + h.ppl4 + '%' : '') + '</span>');
+  if (r.cnt) b.push('<span class="bd" style="background:#8d6e63;color:#fff" title="近 ' + r.n + ' 個交易日有 ' + r.cnt + ' 家分點持續買超，合計占成交量 ' + r.sh + '%">分點 ' + r.cnt + ' 家・' + r.sh + '%</span>');
+  if (r.ins > 0) b.push('<span class="bd gA" title="董監持股近 3 個月 +' + r.ins + '%">董監也加碼</span>'); return b.join(''); }
 async function bkScan(only){
   if (S.bkRun){ S.bkRun = false; $('bkMsg').textContent = '停止中…'; return; }
   S.bkRun = true; $('bkScan').textContent = '停止';
   try { await bkScanRun(Array.isArray(only) ? only : null); } catch (e){ $('bkMsg').textContent = '掃描出錯：' + e.message; console.error(e); }
-  finally { S.bkRun = false; $('bkScan').textContent = '掃描分點佈局'; saveBk(); renderList(); }
+  finally { S.bkRun = false; $('bkScan').textContent = '掃描大戶佈局'; saveBk(); renderList(); }
 }
 async function bkScanRun(only){
-  const P = S.bkOpt; let ids = (only || baseIds()).filter(id => { const x = (S.all.length ? S.all : S.info).find(i => i.id === id); return x && x.mk !== '興櫃'; });
-  if (!ids.length){ $('bkMsg').textContent = '範圍裡沒有上市櫃股票（興櫃沒有分點資料）'; return; }
+  const P = S.bkOpt, all = S.all.length ? S.all : S.info, ids = (only || baseIds()).filter(id => { const x = all.find(i => i.id === id); return x && x.mk !== '興櫃'; });
+  if (!ids.length){ $('bkMsg').textContent = '範圍裡沒有上市櫃股票（興櫃沒有分點和集保資料）'; return; }
   if (S.bk.key !== bkKey() || S.bk.d !== (S.qDate || today())) S.bk = { d:S.qDate || today(), key:bkKey(), res:{} };
-  // ① 初篩：前 15 大分點買賣差（一檔一個請求）＋期間漲幅，挑最像在吃貨的前 N 檔
-  let cand = ids;
-  if (!only && ids.length > P.n){ const sc = []; let k = 0, done = 0, concOK = true;
-    await Promise.all(Array.from({ length:4 }, async () => { while (S.bkRun && k < ids.length){ const id = ids[k++];
-      try { const rows = S.hist.get(id) || await scanHist(id), D = rows.slice(-P.win); if (D.length < 8) continue; const rise = (D[D.length - 1].c / D[0].c - 1) * 100; if (rise > P.rise) continue;
-        let s = NaN, pos = NaN; if (concOK){ try { const cc = await fm({ dataset:'TaiwanStockBrokerDailyConcentration', data_id:id, start_date:D[0].d }), vol = D.reduce((a, r) => a + r.v, 0);
-          if (cc.length){ s = cc.reduce((a, r) => a + (+r.top_buy_volume || 0) - (+r.top_sell_volume || 0), 0) / vol * 100; pos = cc.filter(r => +r.top_buy_volume > +r.top_sell_volume).length / cc.length; } } catch (e){ concOK = false; } }
-        sc.push({ id, s, pos, rise, amt:D.reduce((a, r) => a + r.m, 0) }); } catch (e){}
-      if (++done % 10 === 0) $('bkMsg').textContent = '初篩 ' + done + '／' + ids.length + '…'; } }));
-    cand = sc.sort((a, b) => concOK ? ((isFinite(b.s) ? b.s * (0.5 + b.pos) : -1e9) - (isFinite(a.s) ? a.s * (0.5 + a.pos) : -1e9)) : b.amt - a.amt).slice(0, P.n).map(x => x.id);
-    if (!concOK) $('bkMsg').textContent = '讀不到前 15 大分點集中度，初篩改用成交值；'; }
-  // ② 細看：逐日分點進出
-  let k = 0, done = 0, err = '';
-  await Promise.all(Array.from({ length:2 }, async () => { while (S.bkRun && k < cand.length){ const id = cand[k++];
-    try { const rows = S.hist.get(id) || await scanHist(id), r = await bkDeep(id, rows, (a, b) => { $('bkMsg').textContent = '分析分點 ' + (done + 1) + '／' + cand.length + '（' + id + ' ' + a + '／' + b + ' 天）…'; });
-      if (!r.na){ fput('bkd:' + id + ':' + bkKey(), r); r.ins = r.cnt ? await insChg(id) : null; }
-      S.bk.res[id] = { na:r.na, why:r.why, cnt:r.cnt || 0, sh:r.sh, rise:r.rise, cost:r.cost, c:r.c, n:r.n, ins:r.ins, d:r.d }; }
+  // ① 股價還沒漲（用已存的歷史行情）
+  let pre = [], k = 0, done = 0;
+  await Promise.all(Array.from({ length:4 }, async () => { while (S.bkRun && k < ids.length){ const id = ids[k++];
+    try { const rows = S.hist.get(id) || await scanHist(id), pm = priceM(rows, P.win); if (pm && (only || (pm.rise <= P.rise && pm.pos <= P.pos && pm.v20 >= P.minVol))) pre.push({ id, pm }); } catch (e){}
+    if (++done % 20 === 0) $('bkMsg').textContent = '① 找股價還在低檔的 ' + done + '／' + ids.length + '…'; } }));
+  pre.sort((a, b) => a.pm.pos - b.pm.pos); pre = pre.slice(0, 300);
+  // ② 集保大戶＋前 15 大分點買賣差
+  k = 0; done = 0; let concOK = true;
+  await Promise.all(Array.from({ length:4 }, async () => { while (S.bkRun && k < pre.length){ const x = pre[k++];
+    try { x.hm = hsM(await hsWeeks(x.id)); } catch (e){}
+    if (concOK) try { const rows = S.hist.get(x.id) || await scanHist(x.id), D = rows.slice(-P.win), cc = await fm({ dataset:'TaiwanStockBrokerDailyConcentration', data_id:x.id, start_date:D[0].d }), vol = D.reduce((a, r) => a + r.v, 0);
+      if (cc.length) x.cs = cc.reduce((a, r) => a + (+r.top_buy_volume || 0) - (+r.top_sell_volume || 0), 0) / vol * 100; } catch (e){ concOK = false; }
+    x.pre = ((x.hm && x.hm.big4) || 0) * 3 + ((x.hm && x.hm.k4) || 0) * 3 - ((x.hm && x.hm.ppl4) || 0) * 0.5 + (isFinite(x.cs) ? x.cs * 0.3 : 0);
+    S.bk.res[x.id] = Object.assign(S.bk.res[x.id] || {}, { pm:x.pm, hm:x.hm });
+    if (++done % 10 === 0){ $('bkMsg').textContent = '② 看集保大戶和分點集中度 ' + done + '／' + pre.length + '…'; saveBk(); if (S.mode === 'bk') renderList(); } } }));
+  // ③ 最像的前 N 檔細看逐日分點
+  const cand = pre.slice().sort((a, b) => b.pre - a.pre).slice(0, only ? pre.length : P.n); k = 0; done = 0; let err = '';
+  await Promise.all(Array.from({ length:2 }, async () => { while (S.bkRun && k < cand.length){ const x = cand[k++];
+    try { const rows = S.hist.get(x.id) || await scanHist(x.id), r = await bkDeep(x.id, rows, (a, b) => { $('bkMsg').textContent = '③ 細看分點 ' + (done + 1) + '／' + cand.length + '（' + x.id + ' ' + a + '／' + b + ' 天）…'; });
+      if (!r.na) fput('bkd:' + x.id + ':' + bkKey(), r); const ins = await insChg(x.id);
+      Object.assign(S.bk.res[x.id], { na:r.na, cnt:r.cnt || 0, sh:r.sh, cost:r.cost, n:r.n, ins, d:r.d }); }
     catch (e){ err = e.message; if (/level|sponsor|會員|權限|upgrade|limit|額度|402|429/i.test(e.message)) S.bkRun = false; }
     done++; if (done % 3 === 0){ saveBk(); if (S.mode === 'bk') renderList(); } } }));
-  const n = cand.filter(id => bkInfo(id)).length;
-  $('bkMsg').textContent = (err ? '⚠ ' + err + (/level|sponsor|會員|權限|upgrade/i.test(err) ? '（分點資料要 FinMind 贊助會員）' : '') + '・' : '') + '細看 ' + done + ' 檔，' + n + ' 檔有分點在持續佈局';
+  const n = Object.keys(S.bk.res).filter(id => bkInfo(id)).length;
+  $('bkMsg').textContent = (err ? '⚠ ' + err + (/level|sponsor|會員|權限|upgrade/i.test(err) ? '（分點資料要 FinMind 贊助會員）' : '') + '・' : '') + '低檔股 ' + pre.length + ' 檔，看了大戶，細看分點 ' + done + ' 檔，' + n + ' 檔有大戶或分點在偷偷佈局';
   setMode('bk');
 }
-// 右邊：這檔的分點佈局明細
+// 右邊：這檔的大戶與分點明細
 async function showBk(id){
   const card = $('bkCard'), x = (S.all.length ? S.all : S.info).find(i => i.id === id); if (!x || x.mk === '興櫃'){ card.hidden = true; return; } card.hidden = false;
+  const pm = S.rows && priceM(S.rows, S.bkOpt.win), cl = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
+  let hsHtml = '<p class="note">讀取集保大戶資料中…</p>'; $('bkBody').innerHTML = hsHtml;
+  const hs = await hsWeeks(id).catch(() => null); if (S.cur !== id) return; const hm = hsM(hs);
+  const L = [];
+  if (pm) L.push('股價在半年區間的 <b>' + pm.pos + '%</b> 位置（' + fmtP(pm.lo) + '～' + fmtP(pm.hi) + '），近 ' + S.bkOpt.win + ' 天' + (pm.rise >= 0 ? '漲 ' : '跌 ') + Math.abs(pm.rise) + '%' + (pm.pos <= 30 && pm.rise <= 5 ? '，<b>還在低檔、沒漲</b>' : pm.pos >= 70 ? '，<b>已經在高檔</b>' : '') + '。');
+  if (hm) L.push('400 張以上大戶持股 ' + hm.b400 + '%，4 週' + (hm.big4 >= 0 ? '<b class="up">增加 ' + hm.big4 + '%</b>' : '<span class="dn">減少 ' + (-hm.big4) + '%</span>') + '、8 週 ' + (hm.big8 >= 0 ? '+' : '') + hm.big8 + '%；千張大戶 4 週 ' + (hm.k4 >= 0 ? '+' : '') + hm.k4 + '%；10 張以下散戶 4 週 ' + (hm.ret4 >= 0 ? '+' : '') + hm.ret4 + '%；股東人數 4 週 ' + (hm.ppl4 >= 0 ? '+' : '') + hm.ppl4 + '%' + (hm.big4 > 0 && hm.ppl4 < 0 ? '（<b>大戶增加、人數減少＝籌碼往大戶集中</b>）' : '') + '。');
+  let wt = '';
+  if (hs && hs.w && hs.w.length){ const W = hs.w.slice(-9); wt = '<div style="overflow:auto"><table class="t" style="min-width:520px"><thead><tr><th style="text-align:left">集保週</th><th>400 張以上</th><th>千張大戶</th><th>10 張以下散戶</th><th>股東人數</th></tr></thead><tbody>' +
+    W.map((w, i) => { const p = i ? W[i - 1] : null, ch = (a, b) => p ? '<small class="' + cl(a - b) + '"> ' + (a - b >= 0 ? '+' : '') + (a - b).toFixed(2) + '</small>' : ''; return '<tr><td style="text-align:left">' + esc(w.d) + '</td><td>' + w.b400 + '%' + ch(w.b400, p && p.b400) + '</td><td>' + w.b1000 + '%' + ch(w.b1000, p && p.b1000) + '</td><td>' + w.ret + '%' + ch(w.ret, p && p.ret) + '</td><td>' + fmt(w.ppl, 0) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="note">資料來源：' + esc(hs.src) + '</p>'; }
+  else wt = '<p class="note">讀不到集保股權分散資料（可能要 FinMind 贊助會員）。</p>';
   const r = await fget('bkd:' + id + ':' + bkKey()); if (S.cur !== id) return;
-  if (!r){ $('bkBody').innerHTML = '<div class="row"><button class="pri" id="bkOne">分析這檔近 ' + S.bkOpt.win + ' 天的分點佈局</button><span class="note" style="margin:0">要讀 ' + S.bkOpt.win + ' 天的分點進出，大約 ' + S.bkOpt.win + ' 個請求</span></div>';
-    $('bkOne').onclick = async () => { $('bkBody').innerHTML = '<p class="note" id="bkOneMsg">讀取中…</p>'; try { const rr = await bkDeep(id, S.rows, (a, b) => { const el = $('bkOneMsg'); if (el) el.textContent = '讀取分點 ' + a + '／' + b + ' 天…'; });
-      if (!rr.na){ fput('bkd:' + id + ':' + bkKey(), rr); rr.ins = rr.cnt ? await insChg(id) : null; S.bk.res[id] = { cnt:rr.cnt, sh:rr.sh, rise:rr.rise, cost:rr.cost, c:rr.c, n:rr.n, ins:rr.ins, d:rr.d }; saveBk(); renderList(); }
-      showBk(id); } catch (e){ $('bkBody').innerHTML = '<p class="note">讀取失敗：' + esc(e.message) + (/level|sponsor|會員|權限|upgrade/i.test(e.message) ? '（分點資料要 FinMind 贊助會員）' : '') + '</p>'; } }; return; }
-  if (r.na){ $('bkBody').innerHTML = '<p class="note">' + esc(r.why || '資料不足') + '</p>'; return; }
-  const sum = S.bk.res[id] || {}, cl = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
-  const heat = h => '<span class="heat">' + h.map(v => '<i style="background:' + (v == null ? 'transparent' : v > 0 ? 'rgba(239,83,80,' + Math.min(1, 0.25 + Math.abs(v) / 50) + ')' : v < 0 ? 'rgba(38,166,154,' + Math.min(1, 0.25 + Math.abs(v) / 50) + ')' : 'var(--line2)') + '" title="' + (v == null ? '沒交易' : (v > 0 ? '買超 ' : '賣超 ') + Math.abs(v) + ' 張') + '"></i>').join('') + '</span>';
-  const row = o => '<tr' + (o.acc ? ' style="background:color-mix(in srgb,#6d4c41 14%,transparent)"' : '') + '><td style="text-align:left">' + esc(o.n) + (o.acc ? ' <b style="color:#8d6e63">持續佈局</b>' : '') + '</td><td class="up">' + fmt(o.net, 0) + '</td><td>' + o.sh + '%</td><td>' + o.bd + '／' + o.act + '（' + o.cons + '%）</td><td>' + o.st + '</td><td>' + o.mxp + '%</td><td>' + fmtP(o.ab) + '<small class="' + cl(r.c / o.ab - 1) + '" style="display:block">' + (o.ab > 0 ? sg((r.c / o.ab - 1) * 100, 1) + '%' : '') + '</small></td><td>' + heat(o.heat) + '</td></tr>';
-  const L = []; L.push('近 ' + r.n + ' 個交易日（' + esc(r.dates[0]) + '～' + esc(r.d) + '），股價' + (r.rise >= 0 ? '漲 ' : '跌 ') + Math.abs(r.rise) + '%。');
-  L.push(r.cnt ? '<b style="color:#8d6e63">' + r.cnt + ' 家分點在持續佈局</b>，合計淨買超占成交量 ' + r.sh + '%，平均買進成本約 <b>' + fmtP(r.cost) + '</b>（現價' + (r.c >= r.cost ? '高 ' : '低 ') + fmt(Math.abs(r.c / r.cost - 1) * 100, 1) + '%）。' : '沒有找到符合「持續佈局」的分點。');
-  if (sum.ins != null) L.push('董監持股近 3 個月 ' + (sum.ins > 0 ? '<b class="up">+' + sum.ins + '%（內部人也在加碼）</b>' : sum.ins < 0 ? '<span class="dn">' + sum.ins + '%</span>' : '沒變') + '。');
-  $('bkBody').innerHTML = '<div class="say" style="background:var(--panel2);border-radius:8px;padding:8px 10px;margin:4px 0 8px">' + L.join('') + '</div><div style="overflow:auto"><table class="t" style="min-width:640px"><thead><tr><th style="text-align:left">分點</th><th>淨買（張）</th><th>占成交量</th><th>買超天數／有交易</th><th>最近連買</th><th>最大單日占比</th><th>買進均價</th><th>每天進出（左舊右新）</th></tr></thead><tbody>' +
-    (r.acc.length ? r.acc : r.top).map(row).join('') + (r.acc.length ? r.top.filter(o => !o.acc).slice(0, 4).map(row).join('') : '') + '</tbody></table></div>' +
-    '<p class="note">「持續佈局」＝淨買超占這段成交量 ' + S.bkOpt.minSh + '% 以上、有交易的天數至少三成五、其中 ' + S.bkOpt.cons + '% 以上是買超，而且單一天買超不超過總淨買的一半（分批買，不是一天掃貨）。紅格＝當天買超、綠格＝賣超、空白＝沒交易。分點資料看不出背後是誰，「內部人」只能從董監持股有沒有同步增加來推測。</p>';
+  let brHtml = '';
+  if (!r) brHtml = '<div class="row" style="margin-top:8px"><button class="pri" id="bkOne">分析這檔近 ' + S.bkOpt.win + ' 天的分點佈局</button><span class="note" style="margin:0">大約 ' + S.bkOpt.win + ' 個請求</span></div>';
+  else if (r.na) brHtml = '<p class="note">' + esc(r.why || '分點資料不足') + '</p>';
+  else { const heat = h => '<span class="heat">' + h.map(v => '<i style="background:' + (v == null ? 'transparent' : v > 0 ? 'rgba(239,83,80,' + Math.min(1, 0.25 + Math.abs(v) / 50) + ')' : v < 0 ? 'rgba(38,166,154,' + Math.min(1, 0.25 + Math.abs(v) / 50) + ')' : 'var(--line2)') + '" title="' + (v == null ? '沒交易' : (v > 0 ? '買超 ' : '賣超 ') + Math.abs(v) + ' 張') + '"></i>').join('') + '</span>';
+    const row = o => '<tr' + (o.acc ? ' style="background:color-mix(in srgb,#6d4c41 14%,transparent)"' : '') + '><td style="text-align:left">' + esc(o.n) + (o.acc ? ' <b style="color:#8d6e63">持續佈局</b>' : '') + '</td><td class="up">' + fmt(o.net, 0) + '</td><td>' + o.sh + '%</td><td>' + o.bd + '／' + o.act + '（' + o.cons + '%）</td><td>' + o.st + '</td><td>' + o.mxp + '%</td><td>' + fmtP(o.ab) + '<small class="' + cl(r.c / o.ab - 1) + '" style="display:block">' + (o.ab > 0 ? sg((r.c / o.ab - 1) * 100, 1) + '%' : '') + '</small></td><td>' + heat(o.heat) + '</td></tr>';
+    L.push(r.cnt ? '近 ' + r.n + ' 天 <b style="color:#8d6e63">' + r.cnt + ' 家分點在持續分批買</b>，合計占成交量 ' + r.sh + '%，平均成本約 <b>' + fmtP(r.cost) + '</b>（現價' + (r.c >= r.cost ? '高 ' : '低 ') + fmt(Math.abs(r.c / r.cost - 1) * 100, 1) + '%）。' : '近 ' + r.n + ' 天沒有分點符合「持續分批買」。');
+    brHtml = '<h4 style="margin:10px 0 4px">分點（近 ' + r.n + ' 天）</h4><div style="overflow:auto"><table class="t" style="min-width:640px"><thead><tr><th style="text-align:left">分點</th><th>淨買（張）</th><th>占成交量</th><th>買超天數／有交易</th><th>最近連買</th><th>最大單日占比</th><th>買進均價</th><th>每天進出（左舊右新）</th></tr></thead><tbody>' +
+      (r.acc.length ? r.acc : r.top).map(row).join('') + (r.acc.length ? r.top.filter(o => !o.acc).slice(0, 4).map(row).join('') : '') + '</tbody></table></div>'; }
+  const ins = (S.bk.res[id] || {}).ins; if (ins != null) L.push('董監持股近 3 個月 ' + (ins > 0 ? '<b class="up">+' + ins + '%（內部人也在加碼）</b>' : ins < 0 ? '<span class="dn">' + ins + '%</span>' : '沒變') + '。');
+  $('bkBody').innerHTML = '<div style="background:var(--panel2);border-radius:8px;padding:8px 10px;margin:4px 0 8px;line-height:1.7">' + L.join('<br>') + '</div><h4 style="margin:6px 0 4px">集保大戶（每週）</h4>' + wt + brHtml +
+    '<p class="note">「持續佈局」＝淨買超占成交量 ' + S.bkOpt.minSh + '% 以上、有交易的日子 ' + S.bkOpt.cons + '% 以上是買超，而且單一天不超過總淨買的一半（分批買）。紅格＝買超、綠格＝賣超。分點看不出背後是誰；大戶持股增加、股東人數減少，代表籌碼往少數人集中。</p>';
+  const one = $('bkOne'); if (one) one.onclick = async () => { one.disabled = true; one.textContent = '讀取中…';
+    try { const rr = await bkDeep(id, S.rows, (a, b) => { one.textContent = '讀取分點 ' + a + '／' + b + ' 天…'; }); if (!rr.na) fput('bkd:' + id + ':' + bkKey(), rr);
+      const ins2 = await insChg(id); S.bk.res[id] = Object.assign(S.bk.res[id] || {}, { pm, hm, cnt:rr.cnt || 0, sh:rr.sh, cost:rr.cost, n:rr.n, ins:ins2, d:rr.d, na:rr.na }); saveBk(); renderList(); showBk(id); }
+    catch (e){ one.textContent = '讀取失敗：' + e.message + (/level|sponsor|會員|權限|upgrade/i.test(e.message) ? '（分點資料要 FinMind 贊助會員）' : ''); } };
 }
 
 async function pick(id){
@@ -1099,10 +1136,10 @@ $('onlyTr').onchange = renderList;
 $('scan').onclick = () => scanFund();
 $('chScan').onclick = () => chScan();
 $('bkScan').onclick = () => bkScan();
-{ const B = S.bkOpt; $('bkWin').value = String(B.win); $('bkN').value = B.n; $('bkSh').value = B.minSh; $('bkCons').value = B.cons; $('bkRise').value = B.rise; $('bkIns').checked = !!B.ins;
+{ const B = S.bkOpt; $('bkWin').value = String(B.win); $('bkN').value = B.n; $('bkSh').value = B.minSh; $('bkCons').value = B.cons; $('bkRise').value = B.rise; $('bkPos').value = B.pos; $('bkVol').value = B.minVol; $('bkBig').checked = !!B.needBig; $('bkIns').checked = !!B.ins;
   const upd = () => { const num = (el, d) => { const v = +$(el).value; return isFinite(v) && $(el).value !== '' ? v : d; };
-    B.win = +$('bkWin').value; B.n = num('bkN', 40); B.minSh = num('bkSh', 1); B.cons = num('bkCons', 65); B.rise = num('bkRise', 15); B.ins = $('bkIns').checked; saveBk(); renderList(); if (S.cur) showBk(S.cur); };
-  ['bkWin', 'bkN', 'bkSh', 'bkCons', 'bkRise', 'bkIns'].forEach(k => $(k).onchange = upd); }
+    B.win = +$('bkWin').value; B.n = num('bkN', 40); B.minSh = num('bkSh', 1); B.cons = num('bkCons', 65); B.rise = num('bkRise', 5); B.pos = num('bkPos', 40); B.minVol = num('bkVol', 200); B.needBig = $('bkBig').checked; B.ins = $('bkIns').checked; saveBk(); renderList(); if (S.cur) showBk(S.cur); };
+  ['bkWin', 'bkN', 'bkSh', 'bkCons', 'bkRise', 'bkPos', 'bkVol', 'bkBig', 'bkIns'].forEach(k => $(k).onchange = upd); }
 $('bkxFq').onclick = () => { const ids = S.view.slice(); if (!ids.length) return; S.x.fqX = false; LS.set('ele:x', S.x); setMode('fq'); scanFund(ids); };
 $('bkxCh').onclick = () => { const ids = S.view.slice(); if (!ids.length) return; setMode('ch'); chScan(ids); };
 // 三種模式：股票清單／通道底選股／體質＋內部人選股，彼此分開；交叉篩選用對方的結果
