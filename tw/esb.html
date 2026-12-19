@@ -120,6 +120,8 @@ table.t th{color:var(--muted);font-weight:500}
     <div id="chBox"><h3>🔍 TMA 通道底選股</h3>
     <div class="row" style="margin-top:6px"><button id="chScan" class="pri">掃描 TMA 通道底</button><span class="note" id="chMsg" style="margin:0"></span></div>
     <div class="row chopt">要碰到 <div class="seg" id="chLine"><button data-v="in">下內軌（進淺藍區）</button><button data-v="out">下外軌（最下緣）</button><button data-v="brk">跌出軌道</button></div></div>
+    <div class="row chopt">MACD-V 神奇混合 <div class="seg" id="chMv"><button data-v="off">不用</button><button data-v="and">也要在悲觀區</button><button data-v="only">只看悲觀區（不管通道）</button></div>
+      悲觀區 ≤ <input type="number" id="chMvTh" step="5" min="-300" max="0"></div>
     <div class="row chopt">週期 <div class="seg" id="chIvs"><button data-v="15">15分</button><button data-v="30">30分</button><button data-v="60">60分</button><button data-v="D">日 K</button><button data-v="W">週 K</button></div><span>（可複選）</span></div>
     <div class="row chopt">近 <input type="number" id="chK" min="1" max="10" step="1"> 根內，最低價離線 ≤ <input type="number" id="chTol" min="-20" max="20" step="0.5"> %・分 K 掃前 <input type="number" id="chNI" min="0" max="300" step="10"> 檔
       <label><input type="checkbox" id="chVol"> 只留有成交量（近 30 天成交 ≥ 10 天）</label></div>
@@ -143,7 +145,7 @@ table.t th{color:var(--muted);font-weight:500}
     <div class="row">
       <div class="seg" id="iv"><button data-v="1">1分</button><button data-v="5">5分</button><button data-v="15">15分</button><button data-v="30">30分</button><button data-v="60">60分</button><button data-v="D" aria-pressed="true">日 K</button><button data-v="W">週 K</button><button data-v="M">月 K</button></div>
       <div class="seg" id="rng"><button data-v="60">3 個月</button><button data-v="125" aria-pressed="true">半年</button><button data-v="250">1 年</button><button data-v="0">全部</button></div>
-      <div class="seg" id="mode"><button data-m="tma">TMA 平滑通道</button><button data-m="ma">均線</button><button data-m="ins">內部人成本</button></div><div class="seg" id="sub"><button data-m="bd">附圖：神奇波段</button><button data-m="wt">附圖：BotWT×3</button></div><button id="cfgBtn">⚙ 圖表設定</button><button class="pri" data-goch>🔍 通道底選股</button>
+      <div class="seg" id="mode"><button data-m="tma">TMA 平滑通道</button><button data-m="ma">均線</button><button data-m="ins">內部人成本</button></div><div class="seg" id="sub"><button data-m="bd">附圖：神奇波段</button><button data-m="wt">附圖：BotWT×3</button><button data-m="mv">附圖：MACD-V 神奇混合</button></div><button id="cfgBtn">⚙ 圖表設定</button><button class="pri" data-goch>🔍 通道底選股</button>
     </div>
     <div id="cfg" class="cfgp" hidden></div>
     <div id="chart"><div id="legend"></div></div>
@@ -225,7 +227,7 @@ function renderList(){
     if (X.chxG) rows = rows.filter(x => gOK(x.id, 'AB')); if (X.chxI) rows = rows.filter(x => insUp(x.id));
     rows.sort((a, b) => chInfo(a.id).best - chInfo(b.id).best);
     const nf = rows.filter(x => !FQ[x.id]).length;
-    pre = !Object.keys(S.ch.res).length ? '先按「掃描 TMA 通道底」。' : '通道底選到 ' + n0 + ' 檔' + (X.chxG || X.chxI ? '，再用體質／內部人篩完剩 ' + rows.length + ' 檔' : '') + (nf && !(X.chxG || X.chxI) ? '（其中 ' + nf + ' 檔還沒分析體質＋內部人）' : '') + '。';
+    pre = !Object.keys(S.ch.res).length ? '先按「掃描 TMA 通道底」。' : (S.chOpt.mv === 'only' ? 'MACD-V 悲觀區選到 ' : S.chOpt.mv === 'and' ? '通道底＋MACD-V 悲觀區選到 ' : '通道底選到 ') + n0 + ' 檔' + (X.chxG || X.chxI ? '，再用體質／內部人篩完剩 ' + rows.length + ' 檔' : '') + (nf && !(X.chxG || X.chxI) ? '（其中 ' + nf + ' 檔還沒分析體質＋內部人）' : '') + '。';
     $('chxGo').textContent = '把這 ' + rows.length + ' 檔拿去分析體質＋內部人'; $('chxGo').disabled = !rows.length; S.view = rows.map(x => x.id);
   } else if (S.mode === 'fq'){
     rows = rows.filter(x => FQ[x.id]); const n0 = rows.length;
@@ -289,6 +291,7 @@ const CFG_DEF = { tma:{ brk:true, brkUp:false, on:true, H:56, price:'hlcc4', inD
   ins:{ on:true, color:'#ff9800', w:2, dash:false },
   bd:{ on:true, bandLen:250, bandPct:10, showBand:true, showBot:true, showTop:true, mainBot:true, mainTop:false, starTop:true, mainStar:true, starRise:15, starVol:2, showLong:true,
     cUp:'#ff1744', cDn:'#00c853', cLongUp:'#2979ff', cLongDn:'#ff8f00', cBand:'#b388ff', cBot:'#ff1744', cTop:'#00a152' },
+  mv:{ on:false, th:-100, shenqi:false, mainSig:false },
   wt:{ on:true, n1:10, n2:21, sigLen:4, os1:-53, os2:-60, ob1:53, ob2:60, showDiv:true, divPiv:5, pivLen:5, trendLen:60, rsiLen:14, showUp:true, showStep:true, mainSig:true } };
 const CFG = (() => { const c = LS.get('esb:cfg', {}); return Object.fromEntries(Object.keys(CFG_DEF).map(k => [k, Object.assign({}, CFG_DEF[k], c[k] || {})])); })();
 const saveCfg = () => LS.set('esb:cfg', CFG);
@@ -440,6 +443,7 @@ function cfgPanel(){
     '<div class="cg"><b>④ 附圖：神奇波段</b>' + chk('bd', 'on', '開啟') + chk('bd', 'showBand', '動態上下界') + num('bd', 'bandLen', '上下界比較根數', 10, 60) + num('bd', 'bandPct', '上下界百分位', 1, 1) + chk('bd', 'showLong', '長波線') +
       chk('bd', 'showBot', '附圖標底') + chk('bd', 'showTop', '附圖標頂') + chk('bd', 'mainBot', '主圖標波段底') + chk('bd', 'mainTop', '主圖標波段頂') + chk('bd', 'starTop', '頂★（急漲爆量後轉弱）') + chk('bd', 'mainStar', '主圖標頂★') +
       num('bd', 'starRise', '頂★：近 20 根漲幅超過 %', 1, 5) + num('bd', 'starVol', '頂★：量大於 20 日均量幾倍', 0.1, 1) + col('bd', 'cUp', '短波在上') + col('bd', 'cDn', '短波在下') + col('bd', 'cLongUp', '長波往上') + col('bd', 'cLongDn', '長波往下') + col('bd', 'cBand', '上下界') + col('bd', 'cBot', '底') + col('bd', 'cTop', '頂') + '</div>' +
+    '<div class="cg"><b>⑥ 附圖：MACD-V 神奇混合</b>' + chk('mv', 'on', '開啟') + num('mv', 'th', '悲觀區門檻（≤）', 5, -300) + chk('mv', 'shenqi', '整合神奇波段（85% 用神奇波段長波在上下界的位置）') + chk('mv', 'mainSig', '主圖標「底部確認」') + '</div>' +
     '<div class="cg"><b>⑤ 附圖：BotWT×3（波浪趨勢＋三段波浪）</b>' + chk('wt', 'on', '開啟') + num('wt', 'n1', '通道長度', 1, 2) + num('wt', 'n2', '平均長度', 1, 2) + num('wt', 'sigLen', '訊號線長度', 1, 1) +
       num('wt', 'ob1', '超買', 1, -200) + num('wt', 'ob2', '極端超買', 1, -200) + num('wt', 'os1', '超賣', 1, -200) + num('wt', 'os2', '極端超賣', 1, -200) + chk('wt', 'showStep', '三段波浪階梯') + num('wt', 'trendLen', '波浪趨勢均線', 1, 5) + num('wt', 'pivLen', '轉折點左右根數', 1, 2) + num('wt', 'rsiLen', '背離用相對強弱長度', 1, 2) +
       chk('wt', 'showDiv', '超賣區底背離') + chk('wt', 'showUp', '漲勢第三段頂背離（T3）') + chk('wt', 'mainSig', '主圖標王牌買賣點和極端超賣金叉') + '</div>' +
@@ -478,7 +482,7 @@ async function loadIntra(id, iv, rows, nDays){
 const tLabel = t => typeof t === 'number' ? new Date(t * 1000).toISOString().slice(5, 16).replace('T', ' ').replace('-', '/') : t;
 
 /* ── TMA 通道底選股：股價碰到（或接近）下外軌，日 K、週 K 都看 ── */
-S.chOpt = Object.assign({ k:3, tol:2, ivs:['60', 'D', 'W'], vol:false, line:'in', nI:30 }, LS.get('esb:chOpt', {})); delete S.chOpt.iv;
+S.chOpt = Object.assign({ mv:'off', mvTh:-100, k:3, tol:2, ivs:['60', 'D', 'W'], vol:false, line:'in', nI:30 }, LS.get('esb:chOpt', {})); delete S.chOpt.iv;
 const IVL = { '15':'15分', '30':'30分', '60':'60分', D:'日', W:'週' }, SCAN_DAYS = { '15':8, '30':14, '60':30 };
 S.ch = (() => { const c = LS.get('esb:ch', null); return c && c.res ? c : { d:'', res:{} }; })();
 const saveCh = () => { LS.set('esb:ch', S.ch); LS.set('esb:chOpt', S.chOpt); };
@@ -493,6 +497,39 @@ async function scanHist(id){
     const hi = h > 0 ? h : cl, lo = l > 0 ? l : cl; rows.push({ d:r.date, o:Math.min(hi, Math.max(lo, prev > 0 ? prev : cl)), h:hi, l:lo, c:cl, v, m }); prev = cl; }
   fput(key, { thru:qd, rows }); return rows;
 }
+/* ── MACD-V 神奇混合（照 Chou專屬 MACD-V神奇混合 PRO 的算法）：MACD-V × 0.4 ＋ 週期波形 × 1.5 × 0.6，再用超級平滑 ── */
+const MVX = (() => {
+  const tanh = x => { const c = Math.max(-5, Math.min(5, x)), e = Math.exp(2 * c); return (e - 1) / (e + 1); };
+  function ss(src, len){ const a1 = Math.exp(-1.414 * Math.PI / len), b1 = 2 * a1 * Math.cos(1.414 * Math.PI / len), c2 = b1, c3 = -a1 * a1, c1 = 1 - c2 - c3, o = new Array(src.length).fill(NaN);
+    for (let i = 0; i < src.length; i++){ const x = src[i], x1 = i ? src[i - 1] : x; if (!isFinite(x)){ o[i] = NaN; continue; }
+      const s1 = i >= 1 && isFinite(o[i - 1]) ? o[i - 1] : x, s2 = i >= 2 && isFinite(o[i - 2]) ? o[i - 2] : x; o[i] = c1 * (x + (isFinite(x1) ? x1 : x)) / 2 + c2 * s1 + c3 * s2; } return o; }
+  function ema(a, len){ const o = new Array(a.length).fill(NaN), k = 2 / (len + 1); let s = 0, cnt = 0, v = NaN;
+    for (let i = 0; i < a.length; i++){ const x = a[i]; if (!isFinite(x)){ o[i] = v; continue; } if (isNaN(v)){ s += x; if (++cnt === len) v = s / len; } else v = k * x + (1 - k) * v; o[i] = v; } return o; }
+  function atr(H, L, C, len){ const n = C.length, o = new Array(n).fill(NaN); let s = 0, v = NaN;
+    for (let i = 0; i < n; i++){ const t = i ? Math.max(H[i] - L[i], Math.abs(H[i] - C[i - 1]), Math.abs(L[i] - C[i - 1])) : H[i] - L[i]; if (i < len){ s += t; if (i === len - 1) v = s / len; } else v = (v * (len - 1) + t) / len; o[i] = v; } return o; }
+  function hh(a, len, low){ const o = new Array(a.length).fill(NaN); for (let i = len - 1; i < a.length; i++){ let m = low ? Infinity : -Infinity; for (let k = i - len + 1; k <= i; k++) m = low ? Math.min(m, a[k]) : Math.max(m, a[k]); o[i] = m; } return o; }
+  function calc(B, p, bd){
+    const n = B.n, C = B.c, H = B.h, L = B.l, tk = 0.01, e12 = ema(C, 12), e26 = ema(C, 26), a26 = atr(H, L, C, 26), e52 = ema(C, 52), a52 = atr(H, L, C, 52);
+    const macdV = C.map((_, i) => { const v = 100 * (e12[i] - e26[i]) / Math.max(a26[i], tk); return isFinite(v) ? v : 0; });
+    const cx = C.map((c, i) => { const v = (c - e52[i]) / Math.max(a52[i], tk); return isFinite(v) ? v : 0; });
+    const beta = Math.cos(2 * Math.PI / 90), gam = 1 / Math.cos(4 * Math.PI * 0.2 / 90), alp = gam - Math.sqrt(Math.max(gam * gam - 1, 0)), bp = new Array(n).fill(0), osc = new Array(n).fill(0); let peak = 0.001;
+    for (let i = 0; i < n; i++){ const x2 = i >= 2 ? cx[i - 2] : cx[i]; bp[i] = 0.5 * (1 - alp) * (cx[i] - x2) + beta * (1 + alp) * (i >= 1 ? bp[i - 1] : 0) - alp * (i >= 2 ? bp[i - 2] : 0);
+      peak = Math.max(Math.abs(bp[i]), peak * 0.999) || 0.001; osc[i] = 100 * tanh(bp[i] / Math.max(peak, 1e-9) * 0.8); }
+    const raw = ss(macdV.map((v, i) => v * 0.4 + osc[i] * 1.5 * 0.6), 10);
+    const mix = raw.map((r, i) => { if (!p.shenqi || !bd) return r; const lo = bd.LB[i], up = bd.UB[i], src = bd.D3[i]; if (!isFinite(lo) || !isFinite(up) || !isFinite(src)) return r;
+      const pos = (src - lo) / Math.max(up - lo, 1e-9); return r * 0.15 + tanh((pos - 0.5) * 2) * 150 * 0.85; });
+    const up = ema(hh(mix, 120, false), 10), lo = ema(hh(mix, 120, true), 10), sig = ema(mix, 12), hist = ss(mix.map((m, i) => isFinite(sig[i]) ? m - sig[i] : NaN), 3);
+    const gold = [], dead = [], bc = []; let last = -100, lastDes = -1e9;
+    for (let i = 1; i < n; i++){ if (mix[i] <= -80) lastDes = i;
+      const cu = mix[i - 1] <= sig[i - 1] && mix[i] > sig[i], cd = mix[i - 1] >= sig[i - 1] && mix[i] < sig[i];
+      const g = cu && i - last >= 10 && mix[i] > -80, d = cd && i - last >= 10 && mix[i] > -80; if (g || d) last = i; if (g) gold.push(i); if (d) dead.push(i);
+      if (i - lastDes <= 30 && mix[i - 1] <= -70 && mix[i] > -70 && hist[i] > 0) bc.push(i); }
+    return { mix, sig, hist, up, lo, gold, dead, bc };
+  }
+  return { calc };
+})();
+const mvZone = (v, th) => !isFinite(v) ? '' : v <= -150 ? '過冷' : v <= th ? '悲觀區' : v <= -50 ? '中性偏弱' : v < 50 ? '中性' : v < 100 ? '中性偏強' : v < 150 ? '樂觀區' : '過熱';
+
 function chEval(rows, iv){
   const c = CFG.tma; let a = isIntra(iv) ? rows : agg(rows, iv); if (iv === 'D') a = a.slice(-500);
   if (a.length < c.H * 2 + 12) return { na:1, n:a.length };
@@ -501,11 +538,16 @@ function chEval(rows, iv){
   for (let i = Math.max(0, e - 9); i <= e; i++){ dc.push(pc(bars[i].low, T.lo[i])); dl.push(pc(bars[i].low, T.live.lo[i])); di.push(pc(bars[i].low, T.li[i])); cc.push(pc(bars[i].close, T.lo[i])); }
   const s = T.sig[T.sig.length - 1];
   let on = 0; for (let i = e; i >= 0 && bars[i].close < T.lo[i]; i--) on++;
-  return { dc, dl, di, cc, on, pos:+((bars[e].close - T.lo[e]) / (T.uo[e] - T.lo[e]) * 100).toFixed(1), lo:T.lo[e], li:T.li[e], cl:bars[e].close, d:bars[e].time, buy:s && s.buy ? e - s.i : null };
+  const B = { n:a.length, c:a.map(r => r.c), h:a.map(r => r.h), l:a.map(r => r.l), v:a.map(r => r.v || 0) }, M = MVX.calc(B, CFG.mv, CFG.mv.shenqi && a.length > 40 ? SUBX.calcBD(B, CFG.bd) : null);
+  const mx = M.mix.slice(-10).map(v => isFinite(v) ? +v.toFixed(1) : null), lbc = M.bc.length ? e - M.bc[M.bc.length - 1] : null;
+  return { mx, bc:lbc, dc, dl, di, cc, on, pos:+((bars[e].close - T.lo[e]) / (T.uo[e] - T.lo[e]) * 100).toFixed(1), lo:T.lo[e], li:T.li[e], cl:bars[e].close, d:bars[e].time, buy:s && s.buy ? e - s.i : null };
 }
 // 依目前條件判斷：近 k 根內最低價離下外軌（置中的或即時的，取比較近的）≤ tol%
 // 近 k 根內最低價：碰到下外軌（置中或即時的，取近的）＝外；碰到下內軌、進淺藍區＝內
-function chHitIv(o){ if (!o || o.na) return null; const k = S.chOpt.k, tol = S.chOpt.tol; let best = null;
+function chHitIv(o){ if (!o || o.na) return null; const mv = S.chOpt.mv || 'off'; const b = mv === 'only' ? null : chHitCh(o); if (mv === 'off') return b;
+  if (!o.mx) return null; let m = null; for (let j = o.mx.length - 1, ago = 0; j >= 0 && ago < S.chOpt.k; j--, ago++){ const v = o.mx[j]; if (v != null && v <= S.chOpt.mvTh && (!m || v < m.v)) m = { v, ago }; }
+  if (!m) return null; if (mv === 'only') return { lv:0, d:m.v, ago:m.ago, mv:m.v, bc:o.bc }; return b ? Object.assign({}, b, { mv:m.v, bc:o.bc }) : null; }
+function chHitCh(o){ const k = S.chOpt.k, tol = S.chOpt.tol; let best = null;
   for (let j = o.dc.length - 1, ago = 0; j >= 0 && ago < k; j--, ago++){
     const dOut = Math.min(o.dc[j] == null ? Infinity : o.dc[j], o.dl[j] == null ? Infinity : o.dl[j]), dIn = o.di && o.di[j] != null ? o.di[j] : Infinity;
     if (S.chOpt.line === 'brk'){ const d = o.cc && o.cc[j]; if (d != null && d < 0 && (!best || d < best.d)) best = { lv:3, d, ago, on:o.on }; continue; }
@@ -516,8 +558,9 @@ function chInfo(id){ const r = S.ch.res[id]; if (!r) return null; if (S.chOpt.vo
   const ivs = S.chOpt.ivs, hits = ivs.map(iv => [iv, chHitIv(r[iv])]).filter(x => x[1]);
   return hits.length ? { hits, best:Math.min(...hits.map(x => x[1].d - x[1].lv * 100)), bestIv:hits.slice().sort((a, b) => (b[1].lv - a[1].lv) || (a[1].d - b[1].d))[0][0], buy:ivs.some(iv => r[iv] && r[iv].buy != null && r[iv].buy < S.chOpt.k) } : null; }
 function chBadge(id){ const h = chInfo(id); if (!h) return '';
-  return h.hits.map(([iv, o]) => (o.lv === 3 ? '<span class="bd" style="background:#7b1fa2;color:#fff" title="收盤跌破 TMA 下外軌' + (o.on ? '，已經連續 ' + o.on + ' 根在軌道外' : '，已經收回') + '">' + IVL[iv] + '・跌出 ' + o.d.toFixed(1) + '%' + (o.on ? '（' + o.on + ' 根）' : '・已收回') + '</span>' : '<span class="bd ' + (o.lv === 2 ? 'gA' : 'gB') + '" title="' + (o.lv === 2 ? '最低價碰到下外軌（通道最下緣）' : '最低價碰到下內軌、進入淺藍區') + '，距離 ' + o.d.toFixed(1) + '%（負數＝跌破）' + (o.ago ? '，' + o.ago + ' 根前' : '') + '">' + IVL[iv] + (o.lv === 2 ? '・外軌 ' : '・內軌 ') + (o.d > 0 ? '+' : '') + o.d.toFixed(1) + '%</span>')).join('') + (h.buy ? '<span class="bd gA" style="background:#2962ff;color:#fff">買點</span>' : ''); }
-const chKey = () => [CFG.tma.H, CFG.tma.inDev, CFG.tma.outDev, CFG.tma.price].join(':');
+  const mvB = (iv, o) => o.mv != null ? '<span class="bd" style="background:#1565c0;color:#fff" title="MACD-V 神奇混合震盪線（悲觀區門檻 ' + S.chOpt.mvTh + '）">' + IVL[iv] + '・MACD-V ' + o.mv.toFixed(0) + (o.bc != null && o.bc < S.chOpt.k ? '・底部確認' : '') + '</span>' : '';
+  return h.hits.map(([iv, o]) => o.lv === 0 ? mvB(iv, o) : (o.lv === 3 ? '<span class="bd" style="background:#7b1fa2;color:#fff" title="收盤跌破 TMA 下外軌' + (o.on ? '，已經連續 ' + o.on + ' 根在軌道外' : '，已經收回') + '">' + IVL[iv] + '・跌出 ' + o.d.toFixed(1) + '%' + (o.on ? '（' + o.on + ' 根）' : '・已收回') + '</span>' : '<span class="bd ' + (o.lv === 2 ? 'gA' : 'gB') + '" title="' + (o.lv === 2 ? '最低價碰到下外軌（通道最下緣）' : '最低價碰到下內軌、進入淺藍區') + '，距離 ' + o.d.toFixed(1) + '%（負數＝跌破）' + (o.ago ? '，' + o.ago + ' 根前' : '') + '">' + IVL[iv] + (o.lv === 2 ? '・外軌 ' : '・內軌 ') + (o.d > 0 ? '+' : '') + o.d.toFixed(1) + '%</span>') + mvB(iv, o)).join('') + (h.buy ? '<span class="bd gA" style="background:#2962ff;color:#fff">買點</span>' : ''); }
+const chKey = () => [CFG.tma.H, CFG.tma.inDev, CFG.tma.outDev, CFG.tma.price, CFG.mv.shenqi ? 'sq' : 'mv1'].join(':');
 async function chScan(only){
   if (S.chRun){ S.chRun = false; $('chMsg').textContent = '停止中…'; return; }
   try { await chScanRun(Array.isArray(only) ? only : null); } catch (e){ $('chMsg').textContent = '掃描出錯：' + e.message; console.error(e); }
@@ -626,6 +669,7 @@ function subChart(key){
   const ln = o => ch.addLineSeries(Object.assign({ priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false }, o));
   const o = { ch, el, lg:el.querySelector('.slg'), s:{}, pl:[] };
   if (key === 'bd'){ o.s.ub = ln({ lineStyle:2, lineWidth:1 }); o.s.lb = ln({ lineStyle:2, lineWidth:1 }); o.s.d3 = ln({ lineWidth:3 }); o.s.sg = ln({ color:'#78829a', lineWidth:1 }); o.s.k = ln({ lineWidth:2, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.k; }
+  else if (key === 'mv'){ o.s.hist = ch.addHistogramSeries({ priceLineVisible:false, lastValueVisible:false }); o.s.up = ln({ color:'#9575cd', lineWidth:2 }); o.s.lo = ln({ color:'#9575cd', lineWidth:2 }); o.s.sig = ln({ color:'#fb8c00', lineWidth:2 }); o.s.mix = ln({ lineWidth:3, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.mix; }
   else { o.s.diff = ch.addHistogramSeries({ priceLineVisible:false, lastValueVisible:false }); o.s.step = ln({ lineType:1, lineWidth:2 }); o.s.wt2 = ln({ lineWidth:1, lastValueVisible:true }); o.s.wt1 = ln({ lineWidth:2, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.wt1; }
   el.addEventListener('pointerenter', () => hotChart = ch); el.addEventListener('touchstart', () => hotChart = ch, { passive:true });
   ch.timeScale().subscribeVisibleLogicalRangeChange(r => syncRange(ch, r));
@@ -643,6 +687,8 @@ function xSync(i, src){
 function subMain(bars){
   const B = { n:bars.length, c:bars.map(b => b.close), h:bars.map(b => b.high), l:bars.map(b => b.low), v:bars.map(b => b.vol || 0) }, out = [];
   S.sub = { bd:CFG.bd.on && bars.length > 40 ? SUBX.calcBD(B, CFG.bd) : null, wt:CFG.wt.on && bars.length > 30 ? SUBX.calcWT(B, CFG.wt) : null };
+  S.sub.mv = CFG.mv.on && bars.length > 30 ? MVX.calc(B, CFG.mv, CFG.mv.shenqi ? (S.sub.bd || (bars.length > 40 ? SUBX.calcBD(B, CFG.bd) : null)) : null) : null;
+  if (S.sub.mv && CFG.mv.mainSig) S.sub.mv.bc.forEach(i => out.push({ time:bars[i].time, position:'belowBar', shape:'arrowUp', color:'#1565c0', text:'底部確認' }));
   if (S.sub.bd) for (const s of S.sub.bd.sig){ if (s.bot && CFG.bd.mainBot) out.push({ time:bars[s.i].time, position:'belowBar', shape:'arrowUp', color:CFG.bd.cBot, text:'波段底' }); if (s.top && (s.star ? CFG.bd.mainStar : CFG.bd.mainTop)) out.push({ time:bars[s.i].time, position:'aboveBar', shape:'arrowDown', color:CFG.bd.cTop, text:s.star ? '波段頂★' : '波段頂' }); }
   if (S.sub.wt && CFG.wt.mainSig) S.sub.wt.sig.forEach((s, i) => { if (s.aceBuy) out.push({ time:bars[i].time, position:'belowBar', shape:'arrowUp', color:'#ff9900', text:'ACE' }); else if (s.deep) out.push({ time:bars[i].time, position:'belowBar', shape:'arrowUp', color:'#ffc400', size:0.8 });
     if (s.aceSell) out.push({ time:bars[i].time, position:'aboveBar', shape:'arrowDown', color:'#9c27b0', text:'ACE' }); });
@@ -650,8 +696,8 @@ function subMain(bars){
 }
 function drawSubs(bars){
   const ln = (arr, col) => bars.map((b, i) => { const v = arr[i]; return v != null && isFinite(v) ? Object.assign({ time:b.time, value:+v }, col ? { color:col(i) } : {}) : { time:b.time }; });
-  const keys = ['bd', 'wt'].filter(k => S.sub[k]);
-  for (const k of ['bd', 'wt']){ const on = keys.includes(k); if (!on && !SUBS[k]) continue; const o = subChart(k); o.on = on; o.el.hidden = !on; if (!on) continue;
+  const keys = ['bd', 'wt', 'mv'].filter(k => S.sub[k]);
+  for (const k of ['bd', 'wt', 'mv']){ const on = keys.includes(k); if (!on && !SUBS[k]) continue; const o = subChart(k); o.on = on; o.el.hidden = !on; if (!on) continue;
     o.pl.forEach(p => o.main.removePriceLine(p)); o.pl = []; const pl = (price, color, style, title) => o.pl.push(o.main.createPriceLine({ price, color, lineWidth:1, lineStyle:style, axisLabelVisible:!!title, title:title || '' }));
     if (k === 'bd'){ const v = S.sub.bd, p = CFG.bd; o.vals = v.K;
       o.s.k.setData(ln(v.K, i => v.K[i] >= v.Sg[i] ? p.cUp : p.cDn)); o.s.sg.setData(ln(v.Sg));
@@ -659,6 +705,12 @@ function drawSubs(bars){
       for (const s of [o.s.ub, o.s.lb]) s.applyOptions({ visible:!!p.showBand, color:p.cBand }); o.s.ub.setData(ln(v.UB)); o.s.lb.setData(ln(v.LB));
       pl(20, 'rgba(150,160,180,.6)', 2); pl(80, 'rgba(150,160,180,.6)', 2);
       o.s.k.setMarkers(v.sig.filter(s => s.bot ? p.showBot : p.showTop).map(s => ({ time:bars[s.i].time, position:s.bot ? 'belowBar' : 'aboveBar', shape:s.bot ? 'arrowUp' : 'arrowDown', color:s.bot ? p.cBot : p.cTop, text:s.bot ? '底' : s.star ? '頂★' : '頂' }))); }
+    else if (k === 'mv'){ const v = S.sub.mv, P = CFG.mv; o.vals = v.mix;
+      o.s.mix.setData(ln(v.mix, i => v.mix[i] >= 100 ? '#e91e63' : v.mix[i] <= P.th ? '#1565c0' : i && v.mix[i] > v.mix[i - 1] ? '#2e7d32' : '#d32f2f'));
+      o.s.sig.setData(ln(v.sig)); o.s.up.setData(ln(v.up)); o.s.lo.setData(ln(v.lo)); o.s.hist.setData(ln(v.hist, i => v.hist[i] >= 0 ? 'rgba(38,166,154,.55)' : 'rgba(239,83,80,.55)'));
+      pl(150, 'rgba(233,30,99,.5)', 2); pl(100, '#e91e63', 0, '樂觀'); pl(50, 'rgba(150,160,180,.5)', 2); pl(0, 'rgba(150,160,180,.6)', 2); pl(-50, 'rgba(150,160,180,.5)', 2); pl(P.th, '#1565c0', 0, '悲觀'); pl(-150, 'rgba(21,101,192,.5)', 2);
+      const m = []; v.gold.forEach(i => m.push({ time:bars[i].time, position:'belowBar', shape:'arrowUp', color:'#2e7d32', size:0.7 })); v.dead.forEach(i => m.push({ time:bars[i].time, position:'aboveBar', shape:'arrowDown', color:'#d32f2f', size:0.7 }));
+      v.bc.forEach(i => m.push({ time:bars[i].time, position:'belowBar', shape:'arrowUp', color:'#1565c0', text:'底部確認' })); o.s.mix.setMarkers(m.sort((a, b) => a.time < b.time ? -1 : a.time > b.time ? 1 : 0)); }
     else { const v = S.sub.wt, P = CFG.wt; o.vals = v.wt1;
       o.s.wt1.setData(ln(v.wt1)); o.s.wt1.applyOptions({ color:'#2ebd85' }); o.s.wt2.setData(ln(v.wt2)); o.s.wt2.applyOptions({ color:'#f6465d' });
       o.s.diff.setData(ln(v.diff, i => v.diff[i] >= 0 ? 'rgba(46,189,133,.3)' : 'rgba(246,70,93,.3)'));
@@ -670,12 +722,14 @@ function drawSubs(bars){
       o.s.wt1.setMarkers(m.sort((a, b) => a.time < b.time ? -1 : a.time > b.time ? 1 : 0)); }
     o.lg.innerHTML = subLegend(k, bars.length - 1); }
   // 最下面那張圖顯示時間軸
-  const vis = ['bd', 'wt'].filter(k => SUBS[k] && SUBS[k].on);
+  const vis = ['bd', 'wt', 'mv'].filter(k => SUBS[k] && SUBS[k].on);
   chart.applyOptions({ timeScale:{ visible:!vis.length } }); vis.forEach((k, j) => SUBS[k].ch.applyOptions({ timeScale:{ visible:j === vis.length - 1, timeVisible:isIntra(S.iv), secondsVisible:false } }));
   const r = chart.timeScale().getVisibleLogicalRange(); if (r) syncRange(chart, r);
 }
 function subLegend(k, i){
   const f = (v, d = 1) => v == null || !isFinite(v) ? '—' : (+v).toFixed(d);
+  if (k === 'mv'){ const v = S.sub.mv, th = CFG.mv.th; if (!v) return ''; const x = v.mix[i], z = mvZone(x, th);
+    return 'MACD-V 神奇混合　<b style="color:' + (x <= th ? '#1565c0' : x >= 100 ? '#e91e63' : '') + '">' + f(x) + '</b>（' + z + '）　<span style="color:#fb8c00">訊號 ' + f(v.sig[i]) + '</span>　柱 ' + (v.hist[i] >= 0 ? '+' : '') + f(v.hist[i]) + '　<span style="color:#9575cd">上界 ' + f(v.up[i], 0) + '／下界 ' + f(v.lo[i], 0) + '</span>'; }
   if (k === 'bd'){ const v = S.sub.bd, p = CFG.bd; if (!v || !isFinite(v.K[i])) return '神奇波段 <span class="dimtxt">K 棒還不夠</span>'; const up = v.K[i] >= v.Sg[i];
     return '神奇波段　短波 <b style="color:' + (up ? p.cUp : p.cDn) + '">' + f(v.K[i]) + '</b>　訊號 ' + f(v.Sg[i]) + (p.showLong ? '　長波 <span style="color:' + (i && v.D3[i] >= v.D3[i - 1] ? p.cLongUp : p.cLongDn) + '">' + f(v.D3[i]) + (i && v.D3[i] >= v.D3[i - 1] ? '↑' : '↓') + '</span>' : '') +
       (p.showBand ? '　<span style="color:' + p.cBand + '">上界 ' + f(v.UB[i]) + '／下界 ' + f(v.LB[i]) + '</span>' : '') + (v.K[i] < v.LB[i] ? '　<b style="color:' + p.cDn + '">低於下界</b>' : v.K[i] > v.UB[i] ? '　<b style="color:' + p.cUp + '">高於上界</b>' : ''); }
@@ -962,6 +1016,9 @@ $('chK').onchange = $('chTol').onchange = $('chVol').onchange = chUpd;
 const chSeg = () => { $('chIvs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(S.chOpt.ivs.includes(b.dataset.v)))); $('chLine').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.chOpt.line))); }; chSeg();
 $('chIvs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v, a = S.chOpt.ivs; if (a.includes(v)){ if (a.length > 1) a.splice(a.indexOf(v), 1); } else a.push(v); chSeg(); saveCh(); renderList(); };
 $('chLine').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.chOpt.line = b.dataset.v; chSeg(); saveCh(); renderList(); };
+$('chMvTh').value = S.chOpt.mvTh; $('chMvTh').onchange = () => { const v = +$('chMvTh').value; S.chOpt.mvTh = isFinite(v) && $('chMvTh').value !== '' ? v : -100; saveCh(); renderList(); };
+const mvSeg = () => $('chMv').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S.chOpt.mv))); mvSeg();
+$('chMv').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.chOpt.mv = b.dataset.v; mvSeg(); saveCh(); renderList(); };
 $('chNI').value = S.chOpt.nI; $('chNI').onchange = () => { S.chOpt.nI = Math.max(0, Math.min(300, +$('chNI').value || 0)); saveCh(); };
 const segs = (id, key, cb) => { const el = $(id); el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(String(S[key]) === b.dataset.v)));
   el.onclick = e => { const b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v; LS.set('esb:' + key, S[key]); el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); cb(); }; };
