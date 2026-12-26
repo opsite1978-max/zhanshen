@@ -83,6 +83,7 @@ main{max-width:1440px;margin:0 auto;padding:16px 18px 40px}
 .tg i{width:9px;height:9px;border-radius:50%;background:var(--c);opacity:.35}
 .tg[aria-pressed="true"]{border-color:var(--c);color:var(--ink);background:color-mix(in srgb,var(--c) 9%,#fff)}
 .tg[aria-pressed="true"] i{opacity:1}
+.mini{height:30px;border:1px solid #e3cf9a;background:var(--gold-bg);color:#8a6408;border-radius:999px;padding:0 10px;font-size:12.5px}
 .bar-r{margin-left:auto;display:flex;gap:12px;align-items:center}
 .sw{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);cursor:pointer;user-select:none}
 .sw input{appearance:none;width:32px;height:19px;border-radius:99px;background:#d6dae1;position:relative;margin:0;cursor:pointer;transition:.15s}
@@ -203,6 +204,7 @@ main{max-width:1440px;margin:0 auto;padding:16px 18px 40px}
         <button class="tg" data-k="bd" style="--c:#3b7ddd"><i></i>神奇波段</button>
         <button class="tg" data-k="vol" style="--c:#8a93a4"><i></i>成交量</button>
       </div>
+      <select id="bigSty" class="mini" title="大通道呈現方式"></select>
       <div class="bar-r">
         <label class="sw" title="除權息後把過去股價往回調整，線圖才不會出現缺口"><input type="checkbox" id="adj">還原權值</label>
         <label class="sw" title="開盤時間每分鐘自動補最新 K 棒"><input type="checkbox" id="live">盤中更新</label>
@@ -314,7 +316,7 @@ const DB = (() => { let p = null;
 /* ═════════ 設定 ═════════ */
 const DEF = {
   tma:{ mode:'smooth', half:56, mult:1, dev:1.618, sm:12, price:'hlcc4', mid:true, fill:true, fb:true, sig:false, sigMode:'優化', win:6, slope:true, slopeMax:0.12, cool:20, minStar:0, statN:10 },
-  big:{ tf:'auto', half:30, inDev:1.25, outDev:2.5, price:'hlcc4', res:true, zone:true },
+  big:{ tf:'auto', half:30, inDev:1.25, outDev:2.5, price:'hlcc4', style:'line', op:60, inner:false, zoneM:'mark', resM:'dot' },
   hw:{ mode:'fitted', period:200, degree:4, dev1:1.27, dev2:1.618, dev3:2.618, mid2:false, mark:true },
   sup:{ gap:4, bars:500 },
   bd:{ long:true, sig:false, bandLen:250, bandPct:10, starTop:true, starRise:15, starVol:2 },
@@ -624,8 +626,9 @@ function draw(fit){
   if (tOn && CFG.tma.sig) for (const s of T.sig) mk.push(s.buy ? { time:B[s.i].time, position:'belowBar', shape:'arrowUp', color:'#0b9e63', text:'買' + (s.star ? '★' : '') } : { time:B[s.i].time, position:'aboveBar', shape:'arrowDown', color:'#e5484d', text:'賣' + (s.star ? '★' : '') });
   const hwm = UI.on.hw && UI.on.tma && T && R.hw && !R.hw.err && CFG.hw.mark ? R.hw : null;
   if (hwm){ let prev = false; for (let i = 0; i < n; i++){ const l = cgLow(T, i), h = hwm.dns[0][i], hit = isFinite(l) && isFinite(h) && B[i].low < l && B[i].low <= h; if (hit && !prev) mk.push({ time:B[i].time, position:'belowBar', shape:'circle', color:'#1c2230', size:0.7 }); prev = hit; } }
-  if (G && CFG.big.res) for (const r of G.res) mk.push(r.buy ? { time:B[r.i].time, position:'belowBar', shape:'circle', color:'#0a9fb2', text:'共振買' + (r.star ? '★' : '') } : { time:B[r.i].time, position:'aboveBar', shape:'circle', color:'#d6336c', text:'共振賣' + (r.star ? '★' : '') });
-  const mks = S.ver + '|' + [!!sp, tOn && CFG.tma.fb, tOn && CFG.tma.sig, !!(G && CFG.big.res), !!hwm, CFG.tma.mode].join() + (sp ? MEMO.sup.sig : '') + (hwm ? MEMO.hw.sig : '') + (T ? MEMO.cg.sig : '') + (G ? MEMO.big.sig : '');
+  const rm = CFG.big.resM, tx = rm === 'text';
+  if (G && rm !== 'off') for (const r of G.res) mk.push(r.buy ? { time:B[r.i].time, position:'belowBar', shape:'circle', color:'#0a9fb2', size:tx ? 1 : 0.7, text:tx ? '共振買' + (r.star ? '★' : '') : '' } : { time:B[r.i].time, position:'aboveBar', shape:'circle', color:'#d6336c', size:tx ? 1 : 0.7, text:tx ? '共振賣' + (r.star ? '★' : '') : '' });
+  const mks = S.ver + '|' + [!!sp, tOn && CFG.tma.fb, tOn && CFG.tma.sig, !!G && CFG.big.resM, !!hwm, CFG.tma.mode].join() + (sp ? MEMO.sup.sig : '') + (hwm ? MEMO.hw.sig : '') + (T ? MEMO.cg.sig : '') + (G ? MEMO.big.sig : '');
   if (sC.__mk !== mks){ sC.__mk = mks; mk.sort((a, b) => a.time - b.time); sC.setMarkers(mk); }
   // 附圖
   const bd = UI.on.bd ? R.bd : null; $('cSub').hidden = !UI.on.bd;
@@ -663,22 +666,34 @@ function drawFill(){
       if (CFG.hw.mid2){ pl(hw.ups[1], COL.hw2, 1); pl(hw.dns[1], COL.hw2, 1); pl(hw.mid, '#88a5bc', 1, [4, 3]); } }
     const sp = UI.on.sup ? R.sup : null; if (sp){ pl(sp.upper, COL.supU, 1, [4, 4], true); pl(sp.lower, COL.supD, 1, [4, 4], true); }
     const G = R.big && !R.big.err ? R.big : null, Z = S.Z;
-    if (G && Z){ // 方框：同一根大 K 棒畫成一整塊，外框實線、內軌虛線
-      const segs = Z.segs, a1 = 0.11 * fa, a2 = 0.06 * fa, hs = bw / 2;
+    if (G && Z){ // 大通道：依「呈現方式」畫
+      const sty = CFG.big.style, op = (CFG.big.op || 60) / 100, hs = bw / 2, n = B.length;
+      const fillK = sty === 'box' ? 1 : sty === 'soft' || sty === 'edge' ? 0.45 : 0, a1 = 0.11 * fa * op * fillK, a2 = 0.06 * fa * op * fillK;
+      const lastSeg = Z.segs[Z.segs.length - 1], segs = sty === 'edge' ? (lastSeg && lastSeg[1] === n - 1 ? [lastSeg] : []) : Z.segs;
       const vis = [], P = { uo:[], ui:[], li:[], lo:[] };
       for (const [s0, s1] of segs){ if (s1 < i0 || s0 > i1) continue; const xa = X(s0), xb = X(s1); if (xa == null || xb == null) continue; const L0 = xa - hs, R0 = xb + hs;
         const y = {}; for (const k of ['uo', 'ui', 'li', 'lo']) y[k] = Y(G[k][s0]); if (y.uo == null || y.lo == null) continue;
-        g.fillStyle = 'rgba(214,51,108,' + a2 + ')'; g.fillRect(L0, y.uo, R0 - L0, y.ui - y.uo); g.fillStyle = 'rgba(200,150,30,' + a1 + ')'; g.fillRect(L0, y.li, R0 - L0, y.lo - y.li);
+        if (fillK){ g.fillStyle = 'rgba(214,51,108,' + a2 + ')'; g.fillRect(L0, y.uo, R0 - L0, y.ui - y.uo); g.fillStyle = 'rgba(200,150,30,' + a1 + ')'; g.fillRect(L0, y.li, R0 - L0, y.lo - y.li); }
         const prev = vis[vis.length - 1], join = prev && prev.s1 === s0 - 1; vis.push({ s1 });
         for (const k in P) P[k].push([L0, R0, y[k], join]); }
       // 外框實線、內軌虛線，相鄰的方框用直線接起來
       const stepLine = (pts, col, w, dash) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash); g.beginPath(); for (const [a, b, y, jn] of pts){ if (jn) g.lineTo(a, y); else g.moveTo(a, y); g.lineTo(b, y); } g.stroke(); };
-      stepLine(P.uo, 'rgba(200,150,30,.9)', 1.5, []); stepLine(P.lo, 'rgba(200,150,30,.9)', 1.5, []); stepLine(P.ui, 'rgba(200,150,30,.55)', 1, [4, 3]); stepLine(P.li, 'rgba(200,150,30,.55)', 1, [4, 3]);
+      const lw = sty === 'line' ? 1.2 : 1.5, la = Math.min(1, (sty === 'line' ? 0.75 : 0.9) * op / 0.6);
+      stepLine(P.uo, 'rgba(200,150,30,' + la + ')', lw, []); stepLine(P.lo, 'rgba(200,150,30,' + la + ')', lw, []);
+      if (CFG.big.inner || sty === 'box' || sty === 'edge'){ stepLine(P.ui, 'rgba(200,150,30,' + la * 0.6 + ')', 1, [4, 3]); stepLine(P.li, 'rgba(200,150,30,' + la * 0.6 + ')', 1, [4, 3]); }
       g.setLineDash([]);
+      // 只看最右邊：在最新 K 棒右側畫一支刻度尺，標出大通道上下區
+      if (sty === 'edge' && G.span[n - 1] >= 0){ const xr = X(n - 1); if (xr != null){ const x0 = xr + hs + 6, e = n - 1, yy = k => Y(G[k][e]);
+        const [uo, ui, li, lo] = ['uo', 'ui', 'li', 'lo'].map(yy); if (uo != null && lo != null){
+          g.fillStyle = 'rgba(214,51,108,.35)'; g.fillRect(x0, uo, 6, ui - uo); g.fillStyle = 'rgba(200,150,30,.45)'; g.fillRect(x0, li, 6, lo - li); g.fillStyle = 'rgba(200,150,30,.12)'; g.fillRect(x0, ui, 6, li - ui);
+          g.strokeStyle = 'rgba(200,150,30,.9)'; g.lineWidth = 1; g.strokeRect(x0 + 0.5, uo + 0.5, 6, lo - uo);
+          g.fillStyle = '#8a6408'; g.font = '10px ' + getComputedStyle(document.body).fontFamily; g.textBaseline = 'middle'; g.fillText('大', x0 + 9, (uo + lo) / 2); } } }
       // 共振區：碰到的那根才上色（青＝底部、粉紅＝頂部）
-      if (T && CFG.big.zone) for (let i = i0; i <= i1; i++){ const z = Z.zone[i]; if (!z) continue; const x = X(i); if (x == null) continue;
+      const zm = CFG.big.zoneM;
+      if (T && zm !== 'off') for (let i = i0; i <= i1; i++){ const z = Z.zone[i]; if (!z) continue; const x = X(i); if (x == null) continue;
+        if (zm === 'mark'){ const yv = Y(z === 1 ? B[i].low : B[i].high); if (yv == null) continue; g.fillStyle = z === 1 ? 'rgba(10,165,185,.85)' : 'rgba(214,51,108,.8)'; g.fillRect(x - Math.max(1.5, hs * 0.8), z === 1 ? yv + 3 : yv - 6, Math.max(3, hs * 1.6), 3); continue; }
         const a = z === 1 ? G.lo[i] : Math.max(cgUp(T, i), G.ui[i]), b = z === 1 ? Math.min(cgLow(T, i), G.li[i]) : G.uo[i]; if (!(b > a)) continue;
-        const ya = Y(b), yb = Y(a); if (ya == null || yb == null) continue; g.fillStyle = z === 1 ? 'rgba(10,180,200,' + 0.32 * fa + ')' : 'rgba(230,70,130,' + 0.26 * fa + ')'; g.fillRect(x - hs, ya, bw + 0.5, yb - ya); } }
+        const ya = Y(b), yb = Y(a); if (ya == null || yb == null) continue; g.fillStyle = z === 1 ? 'rgba(10,180,200,' + 0.32 * fa * op + ')' : 'rgba(230,70,130,' + 0.26 * fa * op + ')'; g.fillRect(x - hs, ya, bw + 0.5, yb - ya); } }
   }
   if (UI.on.bd && S.R.bd && B.length){ const { g: h, W } = prepCv(subCv, sub, $('cSub')), y = v => L.bK.priceToCoordinate(v);
     const hb = (a, b, col) => { const ya = y(a), yb = y(b); if (ya == null || yb == null) return; h.fillStyle = col; h.fillRect(0, Math.min(ya, yb), W, Math.abs(yb - ya)); };
@@ -787,9 +802,11 @@ $('q').addEventListener('blur', () => setTimeout(() => $('sugg').hidden = true, 
 
 /* ═════════ 工具列 ═════════ */
 function syncBar(){ for (const b of $('ivSeg').querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === UI.iv);
-  for (const b of $('tgs').querySelectorAll('.tg')) b.setAttribute('aria-pressed', String(!!UI.on[b.dataset.k])); $('adj').checked = UI.adj; $('live').checked = UI.live; }
+  for (const b of $('tgs').querySelectorAll('.tg')) b.setAttribute('aria-pressed', String(!!UI.on[b.dataset.k]));
+  $('bigSty').hidden = !UI.on.big; if (!$('bigSty').options.length) $('bigSty').innerHTML = BIGSTY.map(([v, t]) => '<option value="' + v + '">大通道：' + t.replace('（推薦）', '') + '</option>').join(''); $('bigSty').value = CFG.big.style; $('adj').checked = UI.adj; $('live').checked = UI.live; }
 $('ivSeg').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.v === UI.iv) return; UI.iv = b.dataset.v; saveUI(); syncBar(); load(S.id, true); };
 $('tgs').onclick = e => { const b = e.target.closest('.tg'); if (!b) return; const k = b.dataset.k; UI.on[k] = !UI.on[k]; saveUI(); syncBar(); refresh(false); };
+$('bigSty').onchange = e => { CFG.big.style = e.target.value; saveCfg(); reqFill(); };
 $('adj').onchange = () => { UI.adj = $('adj').checked; saveUI(); load(S.id, false); };
 $('live').onchange = () => { UI.live = $('live').checked; saveUI(); };
 setInterval(() => { if (UI.live && mktOpen() && S.id && !document.hidden && S.bars.length && !scanSt.run) load(S.id, false); }, 60e3);
@@ -806,11 +823,12 @@ $('keyClose').onclick = () => $('keyP').hidden = true;
 $('keySave').onclick = () => { const t = $('keyIn').value.trim(); if (t.length < 20){ $('keyMsg').textContent = '看起來不像完整的金鑰，請整段複製貼上。'; return; } saveKeyAll(t); location.reload(); };
 
 /* ═════════ 設定面板 ═════════ */
+const BIGSTY = [['line', '只畫外框線（推薦）'], ['soft', '淡色方框'], ['box', '完整方框'], ['edge', '只看最右邊（目前位置）']];
 const SCHEMA = [
   ['tma', 'TMA+CG 黃色通道', '#e2ad00', [['mode', '顯示', 'sel', [['smooth', '平滑通道'], ['live', '即時通道（不重繪）'], ['both', '兩者都畫']]], ['half', '半長度', 'num', 5, 200, 1], ['mult', '週期倍數', 'num', 1, 8, 1], ['dev', '寬度倍數', 'num', 0.1, 20, 0.1], ['sm', '上下軌平滑', 'num', 0, 60, 1],
     ['price', '價格', 'sel', [['hlcc4', '(高＋低＋收×2)÷4'], ['close', '收盤'], ['hlc3', '(高＋低＋收)÷3'], ['hl2', '(高＋低)÷2']]], ['mid', '中線', 'chk'], ['fill', '通道淡色底', 'chk'], ['fb', '跌出下緣第一根（黃點）', 'chk'], ['sig', '買賣訊號（★＝四項加分有三項以上）', 'chk'], ['sigMode', '訊號算法', 'sel', [['優化', '優化（推薦）'], ['原版', '原版']]], ['cool', '同方向訊號至少隔幾根', 'num', 0, 100, 1]],
     '平滑通道最右邊 ' + '（半長度＋平滑）根還會隨新 K 棒修正；即時通道收盤後就不會改。買賣訊號只用即時通道算。'],
-  ['big', '大通道（金色方框）', '#c8961e', [['tf', '大週期', 'sel', [['auto', '自動：大一級'], ['30', '30 分'], ['60', '60 分'], ['240', '4 小時'], ['D', '日 K'], ['W', '週 K'], ['M', '月 K'], ['Q', '季 K']]], ['half', '半長度', 'num', 5, 200, 1], ['inDev', '內軌倍數', 'num', 0.1, 10, 0.05], ['outDev', '外軌倍數', 'num', 0.1, 10, 0.05], ['zone', '共振區上色（青＝底、粉紅＝頂）', 'chk'], ['res', '共振買賣標記', 'chk']],
+  ['big', '大通道（金色）', '#c8961e', [['tf', '大週期', 'sel', [['auto', '自動：大一級'], ['30', '30 分'], ['60', '60 分'], ['240', '4 小時'], ['D', '日 K'], ['W', '週 K'], ['M', '月 K'], ['Q', '季 K']]], ['half', '半長度', 'num', 5, 200, 1], ['inDev', '內軌倍數', 'num', 0.1, 10, 0.05], ['outDev', '外軌倍數', 'num', 0.1, 10, 0.05], ['style', '呈現方式', 'sel', BIGSTY], ['op', '濃淡（%）', 'num', 10, 150, 10], ['inner', '也畫內軌虛線', 'chk'], ['zoneM', '共振區', 'sel', [['mark', 'K 棒下方小色條（低調）'], ['full', '整塊上色'], ['off', '不顯示']]], ['resM', '共振買賣標記', 'sel', [['dot', '小圓點（不寫字）'], ['text', '圓點＋文字'], ['off', '不顯示']]]],
     '自動對應：5 分→30 分、15 分→60 分、30 分→4 小時、60 分和 4 小時→日 K、日 K→週 K、週 K→月 K、月 K→季 K。每根 K 棒只用已經收完的大 K 棒，所以是一格一格的方框，畫好就不會變。共振買＝黃色通道出現買訊號時，那兩根 K 棒碰到大通道下方區。'],
   ['hw', 'Highway 通道（近似）', '#0a9fb2', [['mode', '顯示', 'sel', [['fitted', '整段擬合（最近一段）'], ['live', '逐根即時（不重繪）']]], ['period', '週期', 'num', 30, 500, 1], ['degree', '迴歸階數', 'num', 1, 4, 1], ['dev1', '第一層倍數', 'num', 0.1, 10, 0.01], ['dev2', '第二層倍數', 'num', 0.1, 10, 0.01], ['dev3', '第三層倍數', 'num', 0.1, 10, 0.01], ['mid2', '也畫第二層和中線', 'chk'], ['mark', '跌破黃軌又碰進下方區（深色圓點）', 'chk']],
     '近似版：用多項式迴歸加上偏離的標準差畫三層。原版 Highway 的算法沒有公開，所以只是相近。'],
@@ -833,7 +851,7 @@ function setPanel(){
 }
 $('setBody').addEventListener('change', e => { const el = e.target, g = el.dataset.g, k = el.dataset.k; if (!g) return;
   let v; if (el.type === 'checkbox') v = el.checked; else if (el.type === 'number'){ v = parseFloat(el.value); const mn = +el.min, mx = +el.max; if (!isFinite(v)) v = DEF[g][k]; v = Math.min(mx, Math.max(mn, v)); if (+el.step >= 1) v = Math.round(v); el.value = v; } else v = el.value;
-  CFG[g][k] = v; saveCfg(); if (g === 'big' && k === 'tf') load(S.id, false); else refresh(false); });
+  CFG[g][k] = v; saveCfg(); if (g === 'big' && k === 'tf') load(S.id, false); else refresh(false); if (g === 'big') { $('bigSty').value = CFG.big.style; reqFill(); } });
 
 /* ═════════ 選股 ═════════ */
 const SC = Object.assign({ cond:'hw', iv:'D', k:20, nRes:3, uni:'stock', minAmt:3000, nI:60, hd:'l1', hn:2, hk:0 }, LS.get('pure:scOpt', {}));
