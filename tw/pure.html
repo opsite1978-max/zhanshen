@@ -221,6 +221,7 @@ main{max-width:1440px;margin:0 auto;padding:16px 18px 40px}
   <div class="db">
     <div class="lbl">選股條件</div>
     <div class="chk" id="scCond">
+      <button data-v="hw">跌破黃軌＋碰 Highway 下方區<small>黑圈那種：跌破黃色最下線，又碰進下方區</small></button>
       <button data-v="fb">黃色通道首次跌破<small>剛跌破下軌，短波也在低檔</small></button>
       <button data-v="res">大通道共振底部<small>小通道和大通道都在下方區</small></button>
       <button data-v="rbuy">共振買<small>最近幾根出現共振買</small></button>
@@ -234,7 +235,10 @@ main{max-width:1440px;margin:0 auto;padding:16px 18px 40px}
       <button data-v="stock">上市櫃股票</button><button data-v="etf">股票＋ETF</button><button data-v="all">再加興櫃</button>
     </div>
     <div class="grp" style="margin-top:12px">
+      <div class="row" id="rowHd">Highway 要碰到哪裡 <select id="scHd"><option value="l1">進入下方區就算（過青線）</option><option value="l3">要碰到粉紅線（第三層）</option></select></div>
+      <div class="row" id="rowHn">出現在最近幾根 K 棒內 <input type="number" id="scHn" min="1" max="20" step="1"></div>
       <div class="row" id="rowK">神奇波段短波低於 <input type="number" id="scK" min="1" max="100" step="1"></div>
+      <div class="row" id="rowHk">另外要求短波低於（0＝不限） <input type="number" id="scHk" min="0" max="100" step="1"></div>
       <div class="row" id="rowN">共振買出現在最近幾根內 <input type="number" id="scN" min="1" max="20" step="1"></div>
       <div class="row">最新一天成交值至少（萬元） <input type="number" id="scAmt" min="0" step="500"></div>
       <div class="row" id="rowI">分 K 只看成交值最大的前幾檔 <input type="number" id="scNI" min="5" max="400" step="5"></div>
@@ -311,7 +315,7 @@ const DB = (() => { let p = null;
 const DEF = {
   tma:{ mode:'smooth', half:56, mult:1, dev:1.618, sm:12, price:'hlcc4', mid:true, fill:true, fb:true, sig:false, sigMode:'優化', win:6, slope:true, slopeMax:0.12, cool:20, minStar:0, statN:10 },
   big:{ tf:'auto', half:30, inDev:1.25, outDev:2.5, price:'hlcc4', res:true, zone:true },
-  hw:{ mode:'fitted', period:200, degree:4, dev1:1.27, dev2:1.618, dev3:2.618, mid2:false },
+  hw:{ mode:'fitted', period:200, degree:4, dev1:1.27, dev2:1.618, dev3:2.618, mid2:false, mark:true },
   sup:{ gap:4, bars:500 },
   bd:{ long:true, sig:false, bandLen:250, bandPct:10, starTop:true, starRise:15, starVol:2 },
 };
@@ -385,7 +389,8 @@ function aggIntra(dates, per, P, emg){
       cur.high = Math.max(cur.high, h); cur.low = Math.min(cur.low, l); cur.close = c; cur.vol += v; cur.money += c * v; } });
   return out;
 }
-const IV_DAYS = { '5':8, '15':16, '30':40, '60':30, '240':100 };
+const IV_DAYS = { '5':8, '15':16, '30':40, '60':48, '240':115 };
+const BPD = { '5':54, '15':18, '30':9, '60':5, '240':2 };   // 每天幾根
 async function loadPer(id, dates, onp){ const per = new Array(dates.length); let k = 0, done = 0;
   await Promise.all(Array.from({ length:4 }, async () => { while (k < dates.length){ const i = k++; per[i] = await kDay(id, dates[i]); if (onp) onp(++done, dates.length); } })); return per; }
 
@@ -617,8 +622,10 @@ function draw(fit){
   if (sp) for (let i = 0; i < n; i++){ if (sp.up[i]) mk.push({ time:B[i].time, position:'belowBar', shape:'arrowUp', color:COL.dn, size:0.6 }); if (sp.down[i]) mk.push({ time:B[i].time, position:'aboveBar', shape:'arrowDown', color:COL.up, size:0.6 }); }
   if (tOn && CFG.tma.fb) for (const i of T.fb) mk.push({ time:B[i].time, position:'belowBar', shape:'circle', color:'#e2ad00', size:0.5 });
   if (tOn && CFG.tma.sig) for (const s of T.sig) mk.push(s.buy ? { time:B[s.i].time, position:'belowBar', shape:'arrowUp', color:'#0b9e63', text:'買' + (s.star ? '★' : '') } : { time:B[s.i].time, position:'aboveBar', shape:'arrowDown', color:'#e5484d', text:'賣' + (s.star ? '★' : '') });
+  const hwm = UI.on.hw && UI.on.tma && T && R.hw && !R.hw.err && CFG.hw.mark ? R.hw : null;
+  if (hwm){ let prev = false; for (let i = 0; i < n; i++){ const l = cgLow(T, i), h = hwm.dns[0][i], hit = isFinite(l) && isFinite(h) && B[i].low < l && B[i].low <= h; if (hit && !prev) mk.push({ time:B[i].time, position:'belowBar', shape:'circle', color:'#1c2230', size:0.7 }); prev = hit; } }
   if (G && CFG.big.res) for (const r of G.res) mk.push(r.buy ? { time:B[r.i].time, position:'belowBar', shape:'circle', color:'#0a9fb2', text:'共振買' + (r.star ? '★' : '') } : { time:B[r.i].time, position:'aboveBar', shape:'circle', color:'#d6336c', text:'共振賣' + (r.star ? '★' : '') });
-  const mks = S.ver + '|' + [!!sp, tOn && CFG.tma.fb, tOn && CFG.tma.sig, !!(G && CFG.big.res)].join() + (sp ? MEMO.sup.sig : '') + (T ? MEMO.cg.sig : '') + (G ? MEMO.big.sig : '');
+  const mks = S.ver + '|' + [!!sp, tOn && CFG.tma.fb, tOn && CFG.tma.sig, !!(G && CFG.big.res), !!hwm, CFG.tma.mode].join() + (sp ? MEMO.sup.sig : '') + (hwm ? MEMO.hw.sig : '') + (T ? MEMO.cg.sig : '') + (G ? MEMO.big.sig : '');
   if (sC.__mk !== mks){ sC.__mk = mks; mk.sort((a, b) => a.time - b.time); sC.setMarkers(mk); }
   // 附圖
   const bd = UI.on.bd ? R.bd : null; $('cSub').hidden = !UI.on.bd;
@@ -805,7 +812,7 @@ const SCHEMA = [
     '平滑通道最右邊 ' + '（半長度＋平滑）根還會隨新 K 棒修正；即時通道收盤後就不會改。買賣訊號只用即時通道算。'],
   ['big', '大通道（金色方框）', '#c8961e', [['tf', '大週期', 'sel', [['auto', '自動：大一級'], ['30', '30 分'], ['60', '60 分'], ['240', '4 小時'], ['D', '日 K'], ['W', '週 K'], ['M', '月 K'], ['Q', '季 K']]], ['half', '半長度', 'num', 5, 200, 1], ['inDev', '內軌倍數', 'num', 0.1, 10, 0.05], ['outDev', '外軌倍數', 'num', 0.1, 10, 0.05], ['zone', '共振區上色（青＝底、粉紅＝頂）', 'chk'], ['res', '共振買賣標記', 'chk']],
     '自動對應：5 分→30 分、15 分→60 分、30 分→4 小時、60 分和 4 小時→日 K、日 K→週 K、週 K→月 K、月 K→季 K。每根 K 棒只用已經收完的大 K 棒，所以是一格一格的方框，畫好就不會變。共振買＝黃色通道出現買訊號時，那兩根 K 棒碰到大通道下方區。'],
-  ['hw', 'Highway 通道（近似）', '#0a9fb2', [['mode', '顯示', 'sel', [['fitted', '整段擬合（最近一段）'], ['live', '逐根即時（不重繪）']]], ['period', '週期', 'num', 30, 500, 1], ['degree', '迴歸階數', 'num', 1, 4, 1], ['dev1', '第一層倍數', 'num', 0.1, 10, 0.01], ['dev2', '第二層倍數', 'num', 0.1, 10, 0.01], ['dev3', '第三層倍數', 'num', 0.1, 10, 0.01], ['mid2', '也畫第二層和中線', 'chk']],
+  ['hw', 'Highway 通道（近似）', '#0a9fb2', [['mode', '顯示', 'sel', [['fitted', '整段擬合（最近一段）'], ['live', '逐根即時（不重繪）']]], ['period', '週期', 'num', 30, 500, 1], ['degree', '迴歸階數', 'num', 1, 4, 1], ['dev1', '第一層倍數', 'num', 0.1, 10, 0.01], ['dev2', '第二層倍數', 'num', 0.1, 10, 0.01], ['dev3', '第三層倍數', 'num', 0.1, 10, 0.01], ['mid2', '也畫第二層和中線', 'chk'], ['mark', '跌破黃軌又碰進下方區（深色圓點）', 'chk']],
     '近似版：用多項式迴歸加上偏離的標準差畫三層。原版 Highway 的算法沒有公開，所以只是相近。'],
   ['sup', '轉折通道（近似）', '#e03a3e', [['gap', '確認根數（左右各幾根）', 'num', 1, 50, 1], ['bars', '只畫最近幾根', 'num', 50, 5000, 10]], '高點、低點要等右邊 N 根都沒有更高（低）才算確認，箭頭標在確認那根，不會事後移動。'],
   ['bd', '神奇波段（附圖）', '#3b7ddd', [['long', '長波線', 'chk'], ['sig', '底／頂訊號', 'chk']], '短波低於 20 是低檔、高於 80 是高檔；短波在訊號線上面是紅色、下面是綠色。'],
@@ -829,14 +836,16 @@ $('setBody').addEventListener('change', e => { const el = e.target, g = el.datas
   CFG[g][k] = v; saveCfg(); if (g === 'big' && k === 'tf') load(S.id, false); else refresh(false); });
 
 /* ═════════ 選股 ═════════ */
-const SC = Object.assign({ cond:'fb', iv:'D', k:20, nRes:3, uni:'stock', minAmt:3000, nI:60 }, LS.get('pure:scOpt', {}));
+const SC = Object.assign({ cond:'hw', iv:'D', k:20, nRes:3, uni:'stock', minAmt:3000, nI:60, hd:'l1', hn:2, hk:0 }, LS.get('pure:scOpt', {}));
 const scanSt = { run:false, stop:false };
-const CONDN = { fb:'黃色通道首次跌破', res:'大通道共振底部', rbuy:'共振買' };
+const CONDN = { hw:'跌破黃軌＋碰 Highway 下方區', fb:'黃色通道首次跌破', res:'大通道共振底部', rbuy:'共振買' };
 function scSync(){ for (const [box, key] of [['scCond', 'cond'], ['scIv', 'iv'], ['scUni', 'uni']]) for (const b of $(box).querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === SC[key]);
   $('scK').value = SC.k; $('scN').value = SC.nRes; $('scAmt').value = SC.minAmt; $('scNI').value = SC.nI;
+  $('scHd').value = SC.hd; $('scHn').value = SC.hn; $('scHk').value = SC.hk; for (const r of ['rowHd', 'rowHn', 'rowHk']) $(r).hidden = SC.cond !== 'hw';
   $('rowK').hidden = SC.cond !== 'fb'; $('rowN').hidden = SC.cond !== 'rbuy'; $('rowI').hidden = !isIntra(SC.iv); }
 for (const [box, key] of [['scCond', 'cond'], ['scIv', 'iv'], ['scUni', 'uni']]) $(box).onclick = e => { const b = e.target.closest('button'); if (!b || scanSt.run) return; SC[key] = b.dataset.v; LS.set('pure:scOpt', SC); scSync(); };
-for (const [id, key] of [['scK', 'k'], ['scN', 'nRes'], ['scAmt', 'minAmt'], ['scNI', 'nI']]) $(id).onchange = e => { const v = parseFloat(e.target.value); if (isFinite(v)) SC[key] = Math.max(+e.target.min || 0, Math.min(+e.target.max || 1e9, v)); LS.set('pure:scOpt', SC); scSync(); };
+$('scHd').onchange = e => { SC.hd = e.target.value; LS.set('pure:scOpt', SC); };
+for (const [id, key] of [['scHn', 'hn'], ['scHk', 'hk'], ['scK', 'k'], ['scN', 'nRes'], ['scAmt', 'minAmt'], ['scNI', 'nI']]) $(id).onchange = e => { const v = parseFloat(e.target.value); if (isFinite(v)) SC[key] = Math.max(+e.target.min || 0, Math.min(+e.target.max || 1e9, v)); LS.set('pure:scOpt', SC); scSync(); };
 $('scStop').onclick = () => { scanSt.stop = true; $('scStat').textContent = '正在停止…'; };
 $('scGo').onclick = () => scanRun();
 const scBar = (k, t) => $('scBar').style.width = (t ? Math.min(100, k / t * 100) : 0) + '%';
@@ -861,6 +870,10 @@ function scanEval(bars, htf){
   if (n < Math.max(45, need)) return { kind:'short' };
   const T = calcCG(bars, c), bd = SUBX.calcBD(arrs(bars), CFG.bd), k = bd.K[n - 1], b = bars[n - 1], lo = cgLow(T, n - 1);
   const o = { kind:'no', t:b.time, close:b.close, k, lower:lo, dist:(b.close / lo - 1) * 100 };
+  if (SC.cond === 'hw'){ const hw = calcHW(arrs(bars), CFG.hw); if (hw.err) return { kind:'short' }; const line = SC.hd === 'l3' ? hw.dns[2] : hw.dns[0];
+    for (let i = n - 1; i >= Math.max(1, n - SC.hn); i--){ const l = cgLow(T, i), h = line[i];
+      if (isFinite(l) && isFinite(h) && bars[i].low < l && bars[i].low <= h && (!SC.hk || bd.K[i] < SC.hk)){ o.kind = 'hit'; o.ago = n - 1 - i; o.t = bars[i].time; o.hwd = (bars[i].low / hw.dns[0][i] - 1) * 100; o.k = bd.K[i]; o.dist = (bars[i].low / l - 1) * 100; break; } }
+    if (!isFinite(lo)) return { kind:'short' }; return o; }
   if (SC.cond === 'fb'){ const P = calcCG(bars.slice(0, -1), c), lp = cgLow(P, n - 2);
     if (!isFinite(lo) || !isFinite(lp) || !isFinite(k)) return { kind:'short' };
     if (b.low < lo && bars[n - 2].low >= lp && k < SC.k) o.kind = 'hit'; return o; }
@@ -879,7 +892,7 @@ async function scanRun(){
     if (!INFO.length) await loadInfo();
     const uni = universe(), U = new Map(uni.map(x => [x.id, x]));
     if (iv === 'D'){
-      const N = cond === 'fb' ? 175 : 340; stat('準備 ' + N + ' 個交易日的全市場資料…');
+      const N = cond === 'fb' ? 175 : cond === 'hw' ? Math.max(175, CFG.hw.period + 30) : 340; stat('準備 ' + N + ' 個交易日的全市場資料…');
       const dates = await tradeDates(N), M = new Array(dates.length); let done = 0;
       await pool(dates.map((d, i) => [d, i]), 3, async ([d, i]) => { try { M[i] = await mkDay(d); } catch (e){ if (QUOTA.test(e.message)){ scanSt.stop = true; lastErr = e.message; } } done++; scBar(done, dates.length * 1.25); stat('下載全市場日 K ' + done + '／' + dates.length + ' 天（存起來，下次只補新的一天）'); });
       if (scanSt.stop) throw new Error(lastErr || '已停止');
@@ -887,7 +900,7 @@ async function scanRun(){
       base = ok[ok.length - 1][0]; const lastQ = ok[ok.length - 1][1], ids = uni.map(x => x.id).filter(id => lastQ[id] && lastQ[id][5] >= SC.minAmt * 1e4);
       stat('計算中… 共 ' + ids.length + ' 檔'); await sleep(20);
       ids.forEach((id, k) => { const rows = []; for (const [d, q] of ok){ const r = q[id]; if (r) rows.push({ d, o:r[0], h:r[1], l:r[2], c:r[3], v:r[4], m:r[5] }); }
-        const bars = closedOnly(aggBars(rows, 'D'), 'D'), res = scanEval(bars, cond === 'fb' ? null : aggBars(rows, 'W'));
+        const bars = closedOnly(aggBars(rows, 'D'), 'D'), res = scanEval(bars, cond === 'fb' || cond === 'hw' ? null : aggBars(rows, 'W'));
         if (res.kind === 'short') cnt.short++; else { cnt.ok++; if (res.kind === 'hit') hits.push(Object.assign(res, { id, amt:lastQ[id][5] })); }
         if (k % 200 === 0) scBar(dates.length + k / ids.length * dates.length * 0.25, dates.length * 1.25); });
     } else {
@@ -898,9 +911,9 @@ async function scanRun(){
       let done = 0;
       await pool(ids, isIntra(iv) ? 2 : 4, async id => {
         try { const rows = await loadDaily(id, false); let bars, htf = null; const g = bigTf(iv), emg = (U.get(id) || {}).mk === 3;
-          if (isIntra(iv)){ const dts = rows.map(r => r.d); if (weekday() && tpNow().mins >= 540 && !dts.includes(today())) dts.push(today()); const dd = dts.slice(-(IV_DAYS[iv] + (iv === '5' ? 4 : 0)));
-            const per = await loadPer(id, dd); bars = aggIntra(dd, per, +iv, emg); if (cond !== 'fb' && g) htf = isIntra(g) ? aggIntra(dd, per, +g, emg) : aggBars(rows, g); }
-          else { bars = aggBars(rows, iv); if (cond !== 'fb' && g) htf = aggBars(rows, g); }
+          if (isIntra(iv)){ const dts = rows.map(r => r.d); if (weekday() && tpNow().mins >= 540 && !dts.includes(today())) dts.push(today()); const dd = dts.slice(-Math.max(IV_DAYS[iv] + (iv === '5' ? 4 : 0), cond === 'hw' ? Math.ceil((CFG.hw.period + 20) / BPD[iv]) : 0));
+            const per = await loadPer(id, dd); bars = aggIntra(dd, per, +iv, emg); if (cond !== 'fb' && cond !== 'hw' && g) htf = isIntra(g) ? aggIntra(dd, per, +g, emg) : aggBars(rows, g); }
+          else { bars = aggBars(rows, iv); if (cond !== 'fb' && cond !== 'hw' && g) htf = aggBars(rows, g); }
           const res = scanEval(closedOnly(bars, iv), htf ? closedOnly(htf, bigTf(iv)) : null);
           if (res.kind === 'short') cnt.short++; else { cnt.ok++; if (res.kind === 'hit') hits.push(Object.assign(res, { id, amt:lastQ && lastQ[id] ? lastQ[id][5] : NaN })); }
         } catch (e){ cnt.err++; lastErr = e.message; if (QUOTA.test(e.message)) scanSt.stop = true; }
@@ -908,7 +921,7 @@ async function scanRun(){
         if (done % 6 === 0) renderHits(hits, iv, cond, true);
       });
     }
-    hits.sort((a, b) => cond === 'rbuy' ? a.ago - b.ago || a.k - b.k : a.k - b.k);
+    hits.sort((a, b) => cond === 'hw' ? a.ago - b.ago || a.hwd - b.hwd : cond === 'rbuy' ? a.ago - b.ago || a.k - b.k : a.k - b.k);
     renderHits(hits, iv, cond);
     stat((scanSt.stop ? '沒有掃完（' + (lastErr || '已停止') + '），以下只是部分結果。' : '掃描完成。') + CONDN[cond] + '・' + IVN[iv] + '・符合 ' + hits.length + ' 檔（算了 ' + cnt.ok + ' 檔' + (cnt.short ? '，K 棒不夠 ' + cnt.short : '') + (cnt.err ? '，讀取失敗 ' + cnt.err : '') + '）' + (base ? '・資料到 ' + base : ''));
     LS.set('pure:scRes', { at:Date.now(), iv, cond, hits:hits.slice(0, 300), base });
@@ -917,11 +930,11 @@ async function scanRun(){
   finally { scanSt.run = false; $('scGo').disabled = false; $('scStop').disabled = true; }
 }
 function renderHits(hits, iv, cond, partial){
-  const list = partial ? hits.slice().sort((a, b) => a.k - b.k) : hits;
+  const list = partial ? hits.slice().sort((a, b) => cond === 'hw' || cond === 'rbuy' ? a.ago - b.ago : a.k - b.k) : hits;
   $('scRes').innerHTML = !list.length ? (partial ? '' : '<p class="note">目前沒有符合的股票。可以換週期、放寬短波門檻或降低成交值門檻再試。</p>') : list.map(h => { const x = INFOM.get(h.id) || {};
     return '<button class="ri" data-id="' + esc(h.id) + '" data-iv="' + iv + '"><b>' + esc(h.id) + '</b><span class="nm">' + esc(x.n || '') + ' <span class="tag">' + (MKN[x.mk] || '') + '</span>' + (h.star ? ' <span class="tag go">★</span>' : '') + '</span>'
-      + '<span class="v"><strong>' + fmtP(h.close) + '</strong>' + (cond === 'rbuy' ? (h.ago ? h.ago + ' 根前' : '最新一根') : '短波 ' + fmt(h.k, 1)) + '</span>'
-      + '<span class="v"><strong class="' + (h.dist < 0 ? 'dn' : '') + '">' + pct(h.dist) + '</strong>' + (isFinite(h.big) ? '大通道 ' + h.big.toFixed(0) + '%' : '離黃色下軌') + '</span></button>'; }).join('');
+      + '<span class="v"><strong>' + fmtP(h.close) + '</strong>' + (cond === 'rbuy' || cond === 'hw' ? (h.ago ? h.ago + ' 根前' : '最新一根') + (cond === 'hw' ? '・短波 ' + fmt(h.k, 0) : '') : '短波 ' + fmt(h.k, 1)) + '</span>'
+      + '<span class="v"><strong class="' + (h.dist < 0 ? 'dn' : '') + '">' + pct(h.dist) + '</strong>' + (cond === 'hw' ? '低於青線 ' + fmt(-h.hwd, 1) + '%' : isFinite(h.big) ? '大通道 ' + h.big.toFixed(0) + '%' : '離黃色下軌') + '</span></button>'; }).join('');
 }
 $('scRes').onclick = e => { const b = e.target.closest('.ri'); if (!b) return; UI.iv = b.dataset.iv; saveUI(); syncBar(); if (matchMedia('(max-width:760px)').matches) openD(null); load(b.dataset.id, true); };
 { const r = LS.get('pure:scRes', null); if (r && r.hits){ renderHits(r.hits, r.iv, r.cond); $('scStat').textContent = '上次結果（' + new Date(r.at + 8 * 3600e3).toISOString().slice(5, 16).replace('T', ' ') + '・' + CONDN[r.cond] + '・' + IVN[r.iv] + '）符合 ' + r.hits.length + ' 檔' + (r.base ? '・資料到 ' + r.base : '') } }
