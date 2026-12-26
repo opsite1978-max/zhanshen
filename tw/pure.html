@@ -340,17 +340,19 @@ function parseDaily(data){ const out = []; let prev = NaN;
   for (const r of data.sort((a, b) => a.date < b.date ? -1 : 1)){ const c = +r.close, v = +r.Trading_Volume || 0; if (!(c > 0) || !(v > 0)) continue;
     const h = +r.max > 0 ? +r.max : c, l = +r.min > 0 ? +r.min : c, o = Math.min(h, Math.max(l, +r.open > 0 ? +r.open : prev > 0 ? prev : c));
     out.push({ d:r.date, o, h, l, c, v, m:+r.Trading_money || 0 }); prev = c; } return out; }
-async function loadDaily(id, adj){
-  const key = 'd:' + id + (adj ? ':a' : ''), mem = HIST.get(key);
+async function loadDaily(id, adj, staleOk){
+  const key = 'd:' + id + (adj ? ':a' : ''), mem = HIST.get(key), maxAge = mktOpen() ? 55e3 : 15 * 60e3;
   if (mem && Date.now() - mem.at < 55e3) return mem.rows;
-  const c = await DB.get(key); let rows = c && c.rows ? c.rows : [];
-  if (!c || Date.now() - (c.chk || 0) > (mktOpen() ? 55e3 : 15 * 60e3)){
-    const last = rows.length ? rows[rows.length - 1].d : '', start = last && !adj ? addDay(last, -7) : '2010-01-01';
-    const data = parseDaily(await fm({ dataset:adj ? 'TaiwanStockPriceAdj' : 'TaiwanStockPrice', data_id:id, start_date:start, end_date:today() }));
-    const map = new Map(rows.map(r => [r.d, r])); for (const r of data) map.set(r.d, r);
-    rows = [...map.values()].sort((a, b) => a.d < b.d ? -1 : 1); DB.set(key, { rows, chk:Date.now() }); }
+  const c = mem ? { rows:mem.rows, chk:mem.at } : await DB.get(key); let rows = c && c.rows ? c.rows : [];
+  if (c && rows.length && Date.now() - (c.chk || 0) <= maxAge){ HIST.set(key, { rows, at:c.chk }); return rows; }
+  if (staleOk && rows.length){ HIST.set(key, { rows, at:0, stale:true }); return rows; }   // 先畫舊資料，呼叫的人再背景更新
+  const last = rows.length ? rows[rows.length - 1].d : '', start = last && !adj ? addDay(last, -7) : '2010-01-01';
+  const data = parseDaily(await fm({ dataset:adj ? 'TaiwanStockPriceAdj' : 'TaiwanStockPrice', data_id:id, start_date:start, end_date:today() }));
+  const map = new Map(rows.map(r => [r.d, r])); for (const r of data) map.set(r.d, r);
+  rows = [...map.values()].sort((a, b) => a.d < b.d ? -1 : 1); DB.set(key, { rows, chk:Date.now() });
   HIST.set(key, { rows, at:Date.now() }); return rows;
 }
+const isStale = (id, adj) => { const m = HIST.get('d:' + id + (adj ? ':a' : '')); return !!(m && m.stale); };
 // 日 K 合成週、月、季 K；每根記下「收完的時間」，大通道只用收完的大 K 棒
 const aggKey = iv => iv === 'D' ? d => d : iv === 'M' ? d => d.slice(0, 7) : iv === 'Q' ? d => d.slice(0, 4) + 'Q' + Math.ceil(+d.slice(5, 7) / 3) : d => { const t = Date.parse(d + 'T00:00:00Z'), w = new Date(t).getUTCDay() || 7; return new Date(t - (w - 1) * 864e5).toISOString().slice(0, 10); };
 function aggBars(rows, iv){
@@ -466,9 +468,6 @@ function calcBig(bars, BB, c, T){
     if (!s.buy && Math.max(bars[i].high, bars[i - 1].high) >= R.ui[i]) R.res.push({ i, buy:false, star:s.star }); }
   return R;
 }
-function zoneOf(i){ const T = S.R.cg, G = S.R.big, b = S.bars[i]; if (!T || !G || G.err || !b || G.span[i] < 0) return '';
-  if (b.low <= cgLow(T, i) && b.low <= G.li[i]) return 'bot';
-  if (b.high >= cgUp(T, i) && b.high >= G.ui[i]) return 'top'; return ''; }
 
 /* Highway 通道（近似）：多項式迴歸＋殘差標準差三層 */
 function calcHW(A, cfg){
@@ -532,16 +531,26 @@ const SUBX = (() => {
 })();
 
 /* ═════════ 狀態 ═════════ */
-const S = { id:'', seq:0, rows:[], bars:[], htf:null, R:{}, per:null, dates:null, emg:false, err:'' };
+const S = { id:'', seq:0, rows:[], bars:[], htf:null, R:{}, per:null, dates:null, emg:false, err:'', ver:0, sig:'', Z:null };
+const MEMO = {};
+function memo(k, deps, fn){ const sig = S.ver + '|' + JSON.stringify(deps); const m = MEMO[k]; if (m && m.sig === sig) return m; const v = fn(); return (MEMO[k] = { sig, v }); }
 function compute(){
-  const B = S.bars, A = arrs(B), R = {};
-  if (B.length > 10 && (UI.on.tma || UI.on.big)) R.cg = calcCG(B, CFG.tma);
-  if (UI.on.big && B.length > 10) R.big = S.htf ? calcBig(B, S.htf, CFG.big, R.cg) : { err:'這個週期沒有更大一級的 K 棒' };
-  if (UI.on.hw && B.length > 10) R.hw = calcHW(A, CFG.hw);
-  if (UI.on.sup && B.length > 10) R.sup = calcSup(A, CFG.sup);
-  if (UI.on.bd && B.length > 40) R.bd = SUBX.calcBD(A, CFG.bd);
+  const B = S.bars, R = {}, ok = B.length > 10; let A = null; const arr = () => A || (A = arrs(B));
+  const t = CFG.tma, cgDeps = [t.half, t.mult, t.dev, t.sm, t.price, t.sigMode, t.win, t.slope, t.slopeMax, t.cool, t.minStar];
+  const mc = ok && (UI.on.tma || UI.on.big) ? memo('cg', cgDeps, () => calcCG(B, t)) : null; R.cg = mc && mc.v;
+  const g = CFG.big, mb = ok && UI.on.big ? memo('big', [g.tf, g.half, g.inDev, g.outDev, g.price, mc.sig], () => S.htf ? calcBig(B, S.htf, g, R.cg) : { err:'這個週期沒有更大一級的 K 棒' }) : null; R.big = mb && mb.v;
+  if (ok && UI.on.hw) R.hw = memo('hw', CFG.hw, () => calcHW(arr(), CFG.hw)).v;
+  if (ok && UI.on.sup) R.sup = memo('sup', CFG.sup, () => calcSup(arr(), CFG.sup)).v;
+  if (B.length > 40 && UI.on.bd) R.bd = memo('bd', [CFG.bd.bandLen, CFG.bd.bandPct, CFG.bd.starTop, CFG.bd.starRise, CFG.bd.starVol], () => SUBX.calcBD(arr(), CFG.bd)).v;
   S.R = R;
+  // 共振區（每根 1＝底部、2＝頂部）和大通道方框段落：一次算好，捲動時只要畫
+  S.Z = mb && mc && !R.big.err ? memo('zone', [mc.sig, mb.sig, t.mode], () => { const G = R.big, T = R.cg, n = B.length, zone = new Int8Array(n), segs = [];
+    for (let i = 0; i < n; i++){ if (G.span[i] < 0) continue; const b = B[i];
+      if (b.low <= cgLow(T, i) && b.low <= G.li[i]) zone[i] = 1; else if (b.high >= cgUp(T, i) && b.high >= G.ui[i]) zone[i] = 2;
+      const l = segs[segs.length - 1]; if (l && l[2] === G.span[i] && l[1] === i - 1) l[1] = i; else segs.push([i, i, G.span[i]]); }
+    return { zone, segs }; }).v : null;
 }
+function zoneOf(i){ const z = S.Z && S.Z.zone[i]; return z === 1 ? 'bot' : z === 2 ? 'top' : ''; }
 
 /* ═════════ 圖表 ═════════ */
 const COL = { up:'#e03a3e', dn:'#11995a', tma:'#e2ad00', tmaMid:'#c59200', live:'#29a6f0', gold:'#c8961e', hw1:'rgba(10,159,178,.85)', hw2:'rgba(214,79,92,.4)', hw3:'rgba(182,52,67,.7)', supU:'rgba(224,58,62,.7)', supD:'rgba(17,153,90,.75)' };
@@ -553,7 +562,8 @@ const chartOpts = () => ({ autoSize:true, layout:{ background:{ type:'solid', co
 function tickFmt(t, type){ const d = new Date(t * 1000).toISOString(); if (type === 0) return d.slice(0, 4); if (type === 1) return +d.slice(5, 7) + '月'; if (type === 2) return +d.slice(5, 7) + '/' + +d.slice(8, 10); return d.slice(11, 16); }
 function overlay(el){ const cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;left:0;top:0;z-index:0;pointer-events:none'; el.insertBefore(cv, el.firstChild);
   const tbl = el.querySelector('.tv-lightweight-charts'); if (tbl){ tbl.style.position = 'relative'; tbl.style.zIndex = 1; } return cv; }
-function prepCv(cv, ch, el){ const dpr = devicePixelRatio || 1, W = ch.timeScale().width() || el.clientWidth - 68, H = el.clientHeight - ch.timeScale().height();
+const BOX = new Map();   // 圖表區塊大小（ResizeObserver 更新），避免每一格都要瀏覽器重新量版面
+function prepCv(cv, ch, el){ const dpr = devicePixelRatio || 1, sz = BOX.get(el) || [el.clientWidth, el.clientHeight], W = ch.timeScale().width() || sz[0] - 68, H = sz[1] - ch.timeScale().height();
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); return { g, W, H }; }
 function initCharts(){
@@ -561,14 +571,13 @@ function initCharts(){
   chart.applyOptions({ timeScale:{ tickMarkFormatter:tickFmt } });
   sV = chart.addHistogramSeries({ priceScaleId:'vol', priceFormat:{ type:'volume' }, lastValueVisible:false, priceLineVisible:false }); chart.priceScale('vol').applyOptions({ scaleMargins:{ top:0.84, bottom:0 } });
   const ln = o => chart.addLineSeries(Object.assign({ priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, lineWidth:1 }, o));
-  L.h3u = ln({ color:COL.hw3 }); L.h3d = ln({ color:COL.hw3 }); L.h2u = ln({ color:COL.hw2 }); L.h2d = ln({ color:COL.hw2 }); L.h1u = ln({ color:COL.hw1, lineWidth:1 }); L.h1d = ln({ color:COL.hw1, lineWidth:1 }); L.hm = ln({ color:'#88a5bc', lineStyle:2 });
-  const noAuto = { autoscaleInfoProvider:() => null };   // 大通道不撐開價格軸，K 棒才不會被壓扁
-  for (const k of ['uo', 'lo']) L['g' + k] = ln(Object.assign({ color:'rgba(200,150,30,.85)', lineWidth:2, lineType:1 }, noAuto));
-  for (const k of ['ui', 'li']) L['g' + k] = ln(Object.assign({ color:'rgba(200,150,30,.5)', lineWidth:1, lineType:1, lineStyle:2 }, noAuto));
-  L.su = ln({ color:COL.supU, lineType:1, lineStyle:2 }); L.sd = ln({ color:COL.supD, lineType:1, lineStyle:2 });
   L.lU = ln({ color:COL.live }); L.lD = ln({ color:COL.live }); L.lM = ln({ color:COL.live, lineStyle:2 });
   L.tM = ln({ color:COL.tmaMid, lineStyle:2, lineWidth:1 }); L.tU = ln({ color:COL.tma, lineWidth:2 }); L.tD = ln({ color:COL.tma, lineWidth:2 });
-  sC = chart.addCandlestickSeries({ upColor:COL.up, downColor:COL.dn, borderUpColor:COL.up, borderDownColor:COL.dn, wickUpColor:COL.up, wickDownColor:COL.dn, priceLineColor:'#8a93a4', priceLineStyle:2 });
+  // Highway 改畫在底圖上，但價格軸仍要把第三層算進來
+  const hwScale = base => { const r = base(), hw = UI.on.hw && S.R.hw && !S.R.hw.err ? S.R.hw : null, v = chart.timeScale().getVisibleLogicalRange(); if (!r || !hw || !v) return r;
+    let lo = r.priceRange.minValue, hi = r.priceRange.maxValue; const a = Math.max(0, Math.floor(v.from)), b = Math.min(S.bars.length - 1, Math.ceil(v.to));
+    for (let i = a; i <= b; i++){ const u = hw.ups[2][i], d = hw.dns[2][i]; if (isFinite(u) && u > hi) hi = u; if (isFinite(d) && d < lo) lo = d; } return { priceRange:{ minValue:lo, maxValue:hi }, margins:r.margins }; };
+  sC = chart.addCandlestickSeries({ autoscaleInfoProvider:hwScale,  upColor:COL.up, downColor:COL.dn, borderUpColor:COL.up, borderDownColor:COL.dn, wickUpColor:COL.up, wickDownColor:COL.dn, priceLineColor:'#8a93a4', priceLineStyle:2 });
   sC.priceScale().applyOptions({ scaleMargins:{ top:0.07, bottom:0.18 } });
   // 附圖：神奇波段
   const sel = $('cSub'); const O = chartOpts(); O.rightPriceScale.scaleMargins = { top:0.1, bottom:0.08 }; O.timeScale.visible = false;
@@ -579,14 +588,14 @@ function initCharts(){
   // 同步捲動、十字線
   const sync = (src, dst) => src.timeScale().subscribeVisibleLogicalRangeChange(r => { reqFill(); if (rangeSync || !r) return; rangeSync = true; try { dst.timeScale().setVisibleLogicalRange(r); } finally { rangeSync = false; } });
   sync(chart, sub); sync(sub, chart);
-  for (const [c, e] of [[chart, el], [sub, sel]]){ e.addEventListener('pointerenter', () => hot = c); e.addEventListener('touchstart', () => hot = c, { passive:true }); new ResizeObserver(reqFill).observe(e); }
+  for (const [c, e] of [[chart, el], [sub, sel]]){ e.addEventListener('pointerenter', () => hot = c); e.addEventListener('touchstart', () => hot = c, { passive:true }); new ResizeObserver(en => { for (const x of en) BOX.set(x.target, [x.contentRect.width, x.contentRect.height]); reqFill(); }).observe(e); }
   chart.subscribeCrosshairMove(p => { if (hot === chart) xMove(p && p.time != null ? idxOf(p.time) : -1, chart); });
   sub.subscribeCrosshairMove(p => { if (hot === sub) xMove(p && p.time != null ? idxOf(p.time) : -1, sub); });
 }
 const idxOf = t => { const B = S.bars; let lo = 0, hi = B.length - 1; while (lo <= hi){ const m = (lo + hi) >> 1; if (B[m].time === t) return m; if (B[m].time < t) lo = m + 1; else hi = m - 1; } return -1; };
 let xRaf = 0, xArg = null;
 function xMove(i, src){ xArg = [i, src]; if (xRaf) return; xRaf = requestAnimationFrame(() => { xRaf = 0; const [k, s] = xArg, b = S.bars[k];
-  legend(k >= 0 ? k : S.bars.length - 1);
+  { const li = k >= 0 ? k : S.bars.length - 1; if (li !== xMove.li){ xMove.li = li; legend(li); } }
   if (s !== chart){ if (b) chart.setCrosshairPosition(b.close, b.time, sC); else chart.clearCrosshairPosition(); }
   if (s !== sub && UI.on.bd && S.R.bd){ const v = b ? S.R.bd.K[k] : NaN; if (b && isFinite(v)) sub.setCrosshairPosition(v, b.time, L.bK); else sub.clearCrosshairPosition(); } }); }
 
@@ -594,34 +603,35 @@ function draw(fit){
   const B = S.bars, R = S.R, n = B.length;
   $('empty').hidden = !!n; if (!n){ $('empty').textContent = S.err || '沒有資料'; }
   const wsp = b => ({ time:b.time });
-  const line = (s, on, arr) => s.setData(on && arr ? B.map((b, i) => isFinite(arr[i]) ? { time:b.time, value:arr[i] } : wsp(b)) : []);
-  sC.setData(B.map(b => ({ time:b.time, open:b.open, high:b.high, low:b.low, close:b.close })));
-  sV.setData(UI.on.vol ? B.map(b => ({ time:b.time, value:b.vol, color:b.close >= b.open ? 'rgba(224,58,62,.16)' : 'rgba(17,153,90,.16)' })) : []);
+  const same = (s, k) => { if (s.__k === k && s.__v === S.ver) return true; s.__k = k; s.__v = S.ver; return false; };
+  const line = (s, on, arr) => { const k = on && arr ? arr : null; if (same(s, k)) return; s.setData(k ? B.map((b, i) => isFinite(k[i]) ? { time:b.time, value:k[i] } : wsp(b)) : []); };
+  if (!same(sC, 1)) sC.setData(B.map(b => ({ time:b.time, open:b.open, high:b.high, low:b.low, close:b.close })));
+  if (!same(sV, UI.on.vol)) sV.setData(UI.on.vol ? B.map(b => ({ time:b.time, value:b.vol, color:b.close >= b.open ? 'rgba(224,58,62,.16)' : 'rgba(17,153,90,.16)' })) : []);
   const T = R.cg, tOn = !!(UI.on.tma && T), md = CFG.tma.mode;
   line(L.tU, tOn && md !== 'live', T && T.sMu); line(L.tD, tOn && md !== 'live', T && T.sMd); line(L.tM, tOn && md !== 'live' && CFG.tma.mid, T && T.sMm);
   line(L.lU, tOn && md !== 'smooth', T && T.up0); line(L.lD, tOn && md !== 'smooth', T && T.dn0); line(L.lM, tOn && md !== 'smooth' && CFG.tma.mid, T && T.mid0);
-  const G = R.big && !R.big.err ? R.big : null; for (const k of ['uo', 'ui', 'li', 'lo']) line(L['g' + k], !!G, G && G[k]);
-  const hw = UI.on.hw && R.hw && !R.hw.err ? R.hw : null, m2 = !!(hw && CFG.hw.mid2);
-  line(L.h1u, !!hw, hw && hw.ups[0]); line(L.h1d, !!hw, hw && hw.dns[0]); line(L.h3u, !!hw, hw && hw.ups[2]); line(L.h3d, !!hw, hw && hw.dns[2]);
-  line(L.h2u, m2, hw && hw.ups[1]); line(L.h2d, m2, hw && hw.dns[1]); line(L.hm, m2, hw && hw.mid);
-  const sp = UI.on.sup ? R.sup : null; line(L.su, !!sp, sp && sp.upper); line(L.sd, !!sp, sp && sp.lower);
+  const G = R.big && !R.big.err ? R.big : null;
+  const sp = UI.on.sup ? R.sup : null;
   // 標記
   const mk = [];
   if (sp) for (let i = 0; i < n; i++){ if (sp.up[i]) mk.push({ time:B[i].time, position:'belowBar', shape:'arrowUp', color:COL.dn, size:0.6 }); if (sp.down[i]) mk.push({ time:B[i].time, position:'aboveBar', shape:'arrowDown', color:COL.up, size:0.6 }); }
   if (tOn && CFG.tma.fb) for (const i of T.fb) mk.push({ time:B[i].time, position:'belowBar', shape:'circle', color:'#e2ad00', size:0.5 });
   if (tOn && CFG.tma.sig) for (const s of T.sig) mk.push(s.buy ? { time:B[s.i].time, position:'belowBar', shape:'arrowUp', color:'#0b9e63', text:'買' + (s.star ? '★' : '') } : { time:B[s.i].time, position:'aboveBar', shape:'arrowDown', color:'#e5484d', text:'賣' + (s.star ? '★' : '') });
   if (G && CFG.big.res) for (const r of G.res) mk.push(r.buy ? { time:B[r.i].time, position:'belowBar', shape:'circle', color:'#0a9fb2', text:'共振買' + (r.star ? '★' : '') } : { time:B[r.i].time, position:'aboveBar', shape:'circle', color:'#d6336c', text:'共振賣' + (r.star ? '★' : '') });
-  mk.sort((a, b) => a.time - b.time); sC.setMarkers(mk);
+  const mks = S.ver + '|' + [!!sp, tOn && CFG.tma.fb, tOn && CFG.tma.sig, !!(G && CFG.big.res)].join() + (sp ? MEMO.sup.sig : '') + (T ? MEMO.cg.sig : '') + (G ? MEMO.big.sig : '');
+  if (sC.__mk !== mks){ sC.__mk = mks; mk.sort((a, b) => a.time - b.time); sC.setMarkers(mk); }
   // 附圖
   const bd = UI.on.bd ? R.bd : null; $('cSub').hidden = !UI.on.bd;
-  if (bd){ L.bK.setData(B.map((b, i) => isFinite(bd.K[i]) ? { time:b.time, value:bd.K[i], color:bd.K[i] >= bd.Sg[i] ? COL.up : COL.dn } : wsp(b)));
+  const bdk = bd ? bd : null;
+  const bdl = bd ? CFG.bd.long + '' + CFG.bd.sig : '';
+  if (same(L.bK, bdk) && L.bK.__l === bdl){} else if (bd){ L.bK.__l = CFG.bd.long + '' + CFG.bd.sig; L.bK.setData(B.map((b, i) => isFinite(bd.K[i]) ? { time:b.time, value:bd.K[i], color:bd.K[i] >= bd.Sg[i] ? COL.up : COL.dn } : wsp(b)));
     L.bSg.setData(B.map((b, i) => isFinite(bd.Sg[i]) ? { time:b.time, value:bd.Sg[i] } : wsp(b)));
     L.bD3.setData(CFG.bd.long ? B.map((b, i) => isFinite(bd.D3[i]) ? { time:b.time, value:bd.D3[i], color:i && bd.D3[i] >= bd.D3[i - 1] ? '#3b7ddd' : '#e8952e' } : wsp(b)) : B.map(wsp));
     L.bK.setMarkers(CFG.bd.sig ? bd.sig.map(s => s.bot ? { time:B[s.i].time, position:'belowBar', shape:'circle', color:COL.dn, text:'底', size:0.6 } : { time:B[s.i].time, position:'aboveBar', shape:'circle', color:COL.up, text:s.star ? '頂★' : '頂', size:0.6 }) : []);
-  } else { for (const k of ['bK', 'bSg', 'bD3']) L[k].setData(B.map(wsp)); L.bK.setMarkers([]); }
+  } else { L.bK.__l = ''; for (const k of ['bSg', 'bD3', 'bK']) L[k].setData(B.map(wsp)); L.bK.setMarkers([]); }
   chart.applyOptions({ timeScale:{ timeVisible:isIntra(S.iv), secondsVisible:false } });
   if (fit && n){ const vis = Math.round((isIntra(S.iv) ? 160 : S.iv === 'D' ? 170 : 140) * (innerWidth < 760 ? 0.5 : 1)); const r = { from:Math.max(0, n - vis), to:n + 5 }; chart.timeScale().setVisibleLogicalRange(r); sub.timeScale().setVisibleLogicalRange(r); }
-  legend(n - 1); dash(); reqFill();
+  xMove.li = n - 1; legend(n - 1); dash(); reqFill();
 }
 
 function reqFill(){ if (!fillRaf) fillRaf = requestAnimationFrame(() => { fillRaf = 0; drawFill(); }); }
@@ -637,17 +647,31 @@ function drawFill(){
     const T = R.cg;
     if (UI.on.tma && T && CFG.tma.fill && CFG.tma.mode !== 'live') band(T.sMu, T.sMd, 'rgba(226,173,0,' + 0.05 * fa + ')');
     const hw = UI.on.hw && R.hw && !R.hw.err ? R.hw : null;
-    if (hw){ band(hw.ups[0], hw.ups[2], 'rgba(214,69,80,' + 0.075 * fa + ')'); band(hw.dns[0], hw.dns[2], 'rgba(10,159,178,' + 0.075 * fa + ')'); }
-    const G = R.big && !R.big.err ? R.big : null;
-    if (G){ // 方框：同一根大 K 棒畫成一整塊
-      for (let i = i0; i <= i1;){ const sp = G.span[i]; let k = i; while (k + 1 <= i1 && G.span[k + 1] === sp) k++;
-        if (sp >= 0){ const xa = X(i), xb = X(k); if (xa != null && xb != null) for (const [a, c, col] of [[G.ui[i], G.uo[i], 'rgba(214,51,108,' + 0.06 * fa + ')'], [G.lo[i], G.li[i], 'rgba(200,150,30,' + 0.11 * fa + ')']]){ const ya = Y(c), yb = Y(a); if (ya == null || yb == null) continue; g.fillStyle = col; g.fillRect(xa - bw / 2, ya, xb - xa + bw, yb - ya); } }
-        i = k + 1; }
-      // 共振區：黃色通道外面那一側和大通道的下（上）方區重疊的地方
-      if (T && CFG.big.zone) for (let i = i0; i <= i1; i++){ if (G.span[i] < 0) continue; const x = X(i); if (x == null) continue;
-        const lo = cgLow(T, i), up = cgUp(T, i), z = zoneOf(i);
-        if (z === 'bot' && isFinite(lo)){ const a = G.lo[i], b = Math.min(lo, G.li[i]); if (b > a){ const ya = Y(b), yb = Y(a); if (ya != null && yb != null){ g.fillStyle = 'rgba(10,180,200,' + 0.32 * fa + ')'; g.fillRect(x - bw / 2, ya, bw + 0.5, yb - ya); } } }
-        if (z === 'top' && isFinite(up)){ const a = Math.max(up, G.ui[i]), b = G.uo[i]; if (b > a){ const ya = Y(b), yb = Y(a); if (ya != null && yb != null){ g.fillStyle = 'rgba(230,70,130,' + 0.26 * fa + ')'; g.fillRect(x - bw / 2, ya, bw + 0.5, yb - ya); } } } } }
+    // 線：同一段連起來畫；step＝轉折通道那種一階一階的線
+    const pl = (arr, col, w, dash, step) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); let on = false, py = 0;
+      for (let i = i0; i <= i1; i++){ const v = arr[i]; if (!isFinite(v)){ on = false; continue; } const x = X(i), y = Y(v); if (x == null || y == null){ on = false; continue; }
+        if (!on){ g.moveTo(x, y); on = true; } else { if (step) g.lineTo(x, py); g.lineTo(x, y); } py = y; } g.stroke(); g.setLineDash([]); };
+    if (hw){ band(hw.ups[0], hw.ups[2], 'rgba(214,69,80,' + 0.075 * fa + ')'); band(hw.dns[0], hw.dns[2], 'rgba(10,159,178,' + 0.075 * fa + ')');
+      pl(hw.ups[2], COL.hw3, 1); pl(hw.dns[2], COL.hw3, 1); pl(hw.ups[0], COL.hw1, 1.3); pl(hw.dns[0], COL.hw1, 1.3);
+      if (CFG.hw.mid2){ pl(hw.ups[1], COL.hw2, 1); pl(hw.dns[1], COL.hw2, 1); pl(hw.mid, '#88a5bc', 1, [4, 3]); } }
+    const sp = UI.on.sup ? R.sup : null; if (sp){ pl(sp.upper, COL.supU, 1, [4, 4], true); pl(sp.lower, COL.supD, 1, [4, 4], true); }
+    const G = R.big && !R.big.err ? R.big : null, Z = S.Z;
+    if (G && Z){ // 方框：同一根大 K 棒畫成一整塊，外框實線、內軌虛線
+      const segs = Z.segs, a1 = 0.11 * fa, a2 = 0.06 * fa, hs = bw / 2;
+      const vis = [], P = { uo:[], ui:[], li:[], lo:[] };
+      for (const [s0, s1] of segs){ if (s1 < i0 || s0 > i1) continue; const xa = X(s0), xb = X(s1); if (xa == null || xb == null) continue; const L0 = xa - hs, R0 = xb + hs;
+        const y = {}; for (const k of ['uo', 'ui', 'li', 'lo']) y[k] = Y(G[k][s0]); if (y.uo == null || y.lo == null) continue;
+        g.fillStyle = 'rgba(214,51,108,' + a2 + ')'; g.fillRect(L0, y.uo, R0 - L0, y.ui - y.uo); g.fillStyle = 'rgba(200,150,30,' + a1 + ')'; g.fillRect(L0, y.li, R0 - L0, y.lo - y.li);
+        const prev = vis[vis.length - 1], join = prev && prev.s1 === s0 - 1; vis.push({ s1 });
+        for (const k in P) P[k].push([L0, R0, y[k], join]); }
+      // 外框實線、內軌虛線，相鄰的方框用直線接起來
+      const stepLine = (pts, col, w, dash) => { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash); g.beginPath(); for (const [a, b, y, jn] of pts){ if (jn) g.lineTo(a, y); else g.moveTo(a, y); g.lineTo(b, y); } g.stroke(); };
+      stepLine(P.uo, 'rgba(200,150,30,.9)', 1.5, []); stepLine(P.lo, 'rgba(200,150,30,.9)', 1.5, []); stepLine(P.ui, 'rgba(200,150,30,.55)', 1, [4, 3]); stepLine(P.li, 'rgba(200,150,30,.55)', 1, [4, 3]);
+      g.setLineDash([]);
+      // 共振區：碰到的那根才上色（青＝底部、粉紅＝頂部）
+      if (T && CFG.big.zone) for (let i = i0; i <= i1; i++){ const z = Z.zone[i]; if (!z) continue; const x = X(i); if (x == null) continue;
+        const a = z === 1 ? G.lo[i] : Math.max(cgUp(T, i), G.ui[i]), b = z === 1 ? Math.min(cgLow(T, i), G.li[i]) : G.uo[i]; if (!(b > a)) continue;
+        const ya = Y(b), yb = Y(a); if (ya == null || yb == null) continue; g.fillStyle = z === 1 ? 'rgba(10,180,200,' + 0.32 * fa + ')' : 'rgba(230,70,130,' + 0.26 * fa + ')'; g.fillRect(x - hs, ya, bw + 0.5, yb - ya); } }
   }
   if (UI.on.bd && S.R.bd && B.length){ const { g: h, W } = prepCv(subCv, sub, $('cSub')), y = v => L.bK.priceToCoordinate(v);
     const hb = (a, b, col) => { const ya = y(a), yb = y(b); if (ya == null || yb == null) return; h.fillStyle = col; h.fillRect(0, Math.min(ya, yb), W, Math.abs(yb - ya)); };
@@ -696,13 +720,13 @@ function dash(){
 
 /* ═════════ 載入一檔 ═════════ */
 function msg(t, bad){ const m = $('msg'); m.textContent = t || ''; m.className = bad ? 'bad' : ''; }
-async function load(id, fit = true){
+async function load(id, fit = true, opt = {}){
   id = String(id || '').trim().toUpperCase(); if (!id) return;
   const seq = ++S.seq, iv = UI.iv; S.id = id; UI.sym = id; saveUI(); renderFavs(); dash();
   const info = INFOM.get(id); S.emg = !!(info && info.mk === 3);
-  msg('讀取 ' + id + (info ? ' ' + info.n : '') + ' 的資料…');
+  if (!opt.bg) msg('讀取 ' + id + (info ? ' ' + info.n : '') + ' 的資料…');
   try {
-    const rows = await loadDaily(id, UI.adj); if (seq !== S.seq) return;
+    const rows = await loadDaily(id, UI.adj, true); if (seq !== S.seq) return; const stale = isStale(id, UI.adj);
     if (!rows.length) throw new Error('找不到 ' + id + ' 的成交資料');
     let bars, htf = null; const g = bigTf(iv);
     if (isIntra(iv)){
@@ -715,21 +739,28 @@ async function load(id, fit = true){
     } else {
       let rr = rows;
       // 盤中：今天的日 K 還沒出來時，用今天的分 K 先拼一根
+      let bgK = null;
       if (UI.live && !UI.adj && weekday() && tpNow().mins >= 540 && rows[rows.length - 1].d < today()){
-        try { const k = await kDay(id, today()); if (k && k.length){ let v = 0, mny = 0, h = -Infinity, l = Infinity; for (const x of k){ h = Math.max(h, x[2]); l = Math.min(l, x[3]); v += x[5]; mny += x[4] * x[5]; }
+        const km = kMem.get('k:' + id + ':' + today()), fresh = km && Date.now() - km.t < 55e3;
+        if (!fresh && !opt.bg) bgK = kDay(id, today()).catch(() => null);   // 今天的分 K 背景去抓，先畫昨天以前的
+        else try { const k = await kDay(id, today()); if (k && k.length){ let v = 0, mny = 0, h = -Infinity, l = Infinity; for (const x of k){ h = Math.max(h, x[2]); l = Math.min(l, x[3]); v += x[5]; mny += x[4] * x[5]; }
           const avg = rows.slice(-5).reduce((s, r) => s + r.v, 0) / Math.min(5, rows.length), mul = Math.abs(Math.log(v * 1000 / avg)) < Math.abs(Math.log(v / avg)) ? 1000 : 1;
           rr = rows.concat([{ d:today(), o:k[0][1], h, l, c:k[k.length - 1][4], v:v * mul, m:mny * mul, live:true }]); } } catch (e){}
       }
-      S.rowsLive = rr; bars = aggBars(rr, iv); if (g) htf = aggBars(rr, g);
+      S.rowsLive = rr; bars = aggBars(iv === 'D' ? rr.slice(-1600) : rr, iv); if (g) htf = aggBars(rr, g);   // 日 K 只畫最近約 6 年半，比較順
+      if (bgK) bgK.then(k => { if (k && k.length && seq === S.seq) load(id, false, { bg:true }); });
     }
-    S.rows = S.rowsLive && !isIntra(iv) ? S.rowsLive : rows; S.bars = bars; S.htf = htf; S.iv = iv; S.err = '';
-    compute(); draw(fit);
+    S.rows = S.rowsLive && !isIntra(iv) ? S.rowsLive : rows; S.iv = iv; S.err = '';
+    const lb = bars[bars.length - 1], sig = [id, iv, UI.adj, bars.length, bars[0].time, lb.time, lb.open, lb.high, lb.low, lb.close, lb.vol, htf ? htf.length : 0].join();
+    if (sig !== S.sig || fit){ if (sig !== S.sig) S.ver++; S.sig = sig; S.bars = bars; S.htf = htf; compute(); draw(fit); }
+    if (stale && !opt.bg) loadDaily(id, UI.adj).then(() => { if (seq === S.seq) load(id, false, { bg:true }); }).catch(e => msg('更新失敗：' + e.message, true));
     const lr = S.rows[S.rows.length - 1];
-    msg((lr && lr.live ? '盤中即時（今天的 K 棒還在跑）・' : '') + '更新到 ' + (isIntra(iv) ? tLabel(bars[bars.length - 1].time, iv) : lr.d) + (S.R.big && S.R.big.err ? '・大通道：' + S.R.big.err : ''));
-  } catch (e){ if (seq !== S.seq) return; S.bars = []; S.R = {}; S.err = e.message; draw(); msg(e.message + (token() ? '' : '（這台裝置還沒有金鑰，按右上角 🔑 貼上）'), true); }
+    msg((stale && !opt.bg ? '先顯示存在這台裝置的資料，正在補最新的…・' : '') + (lr && lr.live ? '盤中即時（今天的 K 棒還在跑）・' : '') + '更新到 ' + (isIntra(iv) ? tLabel(bars[bars.length - 1].time, iv) : lr.d) + (S.R.big && S.R.big.err ? '・大通道：' + S.R.big.err : ''));
+  } catch (e){ if (seq !== S.seq) return; if (opt.bg){ msg('更新失敗：' + e.message, true); return; } S.bars = []; S.sig = ''; S.ver++; S.R = {}; S.err = e.message; draw(); msg(e.message + (token() ? '' : '（這台裝置還沒有金鑰，按右上角 🔑 貼上）'), true); }
   S.rowsLive = null;
 }
 function refresh(fit){ if (!S.bars.length){ load(S.id, true); return; } compute(); draw(fit); }
+
 
 /* ═════════ 自選、搜尋 ═════════ */
 function renderFavs(){ const f = UI.fav; $('favs').innerHTML = (f.length ? '<span class="fv-t">自選</span>' : '<span class="fv-t">按名稱旁的 ☆ 加入自選</span>') + f.map(id => { const x = INFOM.get(id); return '<button class="fv' + (id === S.id ? ' on' : '') + '" data-id="' + esc(id) + '"><b>' + esc(id) + '</b>' + esc(x ? x.n : '') + '</button>'; }).join(''); }
