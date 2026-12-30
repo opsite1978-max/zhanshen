@@ -202,6 +202,7 @@ main{max-width:1440px;margin:0 auto;padding:16px 18px 40px}
         <button class="tg" data-k="hw" style="--c:#0a9fb2"><i></i>Highway</button>
         <button class="tg" data-k="sup" style="--c:#e03a3e"><i></i>轉折通道</button>
         <button class="tg" data-k="bd" style="--c:#3b7ddd"><i></i>神奇波段</button>
+        <button class="tg" data-k="bb" style="--c:#7c4dff"><i></i>布林大底</button>
         <button class="tg" data-k="vol" style="--c:#8a93a4"><i></i>成交量</button>
       </div>
       <select id="bigSty" class="mini" title="大通道呈現方式"></select>
@@ -212,6 +213,7 @@ main{max-width:1440px;margin:0 auto;padding:16px 18px 40px}
     </div>
     <div class="cbox" id="cMain"><div class="lg" id="lgMain"></div><div class="empty" id="empty" hidden></div></div>
     <div class="sbox" id="cSub"><div class="lg" id="lgSub"></div></div>
+    <div class="sbox" id="cSub2"><div class="lg" id="lgSub2"></div></div>
     <div class="foot"><span id="msg">準備中…</span><span>資料來源 FinMind・只供參考，不是投資建議</span></div>
   </section>
 </main>
@@ -223,6 +225,9 @@ main{max-width:1440px;margin:0 auto;padding:16px 18px 40px}
   <div class="db">
     <div class="lbl">選股條件</div>
     <div class="chk" id="scCond">
+      <button data-v="dg">獨孤九劍<small>尋龍底＋月週共振＋BotWT×3 三劍合一</small></button>
+      <button data-v="jw">絕望點<small>VWB 第三通道下＋布林大底＋尋龍底＋波段底</small></button>
+      <button data-v="vwb">VWB 通道底<small>跌到第三通道～外通道之間或附近</small></button>
       <button data-v="hw">跌破黃軌＋碰 Highway 下方區<small>黑圈那種：跌破黃色最下線，又碰進下方區</small></button>
       <button data-v="cg1">TMA+CG 跌出下緣第一根<small>收盤剛跌出即時下軌（不重繪）的第一根</small></button>
       <button data-v="mv">MACD-V 悲觀區<small>MACD-V 神奇混合的震盪線在悲觀區</small></button>
@@ -239,6 +244,12 @@ main{max-width:1440px;margin:0 auto;padding:16px 18px 40px}
       <button data-v="stock">普通股</button><button data-v="etf">普通股＋ETF</button><button data-v="all">全部（含權證、特別股）</button>
     </div>
     <div class="grp" style="margin-top:12px">
+      <div class="row" id="rowDg">劍數 <select id="scDgG"><option value="3">三劍合一★（最準）</option><option value="2">三劍合一以上</option><option value="1">兩劍以上</option></select></div>
+      <div class="row" id="rowDgT">週期 <select id="scDgT"><option value="one">只看上面選的週期</option><option value="multi">日週月兩個週期以上</option><option value="all">日週月三個週期都要</option></select></div>
+      <div class="row" id="rowJw">幾個條件同時出現 <select id="scJwN"><option value="3">3 個（絕望★★★）</option><option value="4">4 個（絕望★★★★）</option></select></div>
+      <div class="row" id="rowJwB">VWB 要跌到 <select id="scJwB"><option value="l3">第二通道以下</option><option value="l6">第三通道以下</option><option value="l9">外通道以下</option></select></div>
+      <div class="row" id="rowVb"><span>也算「接近第三通道」</span><label class="sw"><input type="checkbox" id="scVbN"></label></div>
+      <div class="row" id="rowZn">出現在最近幾根 K 棒內 <input type="number" id="scZn" min="1" max="20" step="1"></div>
       <div class="row" id="rowHd">Highway 要碰到哪裡 <select id="scHd"><option value="l1">進入下方區就算（過青線）</option><option value="l3">要碰到粉紅線（第三層）</option></select></div>
       <div class="row" id="rowHn">出現在最近幾根 K 棒內 <input type="number" id="scHn" min="1" max="20" step="1"></div>
       <div class="row" id="rowMv">MACD-V 震盪線低於 <input type="number" id="scMv" min="-300" max="0" step="10"></div>
@@ -332,8 +343,8 @@ const DEF = {
 };
 const CFG = (() => { const s = LS.get('usp:cfg', {}), o = {}; for (const k in DEF) o[k] = Object.assign({}, DEF[k], s[k] || {}); return o; })();
 const saveCfg = () => LS.set('usp:cfg', CFG);
-const UI = Object.assign({ sym:'NVDA', iv:'D', adj:true, live:true, fa:100, fav:['NVDA', 'AAPL', 'MSFT', 'TSLA', 'TSM', 'SPY'], on:{ tma:true, big:true, hw:true, sup:true, bd:true, vol:true } }, LS.get('usp:ui', {}));
-UI.on = Object.assign({ tma:true, big:true, hw:true, sup:true, bd:true, vol:true }, UI.on);
+const UI = Object.assign({ sym:'NVDA', iv:'D', adj:true, live:true, fa:100, fav:['NVDA', 'AAPL', 'MSFT', 'TSLA', 'TSM', 'SPY'], on:{ tma:true, big:true, hw:true, sup:true, bd:true, bb:true, vol:true } }, LS.get('usp:ui', {}));
+UI.on = Object.assign({ tma:true, big:true, hw:true, sup:true, bd:true, bb:true, vol:true }, UI.on);
 const saveUI = () => LS.set('usp:ui', UI);
 { const q = new URLSearchParams(location.search); if (q.get('s')) UI.sym = q.get('s').trim(); if (q.get('iv') && IVN[q.get('iv')]) UI.iv = q.get('iv'); }
 
@@ -560,6 +571,534 @@ const SUBX = (() => {
   return { calcBD };
 })();
 
+/* ═════════ 戰神看盤・我的 原算法（自動抽出，不改算法）：VWB 通道、尋龍底、月週共振、BotWT×3、神奇波段、布林大底 ═════════ */
+const ZS = (() => {
+const F = Float64Array;
+function nanArr(n){ return new F(n).fill(NaN); }
+function sma(src, n){
+  const len = src.length, out = nanArr(len); let s = 0, bad = 0;
+  for (let i = 0; i < len; i++){
+    const x = src[i]; if (isNaN(x)) bad++; else s += x;
+    if (i >= n){ const y = src[i - n]; if (isNaN(y)) bad--; else s -= y; }
+    if (i >= n - 1 && bad === 0) out[i] = s / n;
+  }
+  return out;
+}
+function rollSum(src, n){
+  const len = src.length, out = nanArr(len); let s = 0, bad = 0;
+  for (let i = 0; i < len; i++){
+    const x = src[i]; if (isNaN(x)) bad++; else s += x;
+    if (i >= n){ const y = src[i - n]; if (isNaN(y)) bad--; else s -= y; }
+    if (i >= n - 1 && bad === 0) out[i] = s;
+  }
+  return out;
+}
+// Pine: sum := na(sum[1]) ? ta.sma(src, len) : alpha*src + (1-alpha)*nz(sum[1])
+function emaLike(src, n, alpha){
+  const len = src.length, out = nanArr(len), s = sma(src, n); let prev = NaN;
+  for (let i = 0; i < len; i++){
+    const v = isNaN(prev) ? s[i] : alpha * src[i] + (1 - alpha) * prev;
+    out[i] = v; prev = v;
+  }
+  return out;
+}
+const ema = (s, n) => emaLike(s, n, 2 / (n + 1));
+const rma = (s, n) => emaLike(s, n, 1 / n);
+// ta.stdev(src, n, biased=true): population deviation around the window SMA
+function stdevPop(src, n){
+  const len = src.length, out = nanArr(len), avg = sma(src, n);
+  for (let i = n - 1; i < len; i++){
+    const m = avg[i]; if (isNaN(m)) continue;
+    let ss = 0;
+    for (let j = i - n + 1; j <= i; j++){
+      let d = src[j] - m;
+      if (Math.abs(d) <= 1e-10) d = 0; // Pine SUM() treats near-zero as zero
+      ss += d * d;
+    }
+    out[i] = Math.sqrt(ss / n);
+  }
+  return out;
+}
+function trueRange(h, l, c){
+  const n = c.length, out = new F(n);
+  for (let i = 0; i < n; i++){
+    if (i === 0 || isNaN(c[i - 1])) out[i] = h[i] - l[i];
+    else out[i] = Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1]));
+  }
+  return out;
+}
+function rsi(c, n){
+  const len = c.length, u = nanArr(len), d = nanArr(len), out = nanArr(len);
+  for (let i = 1; i < len; i++){ const ch = c[i] - c[i - 1]; u[i] = Math.max(ch, 0); d[i] = Math.max(-ch, 0); }
+  const ru = rma(u, n), rd = rma(d, n);
+  for (let i = 0; i < len; i++){
+    const a = ru[i], b = rd[i];
+    out[i] = b === 0 ? 100 : a === 0 ? 0 : 100 - 100 / (1 + a / b);
+  }
+  return out;
+}
+const xOver = (a, b, i) => i > 0 && a[i] > b[i] && a[i - 1] <= b[i - 1];
+const xUnder = (a, b, i) => i > 0 && a[i] < b[i] && a[i - 1] >= b[i - 1];
+const xOverK = (a, k, i) => i > 0 && a[i] > k && a[i - 1] <= k;
+const xUnderK = (a, k, i) => i > 0 && a[i] < k && a[i - 1] >= k;
+function vwTrend(B, length, smooth, fallback){
+  const n = B.n, c = B.c, v = B.v;
+  const pv = new F(n), miss = new F(n);
+  for (let i = 0; i < n; i++){ pv[i] = c[i] * v[i]; miss[i] = isNaN(B.vraw[i]) ? 1 : 0; }
+  const avgV = sma(v, length), avgPV = sma(pv, length), missV = sma(miss, length), emaB = ema(c, length);
+  const volOK = new Uint8Array(n), raw = nanArr(n);
+  for (let i = 0; i < n; i++){
+    const ok = !isNaN(avgV[i]) && avgV[i] > 0 && missV[i] === 0;
+    volOK[i] = ok ? 1 : 0;
+    raw[i] = ok ? (avgPV[i] / avgV[i] + emaB[i]) / 2 : fallback ? emaB[i] : NaN;
+  }
+  const tE = ema(raw, smooth), trend = nanArr(n);
+  for (let i = 0; i < n; i++) trend[i] = isNaN(raw[i]) ? NaN : tE[i];
+  return { trend, volOK };
+}
+
+function mwrTF(B, keyOf){
+  // 週（月）MACD，本期還沒結束就用今天收盤暫代（不偷看未來）
+  const n = B.n, C = B.c, DIF = nanArr(n), DEA = nanArr(n), k12 = 2 / 13, k26 = 2 / 27, k9 = 0.2;
+  let e12 = NaN, e26 = NaN, de = NaN, cur = null, lastC = NaN;
+  for (let i = 0; i < n; i++){
+    const key = keyOf(i), c = C[i];
+    if (cur !== null && key !== cur){
+      if (isNaN(e12)){ e12 = e26 = lastC; de = 0; }
+      else { e12 += k12 * (lastC - e12); e26 += k26 * (lastC - e26); de += k9 * ((e12 - e26) - de); }
+    }
+    cur = key; lastC = c;
+    if (isNaN(e12)){ DIF[i] = 0; DEA[i] = 0; }
+    else { const t12 = e12 + k12 * (c - e12), t26 = e26 + k26 * (c - e26); DIF[i] = t12 - t26; DEA[i] = de + k9 * (DIF[i] - de); }
+  }
+  return [DIF, DEA];
+}
+function tdxSMA(a, N, M){ const o = nanArr(a.length); let y = NaN; for (let i = 0; i < a.length; i++){ const x = a[i]; if (isNaN(x)){ o[i] = y; continue; } y = isNaN(y) ? x : (M * x + (N - M) * y) / N; o[i] = y; } return o; }
+function tdxEMA(a, N){ const k = 2 / (N + 1), o = nanArr(a.length); let y = NaN; for (let i = 0; i < a.length; i++){ const x = a[i]; if (isNaN(x)){ o[i] = y; continue; } y = isNaN(y) ? x : y + k * (x - y); o[i] = y; } return o; }
+function llv(a, n, i){ let m = Infinity; for (let k = Math.max(0, i - n + 1); k <= i; k++) if (a[k] < m) m = a[k]; return m; }
+function hhv(a, n, i){ let m = -Infinity; for (let k = Math.max(0, i - n + 1); k <= i; k++) if (a[k] > m) m = a[k]; return m; }
+const RPC = new WeakMap();
+function rollPct(a, N, q){
+  let memo = RPC.get(a); if (!memo){ memo = new Map(); RPC.set(a, memo); }
+  const key = N + '|' + q, hit = memo.get(key); if (hit) return hit;
+  const qs = [q, 0.5, 1 - q].filter((v, k, s) => s.indexOf(v) === k && !memo.has(N + '|' + v));
+  const n = a.length, outs = qs.map(() => nanArr(n)), w = new Float64Array(N + 1), need = N * 0.8; let m = 0;
+  const find = x => { let lo = 0, hi = m; while (lo < hi){ const mid = (lo + hi) >> 1; if (w[mid] < x) lo = mid + 1; else hi = mid; } return lo; };
+  for (let i = 0; i < n; i++){
+    if (i >= N){ const y = a[i - N]; if (!isNaN(y)){ const k = find(+y); if (k < m){ w.copyWithin(k, k + 1, m); m--; } } }
+    const x = a[i]; if (!isNaN(x)){ const v = +x, k = find(v); w.copyWithin(k + 1, k, m); w[k] = v; m++; }
+    if (i >= N - 1 && m >= need) for (let t = 0; t < qs.length; t++) outs[t][i] = w[Math.min(m - 1, Math.floor(m * qs[t]))];
+  }
+  qs.forEach((v, t) => memo.set(N + '|' + v, outs[t]));
+  return memo.get(key);
+}
+const BWT = (() => {
+  function taEMA(arr, len){
+    const a = 2 / (len + 1), out = new Array(arr.length).fill(null);
+    let prev = null;
+    for (let i = 0; i < arr.length; i++){
+      const x = arr[i];
+      if (x === null){ prev = null; continue; }
+      prev = prev === null ? x : a * x + (1 - a) * prev;
+      out[i] = prev;
+    }
+    return out;
+  }
+  function taSumN(arr, len){
+    const out = new Array(arr.length).fill(null);
+    for (let i = len - 1; i < arr.length; i++){
+      let s = 0, ok = true;
+      for (let j = i - len + 1; j <= i; j++){ if (arr[j] === null){ ok = false; break; } s += arr[j]; }
+      out[i] = ok ? s : null;
+    }
+    return out;
+  }
+  const taSMAN = (arr, len) => taSumN(arr, len).map(x => x === null ? null : x / len);
+  function taRMA(arr, len){                          // ta.rma：先以 SMA 起算，alpha = 1/len
+    const a = 1 / len, sma = taSMAN(arr, len), out = new Array(arr.length).fill(null);
+    let prev = null;
+    for (let i = 0; i < arr.length; i++){
+      if (prev === null){ prev = sma[i]; out[i] = prev; continue; }
+      if (arr[i] === null){ prev = null; continue; }
+      prev = a * arr[i] + (1 - a) * prev; out[i] = prev;
+    }
+    return out;
+  }
+  function taRSI(src, len){
+    const u = src.map((x,i) => i === 0 ? null : Math.max(x - src[i-1], 0));
+    const d = src.map((x,i) => i === 0 ? null : Math.max(src[i-1] - x, 0));
+    const ru = taRMA(u, len), rd = taRMA(d, len);
+    return ru.map((a,i) => (a === null || rd[i] === null) ? null : rd[i] === 0 ? 100 : a === 0 ? 0 : 100 - 100 / (1 + a / rd[i]));
+  }
+  function taPivot(src, L, R, isHigh){
+    const out = new Array(src.length).fill(null);
+    for (let i = L + R; i < src.length; i++){
+      const c = i - R, v = src[c]; let good = ok(v);
+      for (let k = 1; good && k <= L; k++){ const w = src[c-k]; if (!ok(w) || (isHigh ? w > v : w < v)) good = false; }
+      for (let k = 1; good && k <= R; k++){ const w = src[c+k]; if (!ok(w) || (isHigh ? w >= v : w <= v)) good = false; }
+      if (good) out[i] = v;
+    }
+    return out;
+  }
+  const ok = (...xs) => xs.every(x => x !== null && x !== undefined && !isNaN(x));
+  function xOver(a, b, i){ return i > 0 && ok(a[i], b[i], a[i-1], b[i-1]) && a[i] > b[i] && a[i-1] <= b[i-1]; }
+  function xUnder(a, b, i){ return i > 0 && ok(a[i], b[i], a[i-1], b[i-1]) && a[i] < b[i] && a[i-1] >= b[i-1]; }
+  // ta.pivothigh / ta.pivotlow：在第 i 根確認（樞紐在 i−R），左側同值可、右側須嚴格
+  function taPivot(src, L, R, isHigh){
+    const out = new Array(src.length).fill(null);
+    for (let i = L + R; i < src.length; i++){
+      const c = i - R, v = src[c]; let good = ok(v);
+      for (let k = 1; good && k <= L; k++){ const w = src[c-k]; if (!ok(w) || (isHigh ? w > v : w < v)) good = false; }
+      for (let k = 1; good && k <= R; k++){ const w = src[c+k]; if (!ok(w) || (isHigh ? w >= v : w <= v)) good = false; }
+      if (good) out[i] = v;
+    }
+    return out;
+  }
+  function xUnder(a, b, i){ return i > 0 && ok(a[i], b[i], a[i-1], b[i-1]) && a[i] < b[i] && a[i-1] >= b[i-1]; }
+  // ta.pivothigh / ta.pivotlow：在第 i 根確認（樞紐在 i−R），左側同值可、右側須嚴格
+  function taPivot(src, L, R, isHigh){
+    const out = new Array(src.length).fill(null);
+    for (let i = L + R; i < src.length; i++){
+      const c = i - R, v = src[c]; let good = ok(v);
+      for (let k = 1; good && k <= L; k++){ const w = src[c-k]; if (!ok(w) || (isHigh ? w > v : w < v)) good = false; }
+      for (let k = 1; good && k <= R; k++){ const w = src[c+k]; if (!ok(w) || (isHigh ? w >= v : w <= v)) good = false; }
+      if (good) out[i] = v;
+    }
+    return out;
+  }
+  const gt = (a, b) => ok(a, b) && a > b, lt = (a, b) => ok(a, b) && a < b, le = (a, b) => ok(a, b) && a <= b, ge = (a, b) => ok(a, b) && a >= b;
+  function wtCalc(h, l, c, P){
+    const n = c.length;
+    const ap = c.map((x,i) => (h[i] + l[i] + x) / 3);
+    const esa = taEMA(ap, P.n1);
+    const d = taEMA(ap.map((x,i) => Math.abs(x - esa[i])), P.n1);
+    const ci = ap.map((x,i) => d[i] ? (x - esa[i]) / (0.015 * d[i]) : null);
+    const wt1 = taEMA(ci, P.n2), wt2 = taSMAN(wt1, P.sigLen);
+    const diff = wt1.map((x,i) => ok(x, wt2[i]) ? x - wt2[i] : null);
+
+    // 超賣區多頭背離
+    const plW = taPivot(l, P.divPiv, P.divPiv, false);
+    const div = []; let prev = null;
+    for (let i = 0; i < n; i++){
+      if (plW[i] === null) continue;
+      const cur = { low:l[i - P.divPiv], wt:wt1[i - P.divPiv] };
+      if (prev && P.showDiv && cur.low < prev.low && gt(cur.wt, prev.wt) && lt(prev.wt, P.os1)) div.push({ i: i - P.divPiv, v: cur.wt });
+      prev = cur;
+    }
+
+    // 三段波浪
+    const tEma = taEMA(c, P.trendLen), rsi = taRSI(c, P.rsiLen);
+    const ph = taPivot(h, P.pivLen, P.pivLen, true), pl = taPivot(l, P.pivLen, P.pivLen, false);
+    let lastPL = null, lastPH = null, rsiPL = null, rsiPH = null, legDn = 0, legUp = 0, bullDiv = false, bearDiv = false;
+    const step = [], legD = [], legU = [], sig = [];
+    for (let i = 0; i < n; i++){
+      let b3 = false, t3 = false;
+      const dnT = c[i] < tEma[i], upT = c[i] > tEma[i];
+      if (pl[i] !== null){
+        const cr = rsi[i - P.pivLen];
+        if (lastPL !== null && pl[i] < lastPL){
+          if (dnT) legDn = Math.min(legDn + 1, 3);
+          bullDiv = gt(cr, rsiPL);
+          if (legDn >= 3 && bullDiv) b3 = true;
+        }
+        lastPL = pl[i]; rsiPL = cr;
+      }
+      if (ph[i] !== null){
+        const cr = rsi[i - P.pivLen];
+        if (lastPH !== null && ph[i] > lastPH){
+          legDn = 0; bullDiv = false;
+          if (upT) legUp = Math.min(legUp + 1, 3);
+          bearDiv = lt(cr, rsiPH);
+          if (P.showUp && legUp >= 3 && bearDiv) t3 = true;
+        }
+        lastPH = ph[i]; rsiPH = cr;
+      }
+      if (xOver(c, tEma, i)){ legDn = 0; bullDiv = false; }
+      if (xUnder(c, tEma, i)){ legUp = 0; bearDiv = false; }
+      step.push(legDn > 0 ? -legDn * 33.33 : legUp > 0 ? legUp * 33.33 : 0);
+      legD.push(legDn); legU.push(legUp);
+
+      const cu = xOver(wt1, wt2, i), cd = xUnder(wt1, wt2, i);
+      const inOS = le(wt1[i], P.os1), inDOS = le(wt1[i], P.os2), inOB = ge(wt1[i], P.ob1);
+      const aceBuy = legDn >= 3 && cu && inOS, aceSell = legUp >= 3 && cd && inOB;
+      const bot = cu && inOS, deep = cu && inDOS;
+      sig.push({ aceBuy, aceSell, b3: b3 && !aceBuy, t3: t3 && !aceSell, bot, deep,
+                 botOnly: bot && !aceBuy, deepOnly: deep && !aceBuy });
+    }
+    return { wt1, wt2, diff, step, legD, legU, sig, div };
+  }
+  return { wtCalc };
+})();
+function calcVWB(B, p){
+  if (!(p.mult3 > p.mult1 && p.mult6 > p.mult3 && p.mult9 > p.mult6))
+    return { error:'通道倍數必須依序遞增：內通道 < 第二 < 第三 < 外通道。' };
+  const n = B.n, c = B.c, h = B.h, l = B.l, conf = B.conf;
+  const { trend, volOK } = vwTrend(B, p.length, p.smoothLen, p.fallbackEMA);
+  const tr = trueRange(h, l, c), atr = sma(tr, p.atrLen), mATR = rma(tr, 60);
+  const band = k => { const a = new F(n); for (let i = 0; i < n; i++) a[i] = trend[i] + atr[i] * k; return a; };
+  const u1 = band(p.mult1), l1 = band(-p.mult1), u3 = band(p.mult3), l3 = band(-p.mult3);
+  const u6 = band(p.mult6), l6 = band(-p.mult6), u9 = band(p.mult9), l9 = band(-p.mult9);
+  const ready = new Uint8Array(n), state = new Int8Array(n);
+  const r = rsi(c, 14), rE = ema(r, 7);
+  const dist = new F(n); for (let i = 0; i < n; i++) dist[i] = c[i] - trend[i];
+  const dMean = sma(dist, p.atrLen), dSD = stdevPop(dist, p.atrLen);
+  const z = nanArr(n), zReady = new Uint8Array(n);
+  const ev = [], sig = [];
+  let ts = 0, em = 0, canH = true, canL = true, lastBB = NaN;
+  for (let i = 0; i < n; i++){
+    const rd = !isNaN(u1[i]) && !isNaN(l1[i]); ready[i] = rd ? 1 : 0;
+    const upd = !p.closeOnly || conf[i];
+    if (rd && upd){ if (c[i] > u1[i]) ts = 1; else if (c[i] < l1[i]) ts = -1; }
+    state[i] = ts;
+    const bull = ts === 1, bear = ts === -1;
+
+    // entries — alternate directions
+    const nb = rd && upd && xOver(c, u1, i) && em !== 1;
+    const ns = rd && upd && xUnder(c, l1, i) && em !== -1;
+    if (nb) em = 1; else if (ns) em = -1;
+    if (nb){
+      sig.push({ i, src:'VWB', text:'Up 價格上穿內通道', col:p.bullColor });
+      if (p.showEntries) ev.push({ i, y:l1[i] - atr[i] * 0.3 + atr[i] * p.buyOffset, shape:'labelUp', text:'Up', col:p.bullColor, tcol:'#000', size:1 });
+    }
+    if (ns){
+      sig.push({ i, src:'VWB', text:'Down 價格下穿內通道', col:p.bearColor });
+      if (p.showEntries) ev.push({ i, y:u1[i] + atr[i] * 0.3 + atr[i] * p.sellOffset, shape:'labelDown', text:'Down', col:p.bearColor, tcol:'#fff', size:1 });
+    }
+
+    // Z distance
+    const zr = !isNaN(dist[i]) && !isNaN(dMean[i]) && !isNaN(dSD[i]); zReady[i] = zr ? 1 : 0;
+    if (zr) z[i] = dSD[i] > 0 ? (dist[i] - dMean[i]) / dSD[i] : 0;
+
+    // TP once per RSI excursion
+    const slope = i > 0 ? rE[i] - rE[i - 1] : NaN;
+    const hc = rd && zr && bull && z[i] > p.tpThreshold && rE[i] > p.tpHigh && slope < 0;
+    const lc = rd && zr && bear && z[i] < -p.tpThreshold && rE[i] < p.tpLow && slope > 0;
+    const htp = upd && canH && hc, ltp = upd && canL && lc;
+    if (upd){
+      if (htp) canH = false; else if (rE[i] <= p.tpHigh) canH = true;
+      if (ltp) canL = false; else if (rE[i] >= p.tpLow) canL = true;
+    }
+    if (htp){
+      sig.push({ i, src:'VWB', text:'多方 TP 動能降溫', col:p.bearColor });
+      if (p.showTPLabels) ev.push({ i, y:h[i] + atr[i] * 0.3, shape:'labelDown', text:'TP', col:p.bearColor, tcol:'#fff', size:0.8 });
+      if (p.showTPArrows) ev.push({ i, y:h[i] + mATR[i] / 2, shape:'arrowDown', col:p.bearColor, size:1 });
+    }
+    if (ltp){
+      sig.push({ i, src:'VWB', text:'空方 TP 動能降溫', col:p.bullColor });
+      if (p.showTPLabels) ev.push({ i, y:l[i] - atr[i] * 0.3, shape:'labelUp', text:'TP', col:p.bullColor, tcol:'#000', size:0.8 });
+      if (p.showTPArrows) ev.push({ i, y:l[i] - mATR[i] / 2, shape:'arrowUp', col:p.bullColor, size:1 });
+    }
+
+    // BB — wick touches active band and closes back inside, shared cooldown
+    const bt = rd && bull && l[i] <= l1[i] && c[i] > l1[i];
+    const st = rd && bear && h[i] >= u1[i] && c[i] < u1[i];
+    const allowed = isNaN(lastBB) || i - lastBB > p.bbCooldown;
+    const bbB = upd && allowed && bt, bbS = upd && allowed && st;
+    if (bbB || bbS) lastBB = i;
+    if (bbB){
+      sig.push({ i, src:'VWB', text:'多方 BB 回測下通道收回', col:p.bullColor });
+      if (p.showBBLabels) ev.push({ i, y:l[i] - atr[i] * 0.2, shape:'labelUp', text:'BB', col:p.bullColor, tcol:'#000', size:0.8 });
+      if (p.showBBDots) ev.push({ i, y:l[i] - mATR[i] / 2, shape:'circle', col:p.bullColor, size:0.8 });
+    }
+    if (bbS){
+      sig.push({ i, src:'VWB', text:'空方 BB 回測上通道收回', col:p.bearColor });
+      if (p.showBBLabels) ev.push({ i, y:h[i] + atr[i] * 0.2, shape:'labelDown', text:'BB', col:p.bearColor, tcol:'#fff', size:0.8 });
+      if (p.showBBDots) ev.push({ i, y:h[i] + mATR[i] / 2, shape:'circle', col:p.bearColor, size:0.8 });
+    }
+  }
+  return { trend, volOK, atr, u1, l1, u3, l3, u6, l6, u9, l9, ready, state, z, zReady, ev, sig };
+}
+
+function calcLX(B, p){
+  const n = B.n, O = B.o, H = B.h, L = B.l, C = B.c;
+  const hv = (a, N) => { const o = nanArr(n); for (let i = 0; i < n; i++){ const v = hhv(a, N, i); o[i] = v === -Infinity ? NaN : v; } return o; };
+  const lv = (a, N) => { const o = nanArr(n); for (let i = 0; i < n; i++){ const v = llv(a, N, i); o[i] = v === Infinity ? NaN : v; } return o; };
+  const V1 = sma(hv(H, 485), 17), V2 = sma(hv(H, 222), 17), V3 = sma(hv(H, 96), 17), V4 = sma(lv(L, 485), 17), V5 = sma(lv(L, 222), 17), V6 = sma(lv(L, 96), 17);
+  const t7 = nanArr(n), t8 = nanArr(n), t9 = nanArr(n);
+  for (let i = 0; i < n; i++){ t7[i] = (V4[i] * .96 + V5[i] * .96 + V6[i] * .96 + V1[i] * .558 + V2[i] * .558 + V3[i] * .558) / 6; t8[i] = (V4[i] * 1.25 + V5[i] * 1.23 + V6[i] * 1.2 + V1[i] * .55 + V2[i] * .55 + V3[i] * .65) / 6; t9[i] = (V4[i] * 1.3 + V5[i] * 1.3 + V6[i] * 1.3 + V1[i] * .68 + V2[i] * .68 + V3[i] * .68) / 6; }
+  const V7 = sma(t7, 17), V8 = sma(t8, 17), V9 = sma(t9, 17), ta = nanArr(n); for (let i = 0; i < n; i++) ta[i] = (V7[i] * 3 + V8[i] * 2 + V9[i]) / 6 * 1.738;
+  const VB = sma(ta, 17), dA = nanArr(n), dU = nanArr(n); for (let i = 1; i < n; i++){ const d = L[i] - L[i - 1]; dA[i] = Math.abs(d); dU[i] = Math.max(d, 0); }
+  const sa = tdxSMA(dA, 3, 1), su = tdxSMA(dU, 3, 1), vf0 = nanArr(n);
+  for (let i = 0; i < n; i++){ const ve = su[i] > 0 ? sa[i] / su[i] * 100 : 0; vf0[i] = C[i] * 1.35 <= VB[i] ? ve * 10 : ve / 10; }
+  const VF = sma(vf0, 3), V10 = lv(L, 30), V11 = hv(VF, 30), sraw = nanArr(n); for (let i = 0; i < n; i++) sraw[i] = L[i] <= V10[i] ? (VF[i] + V11[i] * 2) / 2 : 0;
+  const SS = sma(sraw, 3), m5 = sma(C, 5), m10 = sma(C, 10);
+  const ev = [], sig = [], main = [], tag = new Array(n).fill(null); let lb = -99, lend = -99, lch = -99, ldd = -99, pk = 0;
+  for (let i = 1; i < n; i++){
+    const s0 = isNaN(SS[i]) || SS[i] < 1e-6 ? 0 : SS[i], s1 = isNaN(SS[i - 1]) || SS[i - 1] < 1e-6 ? 0 : SS[i - 1];   // 移動平均的浮點殘差當 0
+    if (s0 > 0) pk = Math.max(s1 > 0 ? pk : 0, s0);
+    if (s0 === 0 && s1 > 0) lend = i;
+    const j = i - 1; if ((m5[j] - C[j]) / C[j] > 0.04 && (m10[j] - m5[j]) / m5[j] > 0.04) lch = i;
+    if (C[i] < 0.85 * hhv(H, 20, i)) ldd = i;
+    if (i - lend < 3 && C[i] > H[i - 1] && i - lb > 10){
+      lb = i; const dtc = (C[i] - O[i]) / (2 * (H[i] - L[i]) + Math.abs(C[i] - O[i]) + 0.0003), ch = i - lch < 10;
+      const s2 = ch && dtc > p.buyMin, s1b = ch || i - ldd < 10, t = s2 ? '真龍★★' : s1b ? '尋龍底★' : '龍穴', col = s2 ? p.cBot2 : p.cBot;
+      (tag[i] = tag[i] || []).push([t, col]); sig.push({ i, src:'尋龍底', text:t + (s2 ? '（深跌後龍穴結束、主動買盤強）' : s1b ? '（深跌後龍穴結束）' : '（30 日低點守住）'), col });
+      if (p.showBot && (s1b || !p.onlyStar)) ev.push({ i, y:-Infinity, shape:'labelUp', dy:4, text:t, col, tcol:'#fff', size:s2 ? 1.05 : s1b ? 0.95 : 0.8 });
+      if (p.mainBot && s1b) main.push({ i, text:t, col });
+    }
+  }
+  return { SS, VB, tag, ev, sig, main };
+}
+
+function calcMWR(B, p){
+  const n = B.n, C = B.c, H = B.h, L = B.l, O = B.o;
+  const dD = nanArr(n), e12 = tdxEMA(C, 12), e26 = tdxEMA(C, 26); for (let i = 0; i < n; i++) dD[i] = e12[i] - e26[i];
+  const eD = tdxEMA(dD, 9), M = nanArr(n); for (let i = 0; i < n; i++) M[i] = 2 * (dD[i] - eD[i]);
+  const day = i => Math.floor(B.t[i] / 86400000);
+  const [dW, eW] = B.iv === 'W' || B.iv === 'M' ? [dD, eD] : mwrTF(B, i => Math.floor((day(i) + 3) / 7));
+  const [dM, eM] = B.iv === 'M' ? [dD, eD] : mwrTF(B, i => String(B.d[i]).slice(0, 7));
+  const N = 250, z = (dif, dea) => { const h = nanArr(n); for (let i = 0; i < n; i++) h[i] = (dif[i] - dea[i]) / C[i] * 100;
+    const o = nanArr(n); let s = 0, s2 = 0, m = 0;
+    for (let i = 0; i < n; i++){ const x = h[i]; if (!isNaN(x)){ s += x; s2 += x * x; m++; } if (i >= N){ const y = h[i - N]; if (!isNaN(y)){ s -= y; s2 -= y * y; m--; } }
+      if (m > 40){ const sd = Math.sqrt(Math.max(1e-12, s2 / m - (s / m) ** 2)); o[i] = Math.tanh(x / sd / 1.5); } }
+    return o; };
+  const zD = z(dD, eD), zW = z(dW, eW), zM = z(dM, eM), ws = (p.wD + p.wW + p.wM) || 1, R = nanArr(n), ST = new Int8Array(n);
+  for (let i = 0; i < n; i++){
+    if (isNaN(zD[i]) || isNaN(zW[i]) || isNaN(zM[i])) continue;
+    R[i] = 100 * (p.wD * zD[i] + p.wW * zW[i] + p.wM * zM[i]) / ws;
+    const a = dD[i] > eD[i], b = dW[i] > eW[i], c = dM[i] > eM[i];
+    ST[i] = a && b && c ? 1 : !a && !b && !c ? -1 : 0;
+  }
+  const NB = Math.max(60, p.bandLen | 0), q = Math.min(30, Math.max(1, p.bandPct)) / 100;
+  const LB = rollPct(R, NB, q), UB = rollPct(R, NB, 1 - q);
+  // KD（9,3,3）給共振啟點用
+  const rsv = nanArr(n); for (let i = 0; i < n; i++){ const lo = llv(L, 9, i), hi = hhv(H, 9, i); rsv[i] = hi > lo ? (C[i] - lo) / (hi - lo) * 100 : 50; }
+  const K = tdxSMA(rsv, 3, 1), KD = tdxSMA(K, 3, 1), kd = i => K[i] > KD[i] && dD[i] > eD[i];
+  const ev = [], sig = [], main = [], tag = new Array(n).fill(null), BOT = new Uint8Array(n), TOP = new Uint8Array(n), STA = new Uint8Array(n), DIV = new Uint8Array(n);
+  const put = (i, t, c) => { (tag[i] = tag[i] || []).push([t, c]); };
+  let lastDX = -1;
+  for (let i = 1; i < n; i++){
+    if (!isNaN(LB[i - 1]) && R[i - 1] < LB[i - 1] && R[i] >= LB[i]){
+      const star = C[i] > H[i - 1]; BOT[i] = star ? 2 : 1; put(i, star ? '底★' : '底', p.cBull); sig.push({ i, src:'月週共振', text:star ? '底★（往上穿過下界、突破前高）' : '底（往上穿過下界）', col:p.cBull });
+      if (p.showBot && (star || !p.starOnly)) ev.push({ i, y:LB[i], shape:'labelUp', text:star ? '底★' : '底', col:p.cBull, tcol:'#fff', size:star ? 1 : 0.85 });
+      if (star && p.mainMarks) main.push({ i, text:'共振底★', col:p.cBull });
+    }
+    if (!isNaN(UB[i - 1]) && R[i - 1] > UB[i - 1] && R[i] <= UB[i]){
+      const star = C[i] < L[i - 1]; TOP[i] = star ? 2 : 1; put(i, star ? '頂★' : '頂', p.cBear); sig.push({ i, src:'月週共振', text:star ? '頂★（往下跌破上界、跌破前低）' : '頂（往下跌破上界）', col:p.cBear });
+      if (p.showTop && (star || !p.starOnly)) ev.push({ i, y:UB[i], shape:'labelDown', text:star ? '頂★' : '頂', col:p.cBear, tcol:'#fff', size:star ? 1 : 0.85 });
+      if (star && p.mainMarks) main.push({ i, text:'共振頂★', col:p.cBear });
+    }
+    // 共振啟點（原公式「密令」）
+    if (i >= 20){
+      let mx3 = -Infinity, mx7 = -Infinity; for (let k = i - 6; k <= i; k++){ if (M[k] > mx7) mx7 = M[k]; if (k >= i - 2 && M[k] > mx3) mx3 = M[k]; }
+      let up3 = false; for (let k = Math.max(2, i - 12); k <= i && !up3; k++) up3 = C[k] > O[k] && C[k - 1] > O[k - 1] && C[k - 2] > O[k - 2];
+      if (mx3 === mx7 && up3 && kd(i) && kd(i - 1) && kd(i - 2) && !kd(i - 3) && !(dW[i] < eW[i]) && dW[i] > dW[i - 5] && dM[i] > dM[i - 20]){
+        STA[i] = 1; put(i, '共振啟點', p.cStart); sig.push({ i, src:'月週共振', text:'共振啟點', col:p.cStart });
+        if (p.showStart) ev.push({ i, y:isNaN(R[i]) ? 0 : R[i], shape:'labelUp', text:'啟', col:p.cStart, tcol:'#fff', size:0.9 });
+      }
+    }
+    // 頂背離：日線死叉時，股價比上一次死叉高、DIF 卻比較低
+    if (dD[i - 1] > eD[i - 1] && dD[i] < eD[i]){
+      if (lastDX >= 0 && C[i] > C[lastDX] && dD[i] < dD[lastDX]){ DIV[i] = 1; put(i, '頂背離', p.cDiv); sig.push({ i, src:'月週共振', text:'頂背離', col:p.cDiv });
+        if (p.showDiv) ev.push({ i, y:isNaN(R[i]) ? 0 : R[i], shape:'labelDown', text:'背', col:p.cDiv, tcol:'#000', size:0.85 }); }
+      lastDX = i;
+    }
+  }
+  return { R, ST, LB, UB, zD, zW, zM, ev, sig, main, tag };
+}
+
+function calcBWT(B, p){
+  const n = B.n, h = Array.from(B.h), l = Array.from(B.l), c = Array.from(B.c);
+  const v = BWT.wtCalc(h, l, c, p);
+  const num = a => Float64Array.from(a, x => x === null || x === undefined ? NaN : x);
+  const wt1 = num(v.wt1), wt2 = num(v.wt2), diff = num(v.diff), step = Float64Array.from(v.step);
+  const ev = [], mk = [], tag = Array.from({ length:n }, () => []);
+  v.sig.forEach((s, i) => {
+    if (p.showDots && s.botOnly && !s.deepOnly && !isNaN(wt2[i])) ev.push({ i, y:wt2[i], shape:'circle', col:'#2ebd85', size:0.75 });
+    if (p.showDots && s.deepOnly && !isNaN(wt2[i])) ev.push({ i, y:wt2[i], shape:'circle', col:'#ffc400', size:0.85 });
+    if (p.showAce && s.aceBuy) ev.push({ i, y:Math.min(-100, isNaN(wt1[i]) ? -100 : wt1[i]), shape:'labelUp', text:'ACE BUY', col:'#ff9900', tcol:'#fff', size:0.9 });
+    if (p.showAce && s.aceSell) ev.push({ i, y:Math.max(100, isNaN(wt1[i]) ? 100 : wt1[i]), shape:'labelDown', text:'ACE SELL', col:'#9c27b0', tcol:'#fff', size:0.9 });
+    if (p.showB3 && s.b3) ev.push({ i, y:-100, shape:'labelUp', text:'B3', col:'#00a86b', tcol:'#fff', size:0.85 });
+    if (p.showB3 && s.t3) ev.push({ i, y:100, shape:'labelDown', text:'T3', col:'#e53935', tcol:'#fff', size:0.85 });
+    if (s.aceBuy) tag[i].push(['ACE BUY 王牌買點', '#ff9900']); else if (s.deep) tag[i].push(['極端超賣金叉', '#e0a800']); else if (s.bot) tag[i].push(['超賣金叉', '#2ebd85']);
+    if (s.aceSell) tag[i].push(['ACE SELL', '#9c27b0']);
+    if (s.b3) tag[i].push(['B3 三段底背離', '#00a86b']); if (s.t3) tag[i].push(['T3 三段頂背離', '#e53935']);
+    if (p.mainSig){
+      if (s.aceBuy) mk.push({ i, y:B.l[i], shape:'labelUp', text:'ACE', col:'#ff9900', tcol:'#fff', size:0.9 });
+      if (s.aceSell) mk.push({ i, y:B.h[i], shape:'labelDown', text:'ACE', col:'#9c27b0', tcol:'#fff', size:0.9 });
+      if (s.bot && !s.deep && !s.aceBuy) mk.push({ i, y:B.l[i], shape:'arrowUp', col:'#2ebd85', size:0.6 });
+      if (s.deep && !s.aceBuy) mk.push({ i, y:B.l[i], shape:'arrowUp', col:'#ffc400', size:0.8 });
+    }
+  });
+  if (p.showDiv) for (const d of v.div) if (d.v !== null) ev.push({ i:d.i, y:d.v, shape:'labelUp', text:'D', col:'#3fa9f5', tcol:'#fff', size:0.75 });
+  ev.sort((a, b) => a.i - b.i);
+  return { wt1, wt2, diff, step, legD:v.legD, legU:v.legU, ev, mk, tag };
+}
+function calcBD(B, p){
+  const n = B.n, C = B.c, H = B.h, L = B.l;
+  const pos = nanArr(n), rsv = nanArr(n);
+  for (let i = 0; i < n; i++){
+    let lo = llv(L, 34, i), hi = hhv(H, 34, i); pos[i] = hi > lo ? ((2 * C[i] + H[i] + L[i]) / 4 - lo) / (hi - lo) * 100 : 0;
+    lo = llv(L, 35, i); hi = hhv(H, 35, i); rsv[i] = hi > lo ? (C[i] - lo) / (hi - lo) * 100 : 0;
+  }
+  const K = tdxEMA(pos, 13), mix = nanArr(n); for (let i = 1; i < n; i++) mix[i] = 0.667 * K[i - 1] + 0.333 * K[i];
+  const Sg = tdxEMA(mix, 2), D3 = tdxEMA(tdxSMA(tdxSMA(rsv, 13, 1), 13, 1), 3);
+  const N = Math.max(60, p.bandLen | 0), q = Math.min(30, Math.max(1, p.bandPct)) / 100, LB = rollPct(K, N, q), UB = rollPct(K, N, 1 - q);
+  const ev = [], sig = [], main = [], tag = new Array(n).fill(null); let lb = -99, lt = -99;
+  const Vm = B.v ? sma(B.v, 20) : null;
+  for (let i = 5; i < n; i++){
+    if (isNaN(Sg[i - 1]) || isNaN(LB[i])) continue;
+    let mn = Infinity, mx = -Infinity; for (let k = i - 4; k <= i; k++){ if (K[k] < mn) mn = K[k]; if (K[k] > mx) mx = K[k]; }
+    if (K[i - 1] < Sg[i - 1] && K[i] > Sg[i] && mn < LB[i] && C[i] > H[i - 1] && i - lb > 10){
+      lb = i; (tag[i] = tag[i] || []).push(['底', p.cBot]); sig.push({ i, src:'神奇波段', text:'底', col:p.cBot });
+      if (p.showBot) ev.push({ i, y:K[i], shape:'labelUp', dy:10, text:'底', col:p.cBot, tcol:'#fff', size:0.9 });
+      if (p.mainBot) main.push({ i, text:'波段底', col:p.cBot });
+    }
+    if (K[i - 1] > Sg[i - 1] && K[i] < Sg[i] && mx > UB[i] && C[i] < L[i - 1] && i - lt > 10){
+      lt = i;
+      let star = false;
+      if (p.starTop && Vm && i >= 20 && !isNaN(Vm[i])){
+        let vx = 0; for (let k = i - 4; k <= i; k++) if (B.v[k] > vx) vx = B.v[k];
+        const rise = hhv(H, 10, i) / llv(L, 20, i) - 1;
+        star = rise * 100 > p.starRise && vx > p.starVol * Vm[i];
+      }
+      const tx = star ? '頂★' : '頂';
+      (tag[i] = tag[i] || []).push([tx, p.cTop]); sig.push({ i, src:'神奇波段', text:star ? '頂★（急漲爆量後轉弱）' : '頂', col:p.cTop });
+      if (p.showTop) ev.push({ i, y:K[i], shape:'labelDown', dy:-10, text:tx, col:p.cTop, tcol:'#fff', size:star ? 1 : 0.9 });
+      if (star ? (p.mainStar || p.mainTop) : p.mainTop) main.push({ i, text:star ? '波段頂★' : '波段頂', col:p.cTop });
+    }
+  }
+  return { K, Sg, D3, LB, UB, tag, ev, sig, main };
+}
+
+function calcBBOT(B, p){
+  const n = B.n, C = B.c, Hh = B.h, Ll = B.l, Sv = nanArr(n), bw = nanArr(n);
+  const msd = (k, i) => { let s = 0; for (let j = i - k + 1; j <= i; j++) s += C[j]; const m = s / k; let v = 0; for (let j = i - k + 1; j <= i; j++) v += (C[j] - m) ** 2; return [m, Math.sqrt(v / k)]; };
+  for (let i = 19; i < n; i++){ const [m, sd] = msd(20, i); bw[i] = m ? 4 * sd / m : NaN; }
+  for (let i = 59; i < n; i++){
+    const [m, sd] = msd(60, i), depth = sd > 0 ? Math.max(0, Math.min(3, (m - C[i]) / sd)) / 3 : 0;
+    let cnt = 0, below = 0;
+    for (let j = Math.max(19, i - 749); j <= i; j++) if (!isNaN(bw[j])){ cnt++; if (bw[j] < bw[i]) below++; }
+    if (cnt < 100) continue;
+    Sv[i] = depth * below / cnt * 100;
+  }
+  const W = new Uint8Array(n), zone = new Uint8Array(n); let last = -99;
+  for (let i = 1; i < n; i++) zone[i] = !isNaN(Sv[i]) && !isNaN(Sv[i - 1]) && Sv[i - 1] < 50 && Sv[i] >= 50 ? 1 : 0;
+  for (let i = 60; i < n; i++){
+    const hh = k => Math.max(Hh[k - 3], Hh[k - 2], Hh[k - 1]);
+    if (!(C[i] > hh(i)) || C[i - 1] > hh(i - 1) || i - last <= 20) continue;
+    let k2 = i - 10; for (let k = i - 10; k <= i; k++) if (Ll[k] < Ll[k2]) k2 = k;
+    let k1 = -1; for (let k = i - 60; k <= k2 - 6; k++) if (Sv[k] >= 50 && (k1 < 0 || Ll[k] < Ll[k1])) k1 = k;
+    if (k1 < 0 || Ll[k2] > Ll[k1] * 1.02) continue;
+    const mx = (a, b) => { let v = 0; for (let k = Math.max(0, a); k <= Math.min(n - 1, b); k++) v = Math.max(v, Sv[k] || 0); return v; };
+    if (mx(k2 - 2, k2) <= mx(k1 - 2, k1 + 2) * 0.9){ W[i] = 1; last = i; }
+  }
+  const ev = [], sig = [], main = [];
+  for (let i = 0; i < n; i++){
+    if (zone[i]){ sig.push({ i, src:'布林大底', text:'進入大底區（≥ 50）', col:p.cE }); if (p.zone) ev.push({ i, y:Sv[i] + 9, shape:'circle', col:p.cE, size:0.8 }); }
+    if (W[i]){ sig.push({ i, src:'布林大底', text:'W 底', col:p.cW }); ev.push({ i, y:Sv[i] + 6, shape:'labelUp', text:'W底', col:p.cW, tcol:'#000', size:0.85 }); if (p.mainSig) main.push({ i, text:'W底', col:p.cW }); }
+  }
+  return { S:Sv, W, zone, ev, sig, main };
+}
+
+const P = {"vwb": {"length": 50, "smoothLen": 50, "atrLen": 500, "mult1": 1, "mult3": 3, "mult6": 6, "mult9": 9, "fallbackEMA": true, "visualMode": "雲帶", "colorBars": true, "showOuter": true, "cloudAlpha": 85, "trendWidth": 4, "bullColor": "#5CF0D7", "bearColor": "#B32AC3", "neutralColor": "#808080", "bandFollow": true, "trendBull": "#5CF0D7", "trendBear": "#B32AC3", "bandBull": "#5CF0D7", "bandBear": "#B32AC3", "outerBull": "#5CF0D7", "outerBear": "#B32AC3", "bandWidth": 2, "outerWidth": 1, "outerLineAlpha": 20, "outerCloudAlpha": 85, "closeOnly": true, "showEntries": true, "buyOffset": 0, "sellOffset": 0, "showTPLabels": true, "showTPArrows": true, "tpThreshold": 0.5, "tpHigh": 63, "tpLow": 37, "showBBLabels": true, "showBBDots": true, "bbCooldown": 5}, "lx": {"showSS": true, "showBot": true, "onlyStar": false, "buyMin": 0.25, "mainBot": true, "cY": "#ffd600", "cG": "#00e676", "cR": "#ff1744", "cBot": "#ff1744", "cBot2": "#ff9100"}, "mwr": {"wD": 1, "wW": 1, "wM": 1, "bandLen": 250, "bandPct": 10, "starOnly": false, "showBot": true, "showTop": true, "showStart": true, "showDiv": true, "mainMarks": false, "cBull": "#ff1744", "cBear": "#00c853", "cMix": "#9e9e9e", "cBand": "#40c4ff", "cStart": "#ff6d00", "cDiv": "#00e5ff"}, "bwt": {"n1": 10, "n2": 21, "sigLen": 4, "ob1": 53, "ob2": 60, "os1": -53, "os2": -60, "showDiv": true, "divPiv": 5, "pivLen": 5, "trendLen": 60, "rsiLen": 14, "showUp": true, "showStep": true, "showBg": true, "showDots": true, "showAce": true, "showB3": true, "mainSig": false, "c1": "#2ebd85", "w1": 2, "c2": "#f6465d", "w2": 1, "stepW": 2}, "bd": {"showBand": true, "bandLen": 250, "bandPct": 10, "showFixed": true, "showBot": true, "showTop": true, "mainBot": true, "mainTop": false, "starTop": true, "mainStar": true, "starRise": 15, "starVol": 2, "showLong": true, "cUp": "#ff1744", "cDn": "#00c853", "cLongUp": "#2979ff", "cLongDn": "#ff8f00", "cBand": "#b388ff", "cBot": "#ff1744", "cTop": "#00a152"}, "bbot": {"mainSig": true, "zone": true, "cE": "#ffca28", "cW": "#ff9800"}};
+return { calcVWB, calcLX, calcMWR, calcBWT, calcBD, calcBBOT, BWT, P };
+})();
+
+// 把 K 棒轉成戰神看盤原算法要的格式
+function zbOf(bars, iv){ const n = bars.length, A = { n, o:new Float64Array(n), h:new Float64Array(n), l:new Float64Array(n), c:new Float64Array(n), v:new Float64Array(n), vraw:new Float64Array(n), t:new Float64Array(n), d:new Array(n), conf:new Uint8Array(n).fill(1), iv };
+  bars.forEach((b, i) => { A.o[i] = b.open; A.h[i] = b.high; A.l[i] = b.low; A.c[i] = b.close; A.v[i] = A.vraw[i] = b.vol || 0; A.t[i] = b.time * 1000; A.d[i] = b.d || new Date(b.time * 1000).toISOString().slice(0, 10); }); return A; }
+
 const MVX = (() => {
   const tanh = x => { const c = Math.max(-5, Math.min(5, x)), e = Math.exp(2 * c); return (e - 1) / (e + 1); };
   function ss(src, len){ const a1 = Math.exp(-1.414 * Math.PI / len), b1 = 2 * a1 * Math.cos(1.414 * Math.PI / len), c2 = b1, c3 = -a1 * a1, c1 = 1 - c2 - c3, o = new Array(src.length).fill(NaN);
@@ -602,6 +1141,7 @@ function compute(){
   const g = CFG.big, mb = ok && UI.on.big ? memo('big', [g.tf, g.half, g.inDev, g.outDev, g.price, mc.sig], () => S.htf ? calcBig(B, S.htf, g, R.cg) : { err:'這個週期沒有更大一級的 K 棒' }) : null; R.big = mb && mb.v;
   if (ok && UI.on.hw) R.hw = memo('hw', CFG.hw, () => calcHW(arr(), CFG.hw)).v;
   if (ok && UI.on.sup) R.sup = memo('sup', CFG.sup, () => calcSup(arr(), CFG.sup)).v;
+  if (B.length > 80 && UI.on.bb) R.bb = memo('bb', [], () => ZS.calcBBOT(zbOf(B, S.iv), ZS.P.bbot)).v;
   if (B.length > 40 && UI.on.bd) R.bd = memo('bd', [CFG.bd.bandLen, CFG.bd.bandPct, CFG.bd.starTop, CFG.bd.starRise, CFG.bd.starVol], () => SUBX.calcBD(arr(), CFG.bd)).v;
   S.R = R;
   // 共振區（每根 1＝底部、2＝頂部）和大通道方框段落：一次算好，捲動時只要畫
@@ -615,7 +1155,7 @@ function zoneOf(i){ const z = S.Z && S.Z.zone[i]; return z === 1 ? 'bot' : z ===
 
 /* ═════════ 圖表 ═════════ */
 const COL = { up:'#e03a3e', dn:'#11995a', tma:'#e2ad00', tmaMid:'#c59200', live:'#29a6f0', gold:'#c8961e', hw1:'rgba(10,159,178,.85)', hw2:'rgba(214,79,92,.4)', hw3:'rgba(182,52,67,.7)', supU:'rgba(224,58,62,.7)', supD:'rgba(17,153,90,.75)' };
-let chart, sub, sC, sV, L = {}, fillCv, subCv, hot = null, rangeSync = false, fillRaf = 0;
+let chart, sub, sub2, sC, sV, L = {}, fillCv, subCv, sub2Cv, hot = null, rangeSync = false, fillRaf = 0;
 const chartOpts = () => ({ autoSize:true, layout:{ background:{ type:'solid', color:'transparent' }, textColor:'#6b7486', fontFamily:getComputedStyle(document.body).fontFamily, fontSize:11 },
   grid:{ vertLines:{ color:'rgba(30,40,60,.045)' }, horzLines:{ color:'rgba(30,40,60,.06)' } }, crosshair:{ mode:0, vertLine:{ color:'rgba(40,50,70,.35)', labelBackgroundColor:'#2c3446' }, horzLine:{ color:'rgba(40,50,70,.35)', labelBackgroundColor:'#2c3446' } },
   rightPriceScale:{ borderColor:'#e7e9ee', minimumWidth:68 }, timeScale:{ borderColor:'#e7e9ee', rightOffset:6, barSpacing:7 }, handleScroll:{ vertTouchDrag:false }, kineticScroll:{ touch:true, mouse:false },
@@ -647,9 +1187,17 @@ function initCharts(){
   L.bSg = sl({ color:'rgba(120,130,150,.35)' }); L.bD3 = sl({ lineWidth:1 }); L.bK = sl({ lineWidth:2, lastValueVisible:true, crosshairMarkerVisible:true });
   for (const [v, c, s] of [[80, 'rgba(214,51,108,.45)', 2], [50, 'rgba(100,110,130,.4)', 0], [20, 'rgba(17,153,90,.5)', 2]]) L.bK.createPriceLine({ price:v, color:c, lineWidth:1, lineStyle:s, axisLabelVisible:true, title:'' });
   // 同步捲動、十字線
-  const sync = (src, dst) => src.timeScale().subscribeVisibleLogicalRangeChange(r => { reqFill(); if (rangeSync || !r) return; rangeSync = true; try { dst.timeScale().setVisibleLogicalRange(r); } finally { rangeSync = false; } });
-  sync(chart, sub); sync(sub, chart);
-  for (const [c, e] of [[chart, el], [sub, sel]]){ e.addEventListener('pointerenter', () => hot = c); e.addEventListener('touchstart', () => hot = c, { passive:true }); new ResizeObserver(en => { for (const x of en) BOX.set(x.target, [x.contentRect.width, x.contentRect.height]); reqFill(); }).observe(e); }
+  // 布林大底副圖
+  const sel2 = $('cSub2'), O2 = chartOpts(); O2.rightPriceScale.scaleMargins = { top:0.1, bottom:0.08 }; O2.timeScale.visible = false;
+  sub2 = LightweightCharts.createChart(sel2, O2); sub2Cv = overlay(sel2); sub2.applyOptions({ localization:{ priceFormatter:v => v.toFixed(0) } });
+  L.bbS = sub2.addLineSeries({ priceLineVisible:false, lastValueVisible:true, crosshairMarkerVisible:true, lineWidth:2, autoscaleInfoProvider:() => ({ priceRange:{ minValue:0, maxValue:100 } }) });
+  L.bbS.createPriceLine({ price:50, color:'rgba(124,77,255,.55)', lineWidth:1, lineStyle:2, axisLabelVisible:true, title:'' });
+  L.bbS.createPriceLine({ price:0, color:'rgba(100,110,130,.3)', lineWidth:1, lineStyle:0, axisLabelVisible:false, title:'' });
+  // 同步捲動：任何一張動，另外兩張跟著動
+  const CH = [chart, sub, sub2];
+  for (const c of CH) c.timeScale().subscribeVisibleLogicalRangeChange(r => { reqFill(); if (rangeSync || !r) return; rangeSync = true; try { for (const o of CH) if (o !== c) o.timeScale().setVisibleLogicalRange(r); } finally { rangeSync = false; } });
+  sub2.subscribeCrosshairMove(p => { if (hot === sub2) xMove(p && p.time != null ? idxOf(p.time) : -1, sub2); });
+  for (const [c, e] of [[chart, el], [sub, sel], [sub2, sel2]]){ e.addEventListener('pointerenter', () => hot = c); e.addEventListener('touchstart', () => hot = c, { passive:true }); new ResizeObserver(en => { for (const x of en) BOX.set(x.target, [x.contentRect.width, x.contentRect.height]); reqFill(); }).observe(e); }
   chart.subscribeCrosshairMove(p => { if (hot === chart) xMove(p && p.time != null ? idxOf(p.time) : -1, chart); });
   sub.subscribeCrosshairMove(p => { if (hot === sub) xMove(p && p.time != null ? idxOf(p.time) : -1, sub); });
 }
@@ -658,6 +1206,7 @@ let xRaf = 0, xArg = null;
 function xMove(i, src){ xArg = [i, src]; if (xRaf) return; xRaf = requestAnimationFrame(() => { xRaf = 0; const [k, s] = xArg, b = S.bars[k];
   { const li = k >= 0 ? k : S.bars.length - 1; if (li !== xMove.li){ xMove.li = li; legend(li); } }
   if (s !== chart){ if (b) chart.setCrosshairPosition(b.close, b.time, sC); else chart.clearCrosshairPosition(); }
+  if (s !== sub2 && UI.on.bb && S.R.bb){ const v = b ? S.R.bb.S[k] : NaN; if (b && isFinite(v)) sub2.setCrosshairPosition(v, b.time, L.bbS); else sub2.clearCrosshairPosition(); }
   if (s !== sub && UI.on.bd && S.R.bd){ const v = b ? S.R.bd.K[k] : NaN; if (b && isFinite(v)) sub.setCrosshairPosition(v, b.time, L.bK); else sub.clearCrosshairPosition(); } }); }
 
 function draw(fit){
@@ -693,8 +1242,12 @@ function draw(fit){
     L.bD3.setData(CFG.bd.long ? B.map((b, i) => isFinite(bd.D3[i]) ? { time:b.time, value:bd.D3[i], color:i && bd.D3[i] >= bd.D3[i - 1] ? '#3b7ddd' : '#e8952e' } : wsp(b)) : B.map(wsp));
     L.bK.setMarkers(CFG.bd.sig ? bd.sig.map(s => s.bot ? { time:B[s.i].time, position:'belowBar', shape:'circle', color:COL.dn, text:'底', size:0.6 } : { time:B[s.i].time, position:'aboveBar', shape:'circle', color:COL.up, text:s.star ? '頂★' : '頂', size:0.6 }) : []);
   } else { L.bK.__l = ''; for (const k of ['bSg', 'bD3', 'bK']) L[k].setData(B.map(wsp)); L.bK.setMarkers([]); }
+  const bb = UI.on.bb ? R.bb : null; $('cSub2').hidden = !UI.on.bb;
+  if (!same(L.bbS, bb)){ if (bb){ L.bbS.setData(B.map((b, i) => isFinite(bb.S[i]) ? { time:b.time, value:bb.S[i], color:bb.S[i] >= 50 ? '#7c4dff' : 'rgba(124,77,255,.45)' } : wsp(b)));
+      const m2 = []; for (let i = 0; i < n; i++){ if (bb.zone[i]) m2.push({ time:B[i].time, position:'aboveBar', shape:'circle', color:'#7c4dff', size:0.5 }); if (bb.W[i]) m2.push({ time:B[i].time, position:'aboveBar', shape:'arrowUp', color:'#11995a', text:'W底', size:0.8 }); }
+      L.bbS.setMarkers(m2); } else { L.bbS.setData(B.map(wsp)); L.bbS.setMarkers([]); } }
   chart.applyOptions({ timeScale:{ timeVisible:isIntra(S.iv), secondsVisible:false } });
-  if (fit && n){ const vis = Math.round((isIntra(S.iv) ? 160 : S.iv === 'D' ? 170 : 140) * (innerWidth < 760 ? 0.5 : 1)); const r = { from:Math.max(0, n - vis), to:n + 5 }; chart.timeScale().setVisibleLogicalRange(r); sub.timeScale().setVisibleLogicalRange(r); }
+  if (fit && n){ const vis = Math.round((isIntra(S.iv) ? 160 : S.iv === 'D' ? 170 : 140) * (innerWidth < 760 ? 0.5 : 1)); const r = { from:Math.max(0, n - vis), to:n + 5 }; chart.timeScale().setVisibleLogicalRange(r); sub.timeScale().setVisibleLogicalRange(r); sub2.timeScale().setVisibleLogicalRange(r); }
   xMove.li = n - 1; legend(n - 1); dash(); reqFill();
 }
 
@@ -702,7 +1255,7 @@ function reqFill(){ if (!fillRaf) fillRaf = requestAnimationFrame(() => { fillRa
 let lastPW = 0;
 function drawFill(){
   if (!chart) return;
-  { const w = chart.priceScale('right').width(); if (w && w !== lastPW){ lastPW = w; sub.applyOptions({ rightPriceScale:{ minimumWidth:w } }); } }
+  { const w = chart.priceScale('right').width(); if (w && w !== lastPW){ lastPW = w; sub.applyOptions({ rightPriceScale:{ minimumWidth:w } }); sub2.applyOptions({ rightPriceScale:{ minimumWidth:w } }); } }
   const { g } = prepCv(fillCv, chart, $('cMain')), B = S.bars, R = S.R, r = chart.timeScale().getVisibleLogicalRange(), fa = UI.fa / 100;
   if (B.length && r){
     const i0 = Math.max(0, Math.floor(r.from) - 1), i1 = Math.min(B.length - 1, Math.ceil(r.to) + 1), ts = chart.timeScale(), X = i => ts.logicalToCoordinate(i), Y = v => sC.priceToCoordinate(v), bw = Math.max(1, ts.options().barSpacing);
@@ -752,6 +1305,8 @@ function drawFill(){
   if (UI.on.bd && S.R.bd && B.length){ const { g: h, W } = prepCv(subCv, sub, $('cSub')), y = v => L.bK.priceToCoordinate(v);
     const hb = (a, b, col) => { const ya = y(a), yb = y(b); if (ya == null || yb == null) return; h.fillStyle = col; h.fillRect(0, Math.min(ya, yb), W, Math.abs(yb - ya)); };
     hb(80, 110, 'rgba(214,51,108,.05)'); hb(-10, 20, 'rgba(17,153,90,.06)'); }
+  if (UI.on.bb && S.R.bb && B.length){ const { g: h, W } = prepCv(sub2Cv, sub2, $('cSub2')), ya = L.bbS.priceToCoordinate(105), yb = L.bbS.priceToCoordinate(50);
+    if (ya != null && yb != null){ h.fillStyle = 'rgba(124,77,255,.06)'; h.fillRect(0, Math.min(ya, yb), W, Math.abs(yb - ya)); } }
 }
 
 /* ═════════ 圖例、儀表 ═════════ */
@@ -765,6 +1320,7 @@ function legend(i){
   const z = zoneOf(i); if (z) h += '<span class="k" style="color:' + (z === 'bot' ? 'var(--cyan)' : 'var(--rose)') + ';font-weight:700">' + (z === 'bot' ? '● 共振底部區' : '● 共振頂部區') + '</span>';
   const hw = R.hw; if (UI.on.hw && hw && !hw.err && isFinite(hw.ups[0][i])) h += K(COL.hw1, 'Highway ' + fmtP(hw.dns[0][i]) + '～' + fmtP(hw.ups[0][i]));
   $('lgMain').innerHTML = h;
+  const bb = R.bb; $('lgSub2').innerHTML = UI.on.bb && bb ? '<b>布林大底</b>　' + K('#7c4dff', '大底能量 ' + fmt(bb.S[i], 1)) + (bb.S[i] >= 50 ? '<span class="k" style="color:#7c4dff;font-weight:700">大底區</span>' : '') + (bb.W[i] ? '<span class="k" style="color:var(--down);font-weight:700">W 底</span>' : '') : '';
   const bd = R.bd; $('lgSub').innerHTML = UI.on.bd && bd ? '<b>神奇波段</b>　' + K(bd.K[i] >= bd.Sg[i] ? COL.up : COL.dn, '短波 ' + fmt(bd.K[i], 1)) + (CFG.bd.long ? K(i && bd.D3[i] >= bd.D3[i - 1] ? '#3b7ddd' : '#e8952e', '長波 ' + fmt(bd.D3[i], 1)) : '') + (bd.K[i] < 20 ? '<span class="k" style="color:var(--down);font-weight:600">低檔</span>' : bd.K[i] > 80 ? '<span class="k" style="color:var(--up);font-weight:600">高檔</span>' : '') : '';
 }
 function st(t, v, e, cls){ return '<div class="st ' + (cls || '') + '"><span>' + t + '</span><b>' + v + '</b><em>' + (e || '&nbsp;') + '</em></div>'; }
@@ -789,6 +1345,7 @@ function dash(){
       out.push(st('大通道（' + IVN[bigTf(S.iv)] + '）', isFinite(p) ? p.toFixed(0) + '%' : '—', zt, zt === '下方區' ? 'go' : '')); } }
   if (UI.on.big && UI.on.tma && G && !G.err){ const z = zoneOf(e); let lr = null; for (const r of G.res) if (r.buy) lr = r;
     out.push(st('雙通道共振', z === 'bot' ? '底部區' : z === 'top' ? '頂部區' : '沒有', lr ? '上次共振買 ' + tLabel(B[lr.i].time, S.iv).replace(/^\d{4}-/, '') : '還沒有共振買', z === 'bot' ? 'cy' : z === 'top' ? 'ro' : '')); }
+  const bb = R.bb; if (UI.on.bb && bb && isFinite(bb.S[e])){ let lw = -1; for (let i = e; i >= Math.max(0, e - 60); i--) if (bb.W[i]){ lw = i; break; } out.push(st('布林大底', fmt(bb.S[e], 0), bb.S[e] >= 50 ? '大底區' : lw >= 0 ? 'W 底 ' + (e - lw) + ' 根前' : '還沒到大底區', bb.S[e] >= 50 || lw >= 0 ? 'cy' : '')); }
   const bd = R.bd; if (UI.on.bd && bd){ const k = bd.K[e]; out.push(st('神奇波段短波', fmt(k, 1), k < 20 ? '低檔' : k > 80 ? '高檔' : k >= bd.Sg[e] ? '往上' : '往下', k < 20 ? 'cy' : k > 80 ? 'ro' : '')); }
   const hw = R.hw; if (UI.on.hw && hw && !hw.err && isFinite(hw.ups[0][e])){ const c = b.close, t = c >= hw.ups[2][e] ? '高於第三層' : c >= hw.ups[0][e] ? '上方壓力區' : c <= hw.dns[2][e] ? '低於第三層' : c <= hw.dns[0][e] ? '下方支撐區' : '中間區'; out.push(st('Highway', t.replace(/區$/, ''), t.endsWith('區') ? '收盤在' + t : '少見的極端位置', /下方|低於/.test(t) ? 'cy' : /上方|高於/.test(t) ? 'ro' : '')); }
   $('stats').innerHTML = out.join('');
@@ -911,16 +1468,20 @@ $('setBody').addEventListener('change', e => { const el = e.target, g = el.datas
   CFG[g][k] = v; saveCfg(); if (g === 'big' && k === 'tf') load(S.id, false); else refresh(false); if (g === 'big') { $('bigSty').value = CFG.big.style; reqFill(); } });
 
 /* ═════════ 選股 ═════════ */
-const SC = Object.assign({ cond:'hw', iv:'D', k:20, nRes:3, uni:'stock', minAmt:5, minPx:3, nI:40, hd:'l1', hn:2, hk:0, mvTh:-100 }, LS.get('usp:scOpt', {}));
+const SC = Object.assign({ cond:'hw', iv:'D', k:20, nRes:3, uni:'stock', minAmt:5, minPx:3, nI:40, hd:'l1', hn:2, hk:0, mvTh:-100, dgG:'3', dgT:'one', jwN:'3', jwB:'l6', vbN:false, zn:3 }, LS.get('usp:scOpt', {}));
 const scanSt = { run:false, stop:false };
-const CONDN = { hw:'跌破黃軌＋碰 Highway 下方區', cg1:'TMA+CG 跌出下緣第一根', mv:'MACD-V 悲觀區', fb:'黃色通道首次跌破', res:'大通道共振底部', rbuy:'共振買' };
+const CONDN = { dg:'獨孤九劍', jw:'絕望點', vwb:'VWB 通道底', hw:'跌破黃軌＋碰 Highway 下方區', cg1:'TMA+CG 跌出下緣第一根', mv:'MACD-V 悲觀區', fb:'黃色通道首次跌破', res:'大通道共振底部', rbuy:'共振買' };
 function scSync(){ for (const [box, key] of [['scCond', 'cond'], ['scIv', 'iv'], ['scUni', 'uni']]) for (const b of $(box).querySelectorAll('button')) b.classList.toggle('on', b.dataset.v === SC[key]);
   $('scK').value = SC.k; $('scN').value = SC.nRes; $('scAmt').value = SC.minAmt; $('scPx').value = SC.minPx; $('scMv').value = SC.mvTh; $('rowMv').hidden = SC.cond !== 'mv'; $('scNI').value = SC.nI;
   $('scHd').value = SC.hd; $('scHn').value = SC.hn; $('scHk').value = SC.hk; for (const r of ['rowHd', 'rowHk']) $(r).hidden = SC.cond !== 'hw'; $('rowHn').hidden = SC.cond !== 'hw' && SC.cond !== 'cg1';
+  $('scDgG').value = SC.dgG; $('scDgT').value = SC.dgT; $('scJwN').value = SC.jwN; $('scJwB').value = SC.jwB; $('scVbN').checked = !!SC.vbN; $('scZn').value = SC.zn;
+  $('rowDg').hidden = $('rowDgT').hidden = SC.cond !== 'dg'; $('rowJw').hidden = $('rowJwB').hidden = SC.cond !== 'jw'; $('rowVb').hidden = SC.cond !== 'vwb'; $('rowZn').hidden = SC.cond !== 'jw' && SC.cond !== 'vwb';
   $('rowK').hidden = SC.cond !== 'fb'; $('rowN').hidden = SC.cond !== 'rbuy'; $('rowI').hidden = !isIntra(SC.iv); }
 for (const [box, key] of [['scCond', 'cond'], ['scIv', 'iv'], ['scUni', 'uni']]) $(box).onclick = e => { const b = e.target.closest('button'); if (!b || scanSt.run) return; SC[key] = b.dataset.v; LS.set('usp:scOpt', SC); scSync(); };
 $('scHd').onchange = e => { SC.hd = e.target.value; LS.set('usp:scOpt', SC); };
-for (const [id, key] of [['scHn', 'hn'], ['scHk', 'hk'], ['scK', 'k'], ['scN', 'nRes'], ['scAmt', 'minAmt'], ['scPx', 'minPx'], ['scMv', 'mvTh'], ['scNI', 'nI']]) $(id).onchange = e => { const v = parseFloat(e.target.value); if (isFinite(v)) SC[key] = Math.max(e.target.min === '' ? -1e9 : +e.target.min, Math.min(e.target.max === '' ? 1e9 : +e.target.max, v)); LS.set('usp:scOpt', SC); scSync(); };
+for (const [id, key] of [['scDgG', 'dgG'], ['scDgT', 'dgT'], ['scJwN', 'jwN'], ['scJwB', 'jwB']]) $(id).onchange = e => { SC[key] = e.target.value; LS.set('usp:scOpt', SC); };
+$('scVbN').onchange = e => { SC.vbN = e.target.checked; LS.set('usp:scOpt', SC); };
+for (const [id, key] of [['scZn', 'zn'], ['scHn', 'hn'], ['scHk', 'hk'], ['scK', 'k'], ['scN', 'nRes'], ['scAmt', 'minAmt'], ['scPx', 'minPx'], ['scMv', 'mvTh'], ['scNI', 'nI']]) $(id).onchange = e => { const v = parseFloat(e.target.value); if (isFinite(v)) SC[key] = Math.max(e.target.min === '' ? -1e9 : +e.target.min, Math.min(e.target.max === '' ? 1e9 : +e.target.max, v)); LS.set('usp:scOpt', SC); scSync(); };
 $('scStop').onclick = () => { scanSt.stop = true; $('scStat').textContent = '正在停止…'; };
 $('scGo').onclick = () => scanRun();
 const scBar = (k, t) => $('scBar').style.width = (t ? Math.min(100, k / t * 100) : 0) + '%';
@@ -961,7 +1522,39 @@ function closedOnly(bars, iv){ if (!bars.length) return bars; const now = tpNow(
   else if (iv === 'W') open = b.k === aggKey('W')(now.date) && now.dow >= 1 && now.dow <= 5 && !(now.dow === 5 && now.mins >= 965);
   else open = b.k === aggKey(iv)(now.date);
   return open ? bars.slice(0, -1) : bars; }
-function scanEval(bars, htf){
+const ZSC = { dg:1, jw:1, vwb:1 }, DGW = { D:5, W:2, M:1 }, DGN = { 3:'三劍★', 2:'三劍', 1:'兩劍' };
+// 獨孤九劍：某個週期最近幾根（日 5、週 2、月 1）裡，三劍各自有沒有亮
+function dgOne(bars, iv){ const n = bars.length; if (n < 60) return null; const B = zbOf(bars, iv), w = DGW[iv] || 5, from = Math.max(1, n - w);
+  const lx = ZS.calcLX(B, ZS.P.lx), mw = ZS.calcMWR(B, ZS.P.mwr), wt = ZS.BWT.wtCalc(Array.from(B.h), Array.from(B.l), Array.from(B.c), ZS.P.bwt);
+  let iL = -1, iM = -1, iW = -1, star = false, deep = false;
+  for (let i = from; i < n; i++){ if (lx.SS[i] > 1e-6) iL = i; if (isFinite(mw.R[i]) && isFinite(mw.LB[i]) && mw.R[i] < mw.LB[i]) iM = i; const g = wt.sig[i]; if (g && (g.bot || g.deep)){ iW = i; if (g.deep) deep = true; } }
+  for (const s of lx.sig) if (s.i >= from) iL = Math.max(iL, s.i);
+  for (const s of mw.sig) if (s.i >= from && /^底/.test(s.text)){ iM = Math.max(iM, s.i); if (/★/.test(s.text)) star = true; }
+  const k = (iL >= 0) + (iM >= 0) + (iW >= 0); if (k < 2) return { g:0 };
+  return { g:k === 3 ? (B.c[n - 1] > B.h[n - 2] || star ? 3 : 2) : 1, ago:n - 1 - Math.max(iL, iM, iW), lx:iL >= 0, mw:iM >= 0, wt:iW >= 0, deep }; }
+function zsEval(bars, iv, rows){
+  const n = bars.length, b = bars[n - 1]; if (n < 60) return { kind:'short' };
+  const o = { kind:'no', t:b.time, close:b.close, k:NaN, dist:NaN };
+  if (SC.cond === 'dg'){
+    const tfs = SC.dgT === 'one' ? [iv] : ['D', 'W', 'M'], by = {}; let pass = 0, best = 0, ago = 99;
+    for (const t of tfs){ const bs = SC.dgT === 'one' ? bars : t === 'D' ? closedOnly(aggBars(rows.slice(-900), 'D'), 'D') : closedOnly(aggBars(rows, t), t); const r = dgOne(bs, t); if (!r) continue; by[t] = r;
+      if (r.g >= +SC.dgG){ pass++; best = Math.max(best, r.g); ago = Math.min(ago, r.ago); } }
+    if (!Object.keys(by).length) return { kind:'short' };
+    o.dg = by; o.g = best; o.ago = ago; o.pass = pass; if (SC.dgT === 'one' ? pass >= 1 : SC.dgT === 'multi' ? pass >= 2 : pass >= 3) o.kind = 'hit'; return o; }
+  const B = zbOf(bars, iv), v = ZS.calcVWB(B, ZS.P.vwb), L = B.l, C = B.c, look = Math.max(1, SC.zn | 0);
+  if (SC.cond === 'vwb'){ if (!v || v.error || !v.l6 || !isFinite(v.l6[n - 1]) || !isFinite(v.l9[n - 1])) return { kind:'short' };
+    let lv = 0, at = -1; for (let i = Math.max(0, n - look); i < n; i++){ if (!isFinite(v.l6[i])) continue; const s = L[i] < v.l9[i] ? 3 : L[i] <= v.l6[i] ? 2 : SC.vbN && C[i] <= v.l6[i] + 0.35 * (v.l3[i] - v.l6[i]) ? 1 : 0; if (s && s >= lv){ lv = s; at = i; } }
+    o.d6 = (C[n - 1] / v.l6[n - 1] - 1) * 100; if (lv){ o.kind = 'hit'; o.lv = lv; o.ago = n - 1 - at; o.back = C[n - 1] > v.l6[n - 1]; } return o; }
+  // 絕望點：四個條件（通道、布林、波段底看近 3 根，尋龍底看近 5 根）有 3（或 4）個同時出現
+  const bb = ZS.calcBBOT(B, ZS.P.bbot), lx = ZS.calcLX(B, ZS.P.lx), bd = ZS.calcBD(B, ZS.P.bd), band = v && !v.error ? v[SC.jwB] : null, need = +SC.jwN;
+  const A = new Uint8Array(n), Bf = new Uint8Array(n), Cf = new Uint8Array(n), Df = new Uint8Array(n);
+  for (let i = 0; i < n; i++){ if (band && band[i] > 0 && L[i] <= band[i]) A[i] = 1; if (bb.S && bb.S[i] >= 50) Bf[i] = 1; }
+  for (const s of lx.sig) if (s.i >= 0 && s.i < n) Cf[s.i] = 1; for (const s of bd.sig) if (s.i >= 0 && s.i < n && s.text === '底') Df[s.i] = 1;
+  const win = (a, i, w) => { for (let j = Math.max(0, i - w + 1); j <= i; j++) if (a[j]) return 1; return 0; }, sc = i => win(A, i, 3) + win(Bf, i, 3) + win(Cf, i, 5) + win(Df, i, 3);
+  for (let i = n - 1; i >= Math.max(1, n - look); i--){ const x = sc(i); if (x >= need && sc(i - 1) < need){ o.kind = 'hit'; o.lv = x; o.ago = n - 1 - i; o.why = ['通道', '布林', '尋龍底', '波段底'].filter((_, k) => [win(A, i, 3), win(Bf, i, 3), win(Cf, i, 5), win(Df, i, 3)][k]).join('＋'); o.t = bars[i].time; break; } }
+  if (!band || !isFinite(band[n - 1])) o.noBand = true; return o; }
+function scanEval(bars, htf, rows, iv){
+  if (ZSC[SC.cond]) return zsEval(bars, iv || 'D', rows);
   const c = CFG.tma, HL = Math.min(Math.max(5, c.half | 0) * Math.max(1, c.mult | 0), 250), need = 2 * HL + 2 * c.sm + 3, n = bars.length;
   if (n < Math.max(45, need)) return { kind:'short' };
   const T = calcCG(bars, c), bd = SUBX.calcBD(arrs(bars), CFG.bd), k = bd.K[n - 1], b = bars[n - 1], lo = cgLow(T, n - 1);
@@ -985,7 +1578,7 @@ function scanEval(bars, htf){
 async function scanRun(){
   if (scanSt.run) return; if (!token()){ $('scStat').textContent = '請先按右上角 🔑 貼上 FinMind 金鑰。'; return; }
   scanSt.run = true; scanSt.stop = false; $('scGo').disabled = true; $('scStop').disabled = false; $('scRes').innerHTML = ''; scBar(0, 1);
-  const iv = SC.iv, cond = SC.cond, hits = [], cnt = { ok:0, short:0, err:0 }; let lastErr = '', base = '';
+  const cond = SC.cond, iv = cond === 'dg' && isIntra(SC.iv) ? 'D' : SC.iv, hits = [], cnt = { ok:0, short:0, err:0 }; let lastErr = '', base = '';
   const stat = t => $('scStat').textContent = t;
   try {
     if (!INFO.length) await loadInfo();
@@ -1011,14 +1604,14 @@ async function scanRun(){
           if (isIntra(iv)){ const dts = rows.map(r => r.d); if (weekday() && tpNow().mins >= 570 && !dts.includes(today())) dts.push(today()); const dd = dts.slice(-Math.max(IV_DAYS[iv] + (iv === '5' ? 2 : 0), cond === 'hw' ? Math.ceil((CFG.hw.period + 20) / BPD[iv]) : 0));
             const per = await loadPer(id, dd); bars = aggIntra(dd, per, +iv, false); if (needBig && g) htf = isIntra(g) ? aggIntra(dd, per, +g, false) : aggBars(rows, g); }
           else { bars = aggBars(rows, iv); if (needBig && g) htf = aggBars(rows, g); }
-          const res = scanEval(closedOnly(bars, iv), htf ? closedOnly(htf, bigTf(iv)) : null);
+          const res = scanEval(closedOnly(bars, iv), htf ? closedOnly(htf, bigTf(iv)) : null, rows, iv);
           if (res.kind === 'short') cnt.short++; else { cnt.ok++; if (res.kind === 'hit') hits.push(Object.assign(res, { id, amt:lr.m })); } }
       } catch (e){ cnt.err++; lastErr = e.message; if (/額度/.test(e.message)) scanSt.stop = true; }
       done++; scBar(done, ids.length); stat('掃描 ' + done + '／' + ids.length + ' 檔・這次下載 ' + st.net + ' 檔・符合 ' + hits.length + (cnt.err ? '・讀取失敗 ' + cnt.err : '') + (lastQ ? '' : '（一檔一檔下載中）'));
       if (done % 8 === 0) renderHits(hits, iv, cond, true);
     });
     if (skip) cnt.skip = skip;
-    hits.sort((a, b) => cond === 'mv' ? a.mv - b.mv : cond === 'cg1' ? a.ago - b.ago || a.dist - b.dist : cond === 'hw' ? a.ago - b.ago || a.hwd - b.hwd : cond === 'rbuy' ? a.ago - b.ago || a.k - b.k : a.k - b.k);
+    hits.sort((a, b) => cond === 'dg' ? b.pass - a.pass || b.g - a.g || a.ago - b.ago : cond === 'jw' ? b.lv - a.lv || a.ago - b.ago : cond === 'vwb' ? b.lv - a.lv || a.d6 - b.d6 : cond === 'mv' ? a.mv - b.mv : cond === 'cg1' ? a.ago - b.ago || a.dist - b.dist : cond === 'hw' ? a.ago - b.ago || a.hwd - b.hwd : cond === 'rbuy' ? a.ago - b.ago || a.k - b.k : a.k - b.k);
     renderHits(hits, iv, cond);
     stat((scanSt.stop ? (/額度/.test(lastErr) ? '這小時 FinMind 額度用完了，先停在這裡；已存好的不用重抓，大約一小時後再按「開始掃描」會接著掃。以下是目前的結果。' : '沒有掃完（' + (lastErr || '已停止') + '），以下只是部分結果。') : '掃描完成。') + CONDN[cond] + '・' + IVN[iv] + '・符合 ' + hits.length + ' 檔（算了 ' + cnt.ok + ' 檔' + (cnt.short ? '，K 棒不夠 ' + cnt.short : '') + (cnt.skip ? '，成交值或股價太低 ' + cnt.skip : '') + (cnt.err ? '，讀取失敗 ' + cnt.err : '') + '）' + (base ? '・資料到 ' + base : ''));
     LS.set('usp:scRes', { at:Date.now(), iv, cond, hits:hits.slice(0, 300), base });
@@ -1026,12 +1619,16 @@ async function scanRun(){
   } catch (e){ stat('沒有完成：' + e.message); }
   finally { scanSt.run = false; $('scGo').disabled = false; $('scStop').disabled = true; }
 }
+const agoS = a => !a ? '最新一根' : a + ' 根前';
+function zsTxt(h, cond, iv){ if (cond === 'dg') return (h.dg ? ['D', 'W', 'M'].filter(t => h.dg[t] && h.dg[t].g >= +SC.dgG).map(t => ({ D:'日', W:'週', M:'月' })[t] + DGN[h.dg[t].g]).join(' ') : '') || DGN[h.g];
+  if (cond === 'jw') return (h.lv >= 4 ? '絕望★★★★' : '絕望★★★') + '・' + agoS(h.ago); return (h.lv === 3 ? '外通道以下' : h.lv === 2 ? '第三通道以下' : '接近第三通道') + '・' + agoS(h.ago); }
+function zsTxt2(h, cond){ if (cond === 'dg') return agoS(h.ago); if (cond === 'jw') return esc(h.why || ''); return (h.back ? '已站回第三通道・' : '') + '離第三通道 ' + pct(h.d6); }
 function renderHits(hits, iv, cond, partial){
-  const list = partial ? hits.slice().sort((a, b) => cond === 'mv' ? a.mv - b.mv : cond === 'hw' || cond === 'rbuy' || cond === 'cg1' ? a.ago - b.ago : a.k - b.k) : hits;
+  const list = partial ? hits.slice().sort((a, b) => ZSC[cond] ? (b.lv || b.g || 0) - (a.lv || a.g || 0) || a.ago - b.ago : cond === 'mv' ? a.mv - b.mv : cond === 'hw' || cond === 'rbuy' || cond === 'cg1' ? a.ago - b.ago : a.k - b.k) : hits;
   $('scRes').innerHTML = !list.length ? (partial ? '' : '<p class="note">目前沒有符合的股票。可以換週期、放寬短波門檻或降低成交值門檻再試。</p>') : list.map(h => { const x = INFOM.get(h.id) || {};
     return '<button class="ri" data-id="' + esc(h.id) + '" data-iv="' + iv + '"><b>' + esc(h.id) + '</b><span class="nm">' + esc(x.cn || x.n || '') + ' <span class="tag">' + (MKN[x.mk] || '') + '</span>' + (h.star ? ' <span class="tag go">★</span>' : '') + '</span>'
-      + '<span class="v"><strong>' + fmtP(h.close) + '</strong>' + (cond === 'mv' ? 'MACD-V ' + fmt(h.mv, 0) : cond === 'rbuy' || cond === 'hw' || cond === 'cg1' ? (h.ago ? h.ago + ' 根前' : '最新一根') + (cond === 'hw' ? '・短波 ' + fmt(h.k, 0) : '') : '短波 ' + fmt(h.k, 1)) + '</span>'
-      + '<span class="v"><strong class="' + (h.dist < 0 ? 'dn' : '') + '">' + pct(h.dist) + '</strong>' + (cond === 'hw' ? '低於青線 ' + fmt(-h.hwd, 1) + '%' : cond === 'cg1' ? '離即時下軌' : isFinite(h.big) ? '大通道 ' + h.big.toFixed(0) + '%' : '離黃色下軌') + '</span></button>'; }).join('');
+      + '<span class="v"><strong>' + fmtP(h.close) + '</strong>' + (ZSC[cond] ? zsTxt(h, cond, iv) : cond === 'mv' ? 'MACD-V ' + fmt(h.mv, 0) : cond === 'rbuy' || cond === 'hw' || cond === 'cg1' ? (h.ago ? h.ago + ' 根前' : '最新一根') + (cond === 'hw' ? '・短波 ' + fmt(h.k, 0) : '') : '短波 ' + fmt(h.k, 1)) + '</span>'
+      + '<span class="v"><strong class="' + (h.dist < 0 ? 'dn' : '') + '">' + (isFinite(h.dist) ? pct(h.dist) : '') + '</strong>' + (ZSC[cond] ? zsTxt2(h, cond) : cond === 'hw' ? '低於青線 ' + fmt(-h.hwd, 1) + '%' : cond === 'cg1' ? '離即時下軌' : isFinite(h.big) ? '大通道 ' + h.big.toFixed(0) + '%' : '離黃色下軌') + '</span></button>'; }).join('');
 }
 $('scRes').onclick = e => { const b = e.target.closest('.ri'); if (!b) return; UI.iv = b.dataset.iv; saveUI(); syncBar(); if (matchMedia('(max-width:760px)').matches) openD(null); load(b.dataset.id, true); };
 { const r = LS.get('usp:scRes', null); if (r && r.hits){ renderHits(r.hits, r.iv, r.cond); $('scStat').textContent = '上次結果（' + new Date(r.at + 8 * 3600e3).toISOString().slice(5, 16).replace('T', ' ') + '・' + CONDN[r.cond] + '・' + IVN[r.iv] + '）符合 ' + r.hits.length + ' 檔' + (r.base ? '・資料到 ' + r.base : '') } }
