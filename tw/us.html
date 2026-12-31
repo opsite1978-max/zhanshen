@@ -299,10 +299,11 @@ const API = 'https://api.finmindtrade.com/api/v4/data';
 const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e){} } };
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
-const fmt = (v, d = 2) => v == null || !isFinite(v) ? '—' : (+v).toLocaleString('zh-TW', { minimumFractionDigits:d, maximumFractionDigits:d });
-const fmtP = v => !isFinite(v) ? '—' : fmt(v, Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 100 ? 1 : 2);
-const yi = v => !isFinite(v) ? '—' : v >= 1e8 ? fmt(v / 1e8, 2) + ' 億' : fmt(v / 1e4, 0) + ' 萬';
-const pct = v => !isFinite(v) ? '—' : (v > 0 ? '+' : '') + v.toFixed(2) + '%';
+const okN = v => typeof v === 'number' && isFinite(v);   // 空值、文字都當作沒有數字
+const fmt = (v, d = 2) => !okN(+v) || v == null || v === '' ? '—' : (+v).toLocaleString('zh-TW', { minimumFractionDigits:d, maximumFractionDigits:d });
+const fmtP = v => !okN(v) ? '—' : fmt(v, Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 100 ? 1 : 2);
+const yi = v => !okN(v) ? '—' : v >= 1e8 ? fmt(v / 1e8, 2) + ' 億' : fmt(v / 1e4, 0) + ' 萬';
+const pct = v => !okN(v) ? '—' : (v > 0 ? '+' : '') + v.toFixed(2) + '%';
 // 美東時間（自動處理夏令時間）：現在美東是幾月幾日幾分
 const US_FMT = new Intl.DateTimeFormat('en-US', { timeZone:'America/New_York', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
 const US_OFF = new Map();
@@ -1830,7 +1831,7 @@ function renderHits(hits, iv, cond, partial){
       + '<span class="v"><strong class="' + (h.dist < 0 ? 'dn' : '') + '">' + (isFinite(h.dist) ? pct(h.dist) : '') + '</strong>' + (ZSC[cond] ? zsTxt2(h, cond) : cond === 'hw' ? '低於青線 ' + fmt(-h.hwd, 1) + '%' : cond === 'cg1' ? '離即時下軌' : isFinite(h.big) ? '大通道 ' + h.big.toFixed(0) + '%' : '離黃色下軌') + '</span></button>'; }).join('');
 }
 $('scRes').onclick = e => { const b = e.target.closest('.ri'); if (!b) return; UI.iv = b.dataset.iv; saveUI(); syncBar(); if (matchMedia('(max-width:760px)').matches) openD(null); load(b.dataset.id, true); };
-{ const r = LS.get('usp:scRes', null); if (r && r.hits){ renderHits(r.hits, r.iv, r.cond); $('scStat').textContent = '上次結果（' + new Date(r.at + 8 * 3600e3).toISOString().slice(5, 16).replace('T', ' ') + '・' + CONDN[r.cond] + '・' + IVN[r.iv] + '）符合 ' + r.hits.length + ' 檔' + (r.base ? '・資料到 ' + r.base : '') } }
+try { const r = LS.get('usp:scRes', null); if (r && r.hits){ r.hits.forEach(h => { for (const k in h) if (h[k] === null) h[k] = NaN; }); renderHits(r.hits, r.iv, r.cond); $('scStat').textContent = '上次結果（' + new Date(r.at + 8 * 3600e3).toISOString().slice(5, 16).replace('T', ' ') + '・' + CONDN[r.cond] + '・' + IVN[r.iv] + '）符合 ' + r.hits.length + ' 檔' + (r.base ? '・資料到 ' + r.base : '') } } catch (e){ LS.set('usp:scRes', null); }
 
 /* ═════════ 開始 ═════════ */
 async function boot(){
