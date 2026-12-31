@@ -345,7 +345,7 @@ const DEF = {
   vwb:{ inner:true, cloud:true, l3:true, l6:true, l9:true, mid:true },
   ct:{ b1:true, b2:true, b3:true, cloud:true, dots:false },
   ql:{ band:true, lines:false, life:true, sig:true },
-  bb:{ ver:'opt', sig:true, W:true, dots:true, band:true },
+  bb:{ ver:'opt', conf:'mid', sig:true, W:true, dots:true, band:true },
   bd:{ long:true, sig:false, bandLen:250, bandPct:10, starTop:true, starRise:15, starVol:2 },
 };
 const CFG = (() => { const s = LS.get('pure:cfg', {}), o = {}; for (const k in DEF) o[k] = Object.assign({}, DEF[k], s[k] || {}); return o; })();
@@ -1233,37 +1233,48 @@ return { calcVWB, calcLX, calcMWR, calcBWT, calcBD, calcBBOT, calcCT, calcQL, BW
 
 /* ═════════ 布林大底・優化版 ═════════
    原版「大底能量」大部分時間黏在 0、高＝悲觀；優化版改成 0～100 的震盪線：悲觀在下、樂觀在上。
-   做法：14／50 根布林位置（對數價 z 分數，用 tanh 壓縮不會頂死）＋30 根區間位置 → Ehlers 超級平滑 → 用這檔最近 120 根的平均和波動自適應重新量尺（長趨勢裡也不會黏在頂或底）。
+   做法：14／50 根布林位置（對數價 z 分數，用 tanh 壓縮不會頂死）＋30 根區間位置 → 兩段 Ehlers 超級平滑＋延遲補償（少折線、幾乎不落後）→ 用這檔最近 120 根的平均和波動自適應重新量尺（長趨勢裡也不會黏在頂或底）。
    只用過去資料，不重繪；動態上下界＝最近 250 根的 12%／88% 位置。 */
-// 布林大底・優化版（原型）：0～100，悲觀在下、樂觀在上，不鈍化、不重繪
+// 布林大底・優化版 v2：更平滑（低延遲雙重平滑）＋底部區「一段只標一次的真底」
 function calcBBX(B, p){
-  p = Object.assign({ L1:14, L2:50, LR:30, ss:4, norm:120, k:1.3, mix:0.3, bandN:250, bandQ:0.12, gap:8 }, p || {});
+  p = Object.assign({ L1:14, L2:50, LR:30, ss:4, ss2:8, zl:0.3, norm:120, k:1.3, mix:0.3, bandN:250, bandQ:0.12, gap:8, hyst:5, rise:6, brk:2, exitZ:0, wait:0 }, p || {});
   const n = B.n, C = B.c, H = B.h, L = B.l, NaNA = () => new Float64Array(n).fill(NaN);
   const zOf = len => { const z = NaNA(); let s = 0, s2 = 0; for (let i = 0; i < n; i++){ const x = Math.log(C[i]); s += x; s2 += x * x; if (i >= len){ const y = Math.log(C[i - len]); s -= y; s2 -= y * y; } if (i >= len - 1){ const m = s / len, v = Math.max(s2 / len - m * m, 1e-12); z[i] = (x - m) / Math.sqrt(v); } } return z; };
   const z1 = zOf(p.L1), z2 = zOf(p.L2), raw = NaNA();
   for (let i = 0; i < n; i++){ if (!isFinite(z2[i])) continue;
     let hh = -Infinity, ll = Infinity; for (let k = Math.max(0, i - p.LR + 1); k <= i; k++){ if (H[k] > hh) hh = H[k]; if (L[k] < ll) ll = L[k]; }
-    const pos = hh > ll ? ((C[i] - ll) / (hh - ll)) * 2 - 1 : 0;   // 區間位置 −1～+1
+    const pos = hh > ll ? ((C[i] - ll) / (hh - ll)) * 2 - 1 : 0;
     raw[i] = 0.45 * Math.tanh(z1[i] / 2) + 0.30 * Math.tanh(z2[i] / 2.2) + 0.25 * pos; }
-  // Ehlers 超級平滑：去雜訊又幾乎不落後
-  const sm = NaNA(); { const a = Math.exp(-1.414 * Math.PI / p.ss), b = 2 * a * Math.cos(1.414 * Math.PI / p.ss), c2 = b, c3 = -a * a, c1 = 1 - c2 - c3;
-    for (let i = 0; i < n; i++){ if (!isFinite(raw[i])) continue; const r1 = isFinite(raw[i - 1]) ? raw[i - 1] : raw[i], s1 = isFinite(sm[i - 1]) ? sm[i - 1] : raw[i], s2 = isFinite(sm[i - 2]) ? sm[i - 2] : s1; sm[i] = c1 * (raw[i] + r1) / 2 + c2 * s1 + c3 * s2; } }
-  // 自適應：用這檔自己最近一段的平均、波動重新量尺，長期趨勢裡不會一直黏在頂或底
+  const ssf = (src, P) => { const o = NaNA(), a = Math.exp(-1.414 * Math.PI / P), b = 2 * a * Math.cos(1.414 * Math.PI / P), c2 = b, c3 = -a * a, c1 = 1 - c2 - c3;
+    for (let i = 0; i < n; i++){ if (!isFinite(src[i])) continue; const r1 = isFinite(src[i - 1]) ? src[i - 1] : src[i], s1 = isFinite(o[i - 1]) ? o[i - 1] : src[i], s2 = isFinite(o[i - 2]) ? o[i - 2] : s1; o[i] = c1 * (src[i] + r1) / 2 + c2 * s1 + c3 * s2; } return o; };
+  // 兩段超級平滑＋零延遲補償：先 ss 再 ss2，然後把落後量補回一部分
+  const a1 = ssf(raw, p.ss), a2 = ssf(a1, p.ss2), sm = NaNA();
+  for (let i = 0; i < n; i++) if (isFinite(a2[i])) sm[i] = a2[i] + p.zl * (a1[i] - a2[i]);
   const out = NaNA(); { let s = 0, s2 = 0, k = 0; const q = [];
     for (let i = 0; i < n; i++){ const x = sm[i]; if (!isFinite(x)) continue; q.push(x); s += x; s2 += x * x; k++; if (q.length > p.norm){ const y = q.shift(); s -= y; s2 -= y * y; k--; }
       const m = s / k, sd = Math.sqrt(Math.max(s2 / k - m * m, 1e-9)), ad = k >= 30 ? Math.tanh((x - m) / (p.k * sd)) : Math.tanh(x * 1.3);
       out[i] = 50 + 50 * ((1 - p.mix) * Math.tanh(x * 1.3) + p.mix * ad); } }
-  // 動態上下界（最近一年的 12%／88% 位置）
   const LB = NaNA(), UB = NaNA(); { const w = [];
     for (let i = 0; i < n; i++){ const x = out[i]; if (!isFinite(x)) continue; w.push(x); if (w.length > p.bandN) w.shift(); if (w.length >= 60){ const s = w.slice().sort((a, b) => a - b); LB[i] = s[Math.floor(s.length * p.bandQ)]; UB[i] = s[Math.floor(s.length * (1 - p.bandQ))]; } } }
-  // 訊號線＋底／頂：在下界以下待過、又往上穿過訊號線＝底；頂相反
   const sg = NaNA(); { let e = NaN; const a = 2 / 4; for (let i = 0; i < n; i++){ const x = out[i]; if (!isFinite(x)) continue; e = isFinite(e) ? e + a * (x - e) : x; sg[i] = e; } }
-  const sig = []; let lb = -99, lt = -99;
-  for (let i = 5; i < n; i++){ if (!isFinite(LB[i]) || !isFinite(sg[i - 1])) continue; let mn = 999, mx = -999; for (let k = i - 4; k <= i; k++){ mn = Math.min(mn, out[k]); mx = Math.max(mx, out[k]); }
-    if (out[i - 1] <= sg[i - 1] && out[i] > sg[i] && mn <= LB[i] && i - lb >= p.gap){ lb = i; sig.push({ i, bot:true }); }
-    if (out[i - 1] >= sg[i - 1] && out[i] < sg[i] && mx >= UB[i] && i - lt >= p.gap){ lt = i; sig.push({ i, top:true }); } }
-  return { O:out, SG:sg, LB, UB, sig };
+  // 底部區／頂部區一段一段看：進區（低於下界）→ 記下這段的最低價、震盪最低 → 震盪從最低回升 rise 以上、往上穿過訊號線、收盤過前兩根高點 → 「真底」（一段只標一次）
+  const hiN = (i, k) => { let m = -Infinity; for (let q = Math.max(0, i - k); q < i; q++) m = Math.max(m, H[q]); return m; };
+  const sig = [], ep = []; let st = 0, e0 = -1, oMin = 999, iOmin = -1, pMin = Infinity, iPmin = -1, done = false, div = false, oMax = -999, iOmax = -1, pMax = -Infinity, iPmax = -1;
+  for (let i = 2; i < n; i++){ const o = out[i], lb = LB[i], ub = UB[i]; if (!isFinite(o) || !isFinite(lb)) continue;
+    if (st === 0){ if (o <= lb){ st = -1; e0 = i; oMin = o; iOmin = i; pMin = L[i]; iPmin = i; done = false; div = false; } else if (o >= ub){ st = 1; e0 = i; oMax = o; iOmax = i; pMax = H[i]; iPmax = i; done = false; div = false; } }
+    if (st === -1){
+      if (L[i] < pMin){ if (i > iOmin + 1 && o > oMin + 2) div = true; pMin = L[i]; iPmin = i; }
+      if (o < oMin){ oMin = o; iOmin = i; }
+      if (!done && o >= oMin + p.rise && o > sg[i] && o > out[i - 1] && C[i] > hiN(i, p.brk) && (!p.exitZ || o > lb + p.exitZ) && i - iPmin >= p.wait){ done = true; sig.push({ i, bot:true, star:div, low:iPmin }); }
+      if (o > Math.max(lb, 25) + p.hyst + 10 || (o > lb + p.hyst && done)){ ep.push({ s:e0, e:i, bot:true, low:iPmin, ok:done }); st = 0; } }
+    else if (st === 1){
+      if (H[i] > pMax){ if (i > iOmax + 1 && o < oMax - 2) div = true; pMax = H[i]; iPmax = i; }
+      if (o > oMax){ oMax = o; iOmax = i; }
+      if (!done && o <= oMax - p.rise && o < sg[i] && o < out[i - 1] && C[i] < Math.min(L[i - 1], L[i - 2])){ done = true; sig.push({ i, top:true, star:div, high:iPmax }); }
+      if (o < Math.min(ub, 75) - p.hyst - 10 || (o < ub - p.hyst && done)){ ep.push({ s:e0, e:i, top:true, high:iPmax, ok:done }); st = 0; } } }
+  return { O:out, SG:sg, LB, UB, sig, ep };
 }
+const BBCONF = { fast:{ rise:6, brk:2, exitZ:0 }, mid:{ rise:10, brk:5, exitZ:5 }, strict:{ rise:15, brk:5, exitZ:0 } };
 
 // 把 K 棒轉成戰神看盤原算法要的格式
 function zbOf(bars, iv){ const n = bars.length, A = { n, o:new Float64Array(n), h:new Float64Array(n), l:new Float64Array(n), c:new Float64Array(n), v:new Float64Array(n), vraw:new Float64Array(n), t:new Float64Array(n), d:new Array(n), conf:new Uint8Array(n).fill(1), iv };
@@ -1282,7 +1293,7 @@ function compute(){
   if (ok && UI.on.sup) R.sup = memo('sup', CFG.sup, () => calcSup(arr(), CFG.sup)).v;
   let ZB = null; const zb = () => ZB || (ZB = zbOf(B, S.iv));
   if (B.length > 80 && UI.on.bb) R.bb = memo('bb', [], () => ZS.calcBBOT(zb(), ZS.P.bbot)).v;
-  if (B.length > 80 && UI.on.bb && CFG.bb.ver === 'opt') R.bbx = memo('bbx', [], () => calcBBX(zb())).v;
+  if (B.length > 80 && UI.on.bb && CFG.bb.ver === 'opt') R.bbx = memo('bbx', [CFG.bb.conf], () => calcBBX(zb(), BBCONF[CFG.bb.conf] || BBCONF.mid)).v;
   if (B.length > 60 && UI.on.vwb) R.vwb = memo('vwb', [], () => ZS.calcVWB(zb(), ZS.P.vwb)).v;
   if (B.length > 60 && UI.on.ct) R.ct = memo('ct', [], () => ZS.calcCT(zb(), ZS.P.ct)).v;
   if (B.length > 30 && UI.on.ql) R.ql = memo('ql', [], () => ZS.calcQL(zb(), ZS.P.ql)).v;
@@ -1393,10 +1404,11 @@ function draw(fit){
   const bb = UI.on.bb ? R.bb : null; $('cSub2').hidden = !UI.on.bb;
   const bx = bb && CFG.bb.ver === 'opt' ? R.bbx : null, cb = CFG.bb, bbk = bb ? (bx || bb) : null, bbf = [cb.ver, cb.sig, cb.W, cb.dots, cb.band].join();
   if (!(same(L.bbS, bbk) && L.bbS.__f === bbf)){ L.bbS.__f = bbf; const m2 = [];
+    L.bbS.applyOptions({ lineType:bx ? 2 : 0 }); L.bbSG.applyOptions({ lineType:2 });
     if (bx){ L.bbS.setData(B.map((b, i) => isFinite(bx.O[i]) ? { time:b.time, value:bx.O[i], color:i && bx.O[i] >= bx.O[i - 1] ? '#e03a3e' : '#11995a' } : wsp(b)));
       L.bbSG.setData(B.map((b, i) => isFinite(bx.SG[i]) ? { time:b.time, value:bx.SG[i] } : wsp(b)));
       L.bbLB.setData(cb.band ? B.map((b, i) => isFinite(bx.LB[i]) ? { time:b.time, value:bx.LB[i] } : wsp(b)) : B.map(wsp)); L.bbUB.setData(cb.band ? B.map((b, i) => isFinite(bx.UB[i]) ? { time:b.time, value:bx.UB[i] } : wsp(b)) : B.map(wsp));
-      if (cb.sig) for (const g of bx.sig) m2.push(g.bot ? { time:B[g.i].time, position:'belowBar', shape:'circle', color:'#11995a', text:'底', size:0.6 } : { time:B[g.i].time, position:'aboveBar', shape:'circle', color:'#e03a3e', text:'頂', size:0.6 });
+      if (cb.sig) for (const g of bx.sig) m2.push(g.bot ? { time:B[g.i].time, position:'belowBar', shape:'arrowUp', color:'#11995a', text:g.star ? '真底★' : '真底', size:0.9 } : { time:B[g.i].time, position:'aboveBar', shape:'arrowDown', color:'#e03a3e', text:g.star ? '真頂★' : '真頂', size:0.9 });
       for (let i = 0; i < n; i++){ if (cb.dots && bb.zone[i]) m2.push({ time:B[i].time, position:'belowBar', shape:'square', color:'#7c4dff', size:0.4 }); if (cb.W && bb.W[i]) m2.push({ time:B[i].time, position:'belowBar', shape:'arrowUp', color:'#7c4dff', text:'W底', size:0.8 }); } }
     else if (bb){ L.bbS.setData(B.map((b, i) => isFinite(bb.S[i]) ? { time:b.time, value:bb.S[i], color:bb.S[i] >= 50 ? '#7c4dff' : 'rgba(124,77,255,.45)' } : wsp(b))); for (const k of ['bbSG', 'bbLB', 'bbUB']) L[k].setData(B.map(wsp));
       for (let i = 0; i < n; i++){ if (cb.dots && bb.zone[i]) m2.push({ time:B[i].time, position:'aboveBar', shape:'circle', color:'#7c4dff', size:0.5 }); if (cb.W && bb.W[i]) m2.push({ time:B[i].time, position:'aboveBar', shape:'arrowUp', color:'#11995a', text:'W底', size:0.8 }); } }
@@ -1506,7 +1518,7 @@ function legend(i){
   $('lgMain').innerHTML = h;
   const bx = CFG.bb.ver === 'opt' ? R.bbx : null;
   if (UI.on.bb && bx && R.bb){ const o = bx.O[i], z = o <= bx.LB[i] ? ['悲觀區', 'var(--down)'] : o >= bx.UB[i] ? ['樂觀區', 'var(--up)'] : o < 30 ? ['偏悲觀', 'var(--down)'] : o > 70 ? ['偏樂觀', 'var(--up)'] : null;
-    $('lgSub2').innerHTML = '<b>布林大底（優化）</b>　' + K(i && o >= bx.O[i - 1] ? '#e03a3e' : '#11995a', '震盪 ' + fmt(o, 1)) + (CFG.bb.band ? K('#9aa3b2', '下界 ' + fmt(bx.LB[i], 0) + '・上界 ' + fmt(bx.UB[i], 0)) : '') + (z ? '<span class="k" style="color:' + z[1] + ';font-weight:700">' + z[0] + '</span>' : '') + (R.bb.W[i] ? '<span class="k" style="color:#7c4dff;font-weight:700">W 底</span>' : '') + (R.bb.S[i] >= 50 ? '<span class="k" style="color:#7c4dff">原版大底區</span>' : ''); } else {
+    $('lgSub2').innerHTML = '<b>布林大底（優化）</b>　' + K(i && o >= bx.O[i - 1] ? '#e03a3e' : '#11995a', '震盪 ' + fmt(o, 1)) + (CFG.bb.band ? K('#9aa3b2', '下界 ' + fmt(bx.LB[i], 0) + '・上界 ' + fmt(bx.UB[i], 0)) : '') + (z ? '<span class="k" style="color:' + z[1] + ';font-weight:700">' + z[0] + '</span>' : '') + (() => { const g = bx.sig.find(x => x.i === i); return g ? '<span class="k" style="color:' + (g.bot ? 'var(--down)' : 'var(--up)') + ';font-weight:700">' + (g.bot ? '真底' : '真頂') + (g.star ? '★' : '') + (g.bot && g.low < i ? '（這段最低在 ' + (i - g.low) + ' 根前）' : g.top && g.high < i ? '（這段最高在 ' + (i - g.high) + ' 根前）' : '') + '</span>' : ''; })() + (R.bb.W[i] ? '<span class="k" style="color:#7c4dff;font-weight:700">W 底</span>' : '') + (R.bb.S[i] >= 50 ? '<span class="k" style="color:#7c4dff">原版大底區</span>' : ''); } else {
   const bb = R.bb; $('lgSub2').innerHTML = UI.on.bb && bb ? '<b>布林大底</b>　' + K('#7c4dff', '大底能量 ' + fmt(bb.S[i], 1)) + (bb.S[i] >= 50 ? '<span class="k" style="color:#7c4dff;font-weight:700">大底區</span>' : '') + (bb.W[i] ? '<span class="k" style="color:var(--down);font-weight:700">W 底</span>' : '') : ''; }
   const bd = R.bd; $('lgSub').innerHTML = UI.on.bd && bd ? '<b>神奇波段</b>　' + K(bd.K[i] >= bd.Sg[i] ? COL.up : COL.dn, '短波 ' + fmt(bd.K[i], 1)) + (CFG.bd.long ? K(i && bd.D3[i] >= bd.D3[i - 1] ? '#3b7ddd' : '#e8952e', '長波 ' + fmt(bd.D3[i], 1)) : '') + (bd.K[i] < 20 ? '<span class="k" style="color:var(--down);font-weight:600">低檔</span>' : bd.K[i] > 80 ? '<span class="k" style="color:var(--up);font-weight:600">高檔</span>' : '') : '';
 }
@@ -1536,7 +1548,7 @@ function dash(){
     out.push(st('VWB 通道', vw.state[e] > 0 ? '多方' : '空方', z, /以下|第二～/.test(z) ? 'cy' : /上方第三/.test(z) ? 'ro' : '')); }
   const bx2 = CFG.bb.ver === 'opt' ? R.bbx : null;
   if (UI.on.bb && bx2 && isFinite(bx2.O[e])){ const o = bx2.O[e], lo = o <= bx2.LB[e], hi = o >= bx2.UB[e]; let ls = null; for (const g of bx2.sig) if (g.i > e - 30) ls = g;
-    out.push(st('布林大底（優化）', fmt(o, 0), lo ? '悲觀區' : hi ? '樂觀區' : ls ? (ls.bot ? '底 ' : '頂 ') + (e - ls.i) + ' 根前' : o >= bx2.O[e - 1] ? '往上' : '往下', lo || (ls && ls.bot) ? 'cy' : hi || (ls && ls.top) ? 'ro' : '')); }
+    out.push(st('布林大底（優化）', fmt(o, 0), lo ? '悲觀區' : hi ? '樂觀區' : ls ? (ls.bot ? (ls.star ? '真底★ ' : '真底 ') : (ls.star ? '真頂★ ' : '真頂 ')) + (e - ls.i) + ' 根前' : o >= bx2.O[e - 1] ? '往上' : '往下', lo || (ls && ls.bot) ? 'cy' : hi || (ls && ls.top) ? 'ro' : '')); }
   const bb = bx2 ? null : R.bb; if (UI.on.bb && bb && isFinite(bb.S[e])){ let lw = -1; for (let i = e; i >= Math.max(0, e - 60); i--) if (bb.W[i]){ lw = i; break; } out.push(st('布林大底', fmt(bb.S[e], 0), bb.S[e] >= 50 ? '大底區' : lw >= 0 ? 'W 底 ' + (e - lw) + ' 根前' : '還沒到大底區', bb.S[e] >= 50 || lw >= 0 ? 'cy' : '')); }
   const bd = R.bd; if (UI.on.bd && bd){ const k = bd.K[e]; out.push(st('神奇波段短波', fmt(k, 1), k < 20 ? '低檔' : k > 80 ? '高檔' : k >= bd.Sg[e] ? '往上' : '往下', k < 20 ? 'cy' : k > 80 ? 'ro' : '')); }
   const hw = R.hw; if (UI.on.hw && hw && !hw.err && isFinite(hw.ups[0][e])){ const c = b.close, t = c >= hw.ups[2][e] ? '高於第三層' : c >= hw.ups[0][e] ? '上方壓力區' : c <= hw.dns[2][e] ? '低於第三層' : c <= hw.dns[0][e] ? '下方支撐區' : '中間區'; out.push(st('Highway', t.replace(/區$/, ''), t.endsWith('區') ? '收盤在' + t : '少見的極端位置', /下方|低於/.test(t) ? 'cy' : /上方|高於/.test(t) ? 'ro' : '')); }
@@ -1642,8 +1654,8 @@ const SCHEMA = [
     '照戰神看盤原算法（DCPv2 週期偏差帶）：均衡線紅＝往上、綠＝往下、橘＝橫盤；收在 2～3 倍下軌之間是折價區，2～3 倍上軌之間是溢價區。只用收完的 K，不會跳動。'],
   ['ql', '擒龍多空帶（戰神看盤）', '#e8344e', [['band', 'DKX 多空帶（紅＝多、綠＝空）', 'chk'], ['lines', 'DKX／MADKX 線', 'chk'], ['life', '生命線', 'chk'], ['sig', '★擒龍、首版、出場標記', 'chk']],
     '照戰神看盤「陳超擒龍主圖」原算法：DKX 在 MADKX 上面是多頭帶（紅），下面是空頭帶（綠）；生命線是 60 根收盤平均。'],
-  ['bb', '布林大底（附圖）', '#7c4dff', [['ver', '版本', 'sel', [['opt', '優化版：悲觀在下、樂觀在上，不鈍化'], ['orig', '原版：大底能量（高＝大底）']]], ['band', '動態上下界', 'chk'], ['sig', '底／頂訊號（優化版）', 'chk'], ['W', '原版 W 底標記', 'chk'], ['dots', '原版進入大底區的小圓點', 'chk']],
-    '優化版：0～100，越低越悲觀、越高越樂觀；低於下界是悲觀區，在下界以下待過、又往上穿過訊號線標「底」，頂相反。在兩份真實資料上測過：幾乎不會黏在頂或底，股價波段低點時大多落在自己歷史的低檔。選股（絕望點）仍用原版的大底能量。'],
+  ['bb', '布林大底（附圖）', '#7c4dff', [['ver', '版本', 'sel', [['opt', '優化版：悲觀在下、樂觀在上，不鈍化'], ['orig', '原版：大底能量（高＝大底）']]], ['band', '動態上下界', 'chk'], ['sig', '真底／真頂訊號（優化版）', 'chk'], ['conf', '真底確認', 'sel', [['mid', '穩（推薦）'], ['fast', '快：早一點，比較常錯'], ['strict', '嚴格：晚一點，比較準']]], ['W', '原版 W 底標記', 'chk'], ['dots', '原版進入大底區的小圓點', 'chk']],
+    '優化版：0～100，越低越悲觀、越高越樂觀；低於下界是悲觀區；同一段悲觀區只標一次「真底」：等震盪從這段最低點回升一段、在訊號線上面往上走、收盤突破前幾根的高點才確認（「真底確認」可選快／穩／嚴格：越嚴格越晚、但越少假底）。這段底部裡股價又破底、震盪卻沒破底（背離）加 ★。頂相反。在兩份真實資料上測過：幾乎不會黏在頂或底，股價波段低點時大多落在自己歷史的低檔。選股（絕望點）仍用原版的大底能量。'],
   ['bd', '神奇波段（附圖）', '#3b7ddd', [['long', '長波線', 'chk'], ['sig', '底／頂訊號', 'chk']], '短波低於 20 是低檔、高於 80 是高檔；短波在訊號線上面是紅色、下面是綠色。'],
 ];
 function setPanel(){
