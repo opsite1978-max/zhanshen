@@ -1359,7 +1359,12 @@ function compute(){
   if (B.length > 80 && UI.on.bb) R.bb = memo('bb', [], () => ZS.calcBBOT(zb(), ZS.P.bbot)).v;
   if (B.length > 80 && UI.on.bb && CFG.bb.ver === 'opt'){ const mx = memo('bbx', [CFG.bb.conf], () => calcBBX(zb(), BBCONF[CFG.bb.conf] || BBCONF.mid)); R.bbx = mx.v;
     if (CFG.bb.shape === 'para') R.bbp = memo('bbp', [CFG.bb.th, mx.sig], () => calcParaEarly(mx.v.O, mx.v.LB, mx.v.UB, Math.max(2, +CFG.bb.th || 12), zb())).v; }
-  if (B.length > 60 && UI.on.vwb) R.vwb = memo('vwb', [], () => ZS.calcVWB(zb(), ZS.P.vwb)).v;
+  // VWB：波動寬度原版用 500 根；成交冷清或剛上市的股票根數不夠時，自動縮短長度，免得整條通道畫不出來
+  if (B.length > 40 && UI.on.vwb){ const p0 = ZS.P.vwb, n = B.length, p = Object.assign({}, p0);
+    if (n < p0.atrLen + 200) p.atrLen = Math.max(20, Math.floor(n * 0.4));
+    if (n < 6 * p0.length) p.length = p.smoothLen = Math.max(8, Math.floor(n / 6));
+    R.vwbN = p.atrLen !== p0.atrLen ? { n, atr:p.atrLen, len:p.length } : null;
+    R.vwb = memo('vwb', [p.atrLen, p.length], () => ZS.calcVWB(zb(), p)).v; }
   if (B.length > 60 && UI.on.ct) R.ct = memo('ct', [], () => ZS.calcCT(zb(), ZS.P.ct)).v;
   if (B.length > 30 && UI.on.ql) R.ql = memo('ql', [], () => ZS.calcQL(zb(), ZS.P.ql)).v;
   if (B.length > 40 && UI.on.bd) R.bd = memo('bd', [CFG.bd.bandLen, CFG.bd.bandPct, CFG.bd.starTop, CFG.bd.starRise, CFG.bd.starVol], () => SUBX.calcBD(arr(), CFG.bd)).v;
@@ -1661,7 +1666,7 @@ async function load(id, fit = true, opt = {}){
     if (sig !== S.sig || fit){ if (sig !== S.sig) S.ver++; S.sig = sig; S.bars = bars; S.htf = htf; compute(); draw(fit); }
     if (stale && !opt.bg) loadDaily(id, UI.adj).then(() => { if (seq === S.seq) load(id, false, { bg:true }); }).catch(e => msg('更新失敗：' + e.message, true));
     const lr = S.rows[S.rows.length - 1];
-    msg((stale && !opt.bg ? '先顯示存在這台裝置的資料，正在補最新的…・' : '') + (lr && lr.live ? '盤中即時（今天的 K 棒還在跑）・' : '') + '更新到 ' + (isIntra(iv) ? tLabel(bars[bars.length - 1].time, iv) : lr.d) + (S.R.big && S.R.big.err ? '・大通道：' + S.R.big.err : ''));
+    msg((stale && !opt.bg ? '先顯示存在這台裝置的資料，正在補最新的…・' : '') + (lr && lr.live ? '盤中即時（今天的 K 棒還在跑）・' : '') + '更新到 ' + (isIntra(iv) ? tLabel(bars[bars.length - 1].time, iv) : lr.d) + (S.R.big && S.R.big.err ? '・大通道：' + S.R.big.err : '') + (S.R.vwbN ? '・VWB：這段只有 ' + S.R.vwbN.n + ' 根，通道寬度改用最近 ' + S.R.vwbN.atr + ' 根計算（原版 500 根），僅供參考' : ''));
   } catch (e){ if (seq !== S.seq) return; if (opt.bg){ msg('更新失敗：' + e.message, true); return; } S.bars = []; S.sig = ''; S.ver++; S.R = {}; S.err = e.message; draw(); msg(e.message + (token() ? '' : '（這台裝置還沒有金鑰，按右上角 🔑 貼上）'), true); }
   S.rowsLive = null;
 }
