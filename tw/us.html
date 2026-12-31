@@ -201,6 +201,9 @@ main{max-width:1440px;margin:0 auto;padding:16px 18px 40px}
         <button class="tg" data-k="big" style="--c:#c8961e"><i></i>大通道</button>
         <button class="tg" data-k="hw" style="--c:#0a9fb2"><i></i>Highway</button>
         <button class="tg" data-k="sup" style="--c:#e03a3e"><i></i>轉折通道</button>
+        <button class="tg" data-k="vwb" style="--c:#16a394"><i></i>VWB 通道</button>
+        <button class="tg" data-k="ct" style="--c:#ff8c00"><i></i>週期通道</button>
+        <button class="tg" data-k="ql" style="--c:#e8344e"><i></i>擒龍多空帶</button>
         <button class="tg" data-k="bd" style="--c:#3b7ddd"><i></i>神奇波段</button>
         <button class="tg" data-k="bb" style="--c:#7c4dff"><i></i>布林大底</button>
         <button class="tg" data-k="vol" style="--c:#8a93a4"><i></i>成交量</button>
@@ -339,12 +342,15 @@ const DEF = {
   big:{ tf:'auto', half:30, inDev:1.25, outDev:2.5, price:'hlcc4', style:'line', op:60, inner:false, zoneM:'mark', resM:'dot' },
   hw:{ mode:'fitted', period:200, degree:4, dev1:1.27, dev2:1.618, dev3:2.618, mid2:false, mark:true },
   sup:{ gap:4, bars:500 },
+  vwb:{ inner:true, cloud:true, l3:true, l6:true, l9:true, mid:true },
+  ct:{ b1:true, b2:true, b3:true, cloud:true, dots:false },
+  ql:{ band:true, lines:false, life:true, sig:true },
   bd:{ long:true, sig:false, bandLen:250, bandPct:10, starTop:true, starRise:15, starVol:2 },
 };
 const CFG = (() => { const s = LS.get('usp:cfg', {}), o = {}; for (const k in DEF) o[k] = Object.assign({}, DEF[k], s[k] || {}); return o; })();
 const saveCfg = () => LS.set('usp:cfg', CFG);
-const UI = Object.assign({ sym:'NVDA', iv:'D', adj:true, live:true, fa:100, fav:['NVDA', 'AAPL', 'MSFT', 'TSLA', 'TSM', 'SPY'], on:{ tma:true, big:true, hw:true, sup:true, bd:true, bb:true, vol:true } }, LS.get('usp:ui', {}));
-UI.on = Object.assign({ tma:true, big:true, hw:true, sup:true, bd:true, bb:true, vol:true }, UI.on);
+const UI = Object.assign({ sym:'NVDA', iv:'D', adj:true, live:true, fa:100, fav:['NVDA', 'AAPL', 'MSFT', 'TSLA', 'TSM', 'SPY'], on:{ tma:true, big:true, hw:true, sup:true, bd:true, bb:true, vol:true, vwb:false, ct:false, ql:false } }, LS.get('usp:ui', {}));
+UI.on = Object.assign({ tma:true, big:true, hw:true, sup:true, bd:true, bb:true, vol:true, vwb:false, ct:false, ql:false }, UI.on);
 const saveUI = () => LS.set('usp:ui', UI);
 { const q = new URLSearchParams(location.search); if (q.get('s')) UI.sym = q.get('s').trim(); if (q.get('iv') && IVN[q.get('iv')]) UI.iv = q.get('iv'); }
 
@@ -829,6 +835,15 @@ const BWT = (() => {
   }
   return { wtCalc };
 })();
+function qlFilter(a, N){ const o = new Uint8Array(a.length); let nx = 0; for (let i = 0; i < a.length; i++) if (i >= nx && a[i]){ o[i] = 1; nx = i + N + 1; } return o; }
+function qlBarsLast(a){ const o = new Int32Array(a.length); let last = -1; for (let i = 0; i < a.length; i++){ if (a[i]) last = i; o[i] = last < 0 ? -1 : i - last; } return o; }
+function rgba(hex, transp){
+  const key = hex + '|' + transp; let v = colorCache.get(key); if (v) return v;
+  let h = String(hex).replace('#', ''); if (h.length === 3) h = h.split('').map(x => x + x).join('');
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  v = 'rgba(' + r + ',' + g + ',' + b + ',' + Math.max(0, Math.min(1, (100 - transp) / 100)) + ')';
+  colorCache.set(key, v); return v;
+}
 function calcVWB(B, p){
   if (!(p.mult3 > p.mult1 && p.mult6 > p.mult3 && p.mult9 > p.mult6))
     return { error:'通道倍數必須依序遞增：內通道 < 第二 < 第三 < 外通道。' };
@@ -1091,8 +1106,142 @@ function calcBBOT(B, p){
   return { S:Sv, W, zone, ev, sig, main };
 }
 
-const P = {"vwb": {"length": 50, "smoothLen": 50, "atrLen": 500, "mult1": 1, "mult3": 3, "mult6": 6, "mult9": 9, "fallbackEMA": true, "visualMode": "雲帶", "colorBars": true, "showOuter": true, "cloudAlpha": 85, "trendWidth": 4, "bullColor": "#5CF0D7", "bearColor": "#B32AC3", "neutralColor": "#808080", "bandFollow": true, "trendBull": "#5CF0D7", "trendBear": "#B32AC3", "bandBull": "#5CF0D7", "bandBear": "#B32AC3", "outerBull": "#5CF0D7", "outerBear": "#B32AC3", "bandWidth": 2, "outerWidth": 1, "outerLineAlpha": 20, "outerCloudAlpha": 85, "closeOnly": true, "showEntries": true, "buyOffset": 0, "sellOffset": 0, "showTPLabels": true, "showTPArrows": true, "tpThreshold": 0.5, "tpHigh": 63, "tpLow": 37, "showBBLabels": true, "showBBDots": true, "bbCooldown": 5}, "lx": {"showSS": true, "showBot": true, "onlyStar": false, "buyMin": 0.25, "mainBot": true, "cY": "#ffd600", "cG": "#00e676", "cR": "#ff1744", "cBot": "#ff1744", "cBot2": "#ff9100"}, "mwr": {"wD": 1, "wW": 1, "wM": 1, "bandLen": 250, "bandPct": 10, "starOnly": false, "showBot": true, "showTop": true, "showStart": true, "showDiv": true, "mainMarks": false, "cBull": "#ff1744", "cBear": "#00c853", "cMix": "#9e9e9e", "cBand": "#40c4ff", "cStart": "#ff6d00", "cDiv": "#00e5ff"}, "bwt": {"n1": 10, "n2": 21, "sigLen": 4, "ob1": 53, "ob2": 60, "os1": -53, "os2": -60, "showDiv": true, "divPiv": 5, "pivLen": 5, "trendLen": 60, "rsiLen": 14, "showUp": true, "showStep": true, "showBg": true, "showDots": true, "showAce": true, "showB3": true, "mainSig": false, "c1": "#2ebd85", "w1": 2, "c2": "#f6465d", "w2": 1, "stepW": 2}, "bd": {"showBand": true, "bandLen": 250, "bandPct": 10, "showFixed": true, "showBot": true, "showTop": true, "mainBot": true, "mainTop": false, "starTop": true, "mainStar": true, "starRise": 15, "starVol": 2, "showLong": true, "cUp": "#ff1744", "cDn": "#00c853", "cLongUp": "#2979ff", "cLongDn": "#ff8f00", "cBand": "#b388ff", "cBot": "#ff1744", "cTop": "#00a152"}, "bbot": {"mainSig": true, "zone": true, "cE": "#ffca28", "cW": "#ff9800"}};
-return { calcVWB, calcLX, calcMWR, calcBWT, calcBD, calcBBOT, BWT, P };
+function calcCT(B, p){
+  const n = B.n, H = B.h, L = B.l, C = B.c;
+  if (n < 60) return { error:'資料不足（至少 60 根）' };
+  const cl = (x, a, b) => Math.max(a, Math.min(b, x));
+  const loB = cl(Math.round(p.loB), 2, 40), hiB = cl(Math.round(p.hiB), loB, 50), hannN = cl(Math.round(p.hannN), 3, 27);
+  const rmsN = cl(Math.round(p.rmsN), 10, 100), warmN = cl(Math.round(p.warm), 20, 500), sideK = cl(+p.sideK, 0.05, 5);
+  // ① 高通濾波（去掉比上限週期更長的趨勢）→ ② 超級平滑（去掉比下限週期更短的雜訊）
+  const hp = new F(n), lp = new F(n);
+  { const a = Math.exp(-1.414 * Math.PI / hiB), c2 = 2 * a * Math.cos(1.414 * Math.PI / hiB), c3 = -a * a, c1 = (1 + c2 - c3) / 4;
+    for (let i = 3; i < n; i++){ const v = c1 * (C[i] - 2 * C[i - 1] + C[i - 2]) + c2 * hp[i - 1] + c3 * hp[i - 2]; hp[i] = isNaN(v) ? 0 : v; } }
+  { const a = Math.exp(-1.414 * Math.PI / loB), c2 = 2 * a * Math.cos(1.414 * Math.PI / loB), c3 = -a * a, c1 = 1 - c2 - c3;
+    for (let i = 3; i < n; i++) lp[i] = c1 * (hp[i] + hp[i - 1]) / 2 + c2 * lp[i - 1] + c3 * lp[i - 2]; }
+  // ③ 用均方根把波動正規化，得到「實部」；實部的變化量再正規化，得到「虛部」
+  const rms = a => { const o = new F(n); let s = 0; for (let i = 0; i < n; i++){ s += a[i] * a[i]; if (i >= rmsN) s -= a[i - rmsN] * a[i - rmsN]; o[i] = s > 1e-300 ? Math.sqrt(s / rmsN) : 0; } return o; };
+  const rl = rms(lp), re = new F(n), roc = new F(n);
+  for (let i = 0; i < n; i++){ re[i] = rl[i] !== 0 ? lp[i] / rl[i] : (i ? re[i - 1] : 0); roc[i] = re[i] - (i ? re[i - 1] : 0); }
+  const rq = rms(roc), im = new F(n);
+  for (let i = 0; i < n; i++) im[i] = rq[i] !== 0 ? roc[i] / rq[i] : (i ? im[i - 1] : 0);
+  // ④ 相位角只准往前走；每根走幾度 → 一圈 360 度要幾根 ＝ 主導週期
+  const dcC = new F(n); let ang = 0, dc = 0;
+  for (let i = 0; i < n; i++){
+    const raw = 90 - Math.atan(im[i] / (re[i] === 0 ? 1 : re[i])) * 180 / Math.PI, qd = re[i] < 0 ? raw - 180 : raw, wr = qd > 180 ? qd - 360 : qd;
+    const pa = ang; if (re[i] !== 0 && !(wr < pa && pa - wr < 270)) ang = wr;
+    const d = ang - pa; if (d !== 0) dc = 360 / d;
+    dcC[i] = cl(dc, 8, 50);
+  }
+  // ⑤ 漢恩視窗平滑週期 → 動態均線長度
+  const w = new F(hannN); let ws = 0; for (let k = 0; k < hannN; k++){ w[k] = 1 - Math.cos(2 * Math.PI * (k + 1) / (hannN + 1)); ws += w[k]; }
+  const LEN = new F(n), MA = nanArr(n), sq = nanArr(n), DEV = nanArr(n);
+  for (let i = 0; i < n; i++){
+    let cyc = NaN; if (i + 1 > warmN && i >= hannN - 1){ let s = 0; for (let k = 0; k < hannN; k++) s += w[k] * dcC[i - k]; cyc = s / ws; }
+    const len = isNaN(cyc) ? loB : cl(Math.floor(cyc), loB, hiB), m = Math.min(len, i + 1); LEN[i] = len;
+    let s = 0, c = 0; for (let k = 0; k < m; k++){ const v = C[i - k]; if (!isNaN(v)){ s += v; c++; } } MA[i] = c ? s / c : NaN;
+    sq[i] = (C[i] - MA[i]) * (C[i] - MA[i]);
+    s = 0; c = 0; for (let k = 0; k < m; k++){ const v = sq[i - k]; if (!isNaN(v)){ s += v; c++; } } DEV[i] = c ? Math.sqrt(Math.max(s / c, 0)) : NaN;
+  }
+  // 真實波幅平均（14 根，威爾德平滑）：判斷均衡線「有沒有在動」的尺
+  const atr = nanArr(n); { let s = 0; for (let i = 0; i < n; i++){ const t = i && !isNaN(C[i - 1]) ? Math.max(H[i] - L[i], Math.abs(H[i] - C[i - 1]), Math.abs(L[i] - C[i - 1])) : H[i] - L[i];
+    if (i < 14){ s += t; if (i === 13) atr[i] = s / 14; } else atr[i] = (atr[i - 1] * 13 + t) / 14; } }
+  // 只用已收完的 K：全部往後挪一根
+  const sh = p.closed ? 1 : 0, EQ = nanArr(n), DV = nanArr(n), LN = new F(n), TR = new Int8Array(n), ZN = new Int8Array(n);
+  const m2 = +p.m2, m3 = +p.m3;
+  for (let i = 0; i < n; i++){ const j = i - sh; LN[i] = j >= 0 ? LEN[j] : loB; if (j < 0) continue;
+    EQ[i] = MA[j]; DV[i] = DEV[j]; const prev = j >= 1 ? MA[j - 1] : NaN, a = atr[j];
+    const lim = (!isNaN(a) && a > 0 ? a / Math.max(LEN[j], 1) : Math.abs(EQ[i]) * 0.00005) * sideK, mv = EQ[i] - prev;
+    TR[i] = isNaN(prev) || isNaN(EQ[i]) ? 0 : mv > lim ? 1 : -mv > lim ? -1 : 0;
+    if (!isNaN(EQ[i]) && !isNaN(DV[i])){ const u2 = EQ[i] + DV[i] * m2, u3 = EQ[i] + DV[i] * m3, d2 = EQ[i] - DV[i] * m2, d3 = EQ[i] - DV[i] * m3;
+      ZN[i] = C[i] >= Math.min(u2, u3) && C[i] <= Math.max(u2, u3) ? 1 : C[i] >= Math.min(d2, d3) && C[i] <= Math.max(d2, d3) ? -1 : 0; }
+  }
+  return { EQ, DV, LN, TR, ZN, atr, warmN };
+}
+function calcQL(B, p){
+  const n = B.n, O = B.o, H = B.h, L = B.l, C = B.c, V = B.v;
+  const N1 = Math.max(2, p.N1 | 0), N2 = Math.max(5, p.N2 | 0);
+  // DKX 多空線（權重 20→2 的 19 根，加上第 21 根前的 1 倍，共 210）
+  const mid = nanArr(n); for (let i = 0; i < n; i++) mid[i] = (3 * C[i] + L[i] + O[i] + H[i]) / 6;
+  const DKX = nanArr(n); for (let i = 20; i < n; i++){ let s = mid[i - 20]; for (let k = 0; k <= 18; k++) s += (20 - k) * mid[i - k]; DKX[i] = s / 210; }
+  const MA = sma(DKX, N1), life = sma(C, N2);
+  // 洗盤／反包
+  const wash = new Uint8Array(n);
+  for (let i = 0; i < n; i++){ const l5 = llv(L, 5, i), h5 = hhv(C, 5, i), l30 = llv(L, 30, i), h30 = hhv(C, 30, i);
+    const d5 = h5 > l5 ? 100 * (C[i] - l5) / (h5 - l5) : NaN, d30 = h30 > l30 ? 100 * (C[i] - l30) / (h30 - l30) : NaN;
+    wash[i] = d5 < 50 && d30 >= 50 ? 1 : 0; }
+  const rb = new Uint8Array(n); { let distW = -1, lastWH = NaN, used = false;
+    for (let i = 0; i < n; i++){
+      if (wash[i] && !(i && wash[i - 1])){ distW = 0; used = false; } else if (distW >= 0) distW++;
+      if (wash[i]) lastWH = H[i];
+      const base = wash[i] ? H[i] : lastWH;
+      if (distW >= 1 && !used && C[i] > O[i] && C[i] > base){ rb[i] = 1; used = true; }
+    } }
+  // 首版啟動
+  const m8 = sma(C, 8), m20 = sma(C, 20), m54 = sma(C, 54), m60 = sma(C, 60), m120 = sma(C, 120), mv5 = sma(V, 5), mv20 = sma(V, 20);
+  const r13 = new Uint8Array(n); for (let i = 3; i < n; i++) r13[i] = (C[i - 3] - C[i]) / C[i - 3] * 100 > 5 ? 1 : 0;
+  const r68 = qlBarsLast(qlFilter(r13, 10));
+  const c452 = new Uint8Array(n);
+  for (let i = 89; i < n; i++){
+    const k = r68[i]; if (k < 0 || k >= 150) continue;
+    if (!((C[i] - C[i - 1]) / C[i - 1] * 100 > 5)) continue;
+    const h261 = Math.max(H[i - k - 2] ?? NaN, H[i - k - 1] ?? NaN, H[i - k]);
+    if (!((O[i] - h261) / h261 * 100 < 30)) continue;
+    let lo = Infinity; for (let j = k > 0 ? i - k + 1 : 0; j <= i; j++) if (L[j] < lo) lo = L[j];
+    if (!((C[i] - lo) / lo * 100 < 50)) continue;
+    if (!(i >= 5 && (C[i] - O[i - 5]) / O[i - 5] * 100 < 30)) continue;
+    if (!(V[i] / mv5[i] < 3.5)) continue;
+    if (!((C[i] - C[i - 89]) / C[i - 89] * 100 < 80)) continue;
+    c452[i] = 1;
+  }
+  const c262 = qlFilter(c452, 15);
+  const c263 = new Float64Array(n); for (let i = 0; i < n; i++) c263[i] = (C[i] - m54[i]) / m54[i] < 0.1 && (C[i] - m8[i]) / m8[i] < 0.3 ? 0.2 : 0;
+  const dif = nanArr(n), dea = nanArr(n); { const e12 = tdxEMA(C, 12), e26 = tdxEMA(C, 26); for (let i = 0; i < n; i++) dif[i] = e12[i] - e26[i]; const d9 = tdxEMA(dif, 9); for (let i = 0; i < n; i++) dea[i] = d9[i]; }
+  const first = new Uint8Array(n);
+  for (let i = 250; i < n; i++){
+    let all10 = true; for (let j = i - 10; j < i; j++) if (c263[j] !== 0.2){ all10 = false; break; }
+    const c456 = c262[i] || (c263[i] === 0 && c263[i - 1] === 0.2 && all10);
+    const up = C[i] / C[i - 1], vr = V[i] / V[i - 1];
+    const c458 = (vr > 1.2 && C[i] > O[i]) || (L[i] > H[i - 1] && O[i] > C[i] && vr > 1.2);
+    if (!(c456 && up > 1.095 && c458 && up > 1.05 && C[i] / O[i] > 1.05)) continue;
+    if (!(m8[i] > m60[i] && m20[i] > m20[i - 1] && m120[i] > m120[i - 1] && C[i] > m20[i])) continue;
+    let hc = -Infinity, ho = -Infinity; for (let j = i - 40; j < i; j++){ if (C[j] > hc) hc = C[j]; if (O[j] > ho) ho = O[j]; }
+    if (!(C[i] >= hc && C[i] >= ho && V[i] < mv20[i - 1] * 5 && dif[i] > dea[i] && dif[i] > dif[i - 1])) continue;
+    let hh = -Infinity, ll = Infinity; for (let j = i - 250; j < i; j++){ if (H[j] > hh) hh = H[j]; if (L[j] < ll) ll = L[j]; }
+    if ((hh - ll) / ll * 100 < 150) first[i] = 1;
+  }
+  // 成本反轉（紫）→ 擒龍（黃）：成交均價用（高＋低＋收）÷3 近似
+  const diff = nanArr(n);
+  for (let i = 2; i < n; i++){ let sa = 0, sv = 0; for (let j = i - 2; j <= i; j++){ const t = (H[j] + L[j] + C[j]) / 3; sa += t * V[j]; sv += V[j]; } diff[i] = sv > 0 ? (H[i] + L[i] + C[i]) / 3 - sa / sv : NaN; }
+  const purple = new Uint8Array(n), yellow = new Uint8Array(n);
+  for (let i = 19; i < n; i++){
+    if (!(diff[i - 1] < 0 && diff[i - 2] < 0 && diff[i - 3] < 0 && diff[i] > 0 && O[i] > C[i - 1])) continue;
+    let lim = false; for (let j = i - 15; j <= i; j++) if (j - 2 >= 1 && C[j - 2] / C[j - 3] - 1 >= 0.098){ lim = true; break; }
+    if (lim) purple[i] = 1;
+  }
+  { let last = -1; for (let i = 0; i < n; i++){ if (purple[i]) last = i; const d = last < 0 ? -1 : i - last; if (d >= 1 && d <= 5 && H[i] > H[last] && H[i - 1] <= H[last]) yellow[i] = 1; } }
+  // K 棒顏色：1 首版、2 紫、3 黃
+  const KC = new Int8Array(n); for (let i = 0; i < n; i++) KC[i] = yellow[i] ? 3 : purple[i] ? 2 : first[i] ? 1 : 0;
+  // 標記
+  const mk = [], sig = []; let pos = false;
+  for (let i = 1; i < n; i++){
+    const star = yellow[i] && (H[i] - C[i]) / C[i] * 100 <= p.nearHi;
+    if (p.showWash && wash[i] && !wash[i - 1]) mk.push({ i, y:H[i], shape:'circle', col:rgba(p.cWash, 20), size:0.55, dy:-8 });
+    if (p.showRB && rb[i]) mk.push({ i, y:L[i], shape:'triUp', text:'反包', col:p.cRB, tcol:p.cRB, size:0.7, dy:9 });
+    if (p.showPurple && purple[i]) mk.push({ i, y:L[i], shape:'triUp', col:p.cPurple, size:0.6, dy:9 });
+    if (p.showFirst && first[i]){ mk.push({ i, y:L[i], shape:'labelUp', text:'首版', col:p.cFirst, tcol:'#000', size:0.85, dy:4 }); sig.push({ i, src:'擒龍', text:'首版啟動', col:p.cFirst }); }
+    if (star){
+      sig.push({ i, src:'擒龍', text:'★擒龍', col:p.cStar }); pos = true;
+      if (p.showStar) mk.push({ i, y:H[i], shape:'labelDown', text:'★擒龍', col:p.cStar, tcol:'#000', size:0.95, dy:-4 });
+    } else if (yellow[i] && p.showYellow) mk.push({ i, y:H[i], shape:'labelDown', text:'擒龍', col:rgba(p.cYellow, 15), tcol:'#000', size:0.75, dy:-4 });
+    if (pos && !star && DKX[i - 1] >= MA[i - 1] && DKX[i] < MA[i]){
+      pos = false; sig.push({ i, src:'擒龍', text:'出場（DKX 跌破 MADKX）', col:p.cExit });
+      if (p.showExit) mk.push({ i, y:H[i], shape:'labelDown', text:'出場', col:p.cExit, tcol:'#000', size:0.75, dy:-4 });
+    }
+  }
+  return { DKX, MA, life, KC, wash, rb, first, purple, yellow, mk, sig };
+}
+const P = {"vwb": {"length": 50, "smoothLen": 50, "atrLen": 500, "mult1": 1, "mult3": 3, "mult6": 6, "mult9": 9, "fallbackEMA": true, "visualMode": "雲帶", "colorBars": true, "showOuter": true, "cloudAlpha": 85, "trendWidth": 4, "bullColor": "#5CF0D7", "bearColor": "#B32AC3", "neutralColor": "#808080", "bandFollow": true, "trendBull": "#5CF0D7", "trendBear": "#B32AC3", "bandBull": "#5CF0D7", "bandBear": "#B32AC3", "outerBull": "#5CF0D7", "outerBear": "#B32AC3", "bandWidth": 2, "outerWidth": 1, "outerLineAlpha": 20, "outerCloudAlpha": 85, "closeOnly": true, "showEntries": true, "buyOffset": 0, "sellOffset": 0, "showTPLabels": true, "showTPArrows": true, "tpThreshold": 0.5, "tpHigh": 63, "tpLow": 37, "showBBLabels": true, "showBBDots": true, "bbCooldown": 5}, "lx": {"showSS": true, "showBot": true, "onlyStar": false, "buyMin": 0.25, "mainBot": true, "cY": "#ffd600", "cG": "#00e676", "cR": "#ff1744", "cBot": "#ff1744", "cBot2": "#ff9100"}, "mwr": {"wD": 1, "wW": 1, "wM": 1, "bandLen": 250, "bandPct": 10, "starOnly": false, "showBot": true, "showTop": true, "showStart": true, "showDiv": true, "mainMarks": false, "cBull": "#ff1744", "cBear": "#00c853", "cMix": "#9e9e9e", "cBand": "#40c4ff", "cStart": "#ff6d00", "cDiv": "#00e5ff"}, "bwt": {"n1": 10, "n2": 21, "sigLen": 4, "ob1": 53, "ob2": 60, "os1": -53, "os2": -60, "showDiv": true, "divPiv": 5, "pivLen": 5, "trendLen": 60, "rsiLen": 14, "showUp": true, "showStep": true, "showBg": true, "showDots": true, "showAce": true, "showB3": true, "mainSig": false, "c1": "#2ebd85", "w1": 2, "c2": "#f6465d", "w2": 1, "stepW": 2}, "bd": {"showBand": true, "bandLen": 250, "bandPct": 10, "showFixed": true, "showBot": true, "showTop": true, "mainBot": true, "mainTop": false, "starTop": true, "mainStar": true, "starRise": 15, "starVol": 2, "showLong": true, "cUp": "#ff1744", "cDn": "#00c853", "cLongUp": "#2979ff", "cLongDn": "#ff8f00", "cBand": "#b388ff", "cBot": "#ff1744", "cTop": "#00a152"}, "bbot": {"mainSig": true, "zone": true, "cE": "#ffca28", "cW": "#ff9800"}, "ct": {"on": true, "closed": true, "show1": true, "show2": true, "show3": true, "showCloud": true, "showDots": true, "showTag": true, "loB": 10, "hiB": 40, "hannN": 27, "rmsN": 100, "warm": 130, "sideK": 0.35, "m1": 1, "m2": 2, "m3": 3, "cUp": "#ef5350", "cDn": "#26c281", "cFlat": "#ff8c00", "eqW": 2.2, "c1": "#ff8c00", "cPrem": "#e10000", "cPrem3": "#c87dff", "cDisc": "#00a500", "cDisc3": "#32c8ff", "bandW": 1.2, "cloudT": 90}, "ql": {"on": true, "showBand": true, "showLines": true, "showLife": true, "colorK": true, "N1": 10, "N2": 60, "bandT": 84, "showStar": true, "nearHi": 1, "showExit": true, "showFirst": true, "showYellow": false, "showPurple": false, "showWash": false, "showRB": false, "cBull": "#ff1744", "cBear": "#00c853", "cDKX": "#ff8a65", "cMA": "#40c4ff", "cLife": "#e040fb", "cFirst": "#ff9900", "cPurple": "#ff00ff", "cYellow": "#ffd600", "cStar": "#ffc400", "cExit": "#90a4ae", "cWash": "#00e5ff", "cRB": "#ff1744"}};
+return { calcVWB, calcLX, calcMWR, calcBWT, calcBD, calcBBOT, calcCT, calcQL, BWT, P };
 })();
 
 // 把 K 棒轉成戰神看盤原算法要的格式
@@ -1141,7 +1290,11 @@ function compute(){
   const g = CFG.big, mb = ok && UI.on.big ? memo('big', [g.tf, g.half, g.inDev, g.outDev, g.price, mc.sig], () => S.htf ? calcBig(B, S.htf, g, R.cg) : { err:'這個週期沒有更大一級的 K 棒' }) : null; R.big = mb && mb.v;
   if (ok && UI.on.hw) R.hw = memo('hw', CFG.hw, () => calcHW(arr(), CFG.hw)).v;
   if (ok && UI.on.sup) R.sup = memo('sup', CFG.sup, () => calcSup(arr(), CFG.sup)).v;
-  if (B.length > 80 && UI.on.bb) R.bb = memo('bb', [], () => ZS.calcBBOT(zbOf(B, S.iv), ZS.P.bbot)).v;
+  let ZB = null; const zb = () => ZB || (ZB = zbOf(B, S.iv));
+  if (B.length > 80 && UI.on.bb) R.bb = memo('bb', [], () => ZS.calcBBOT(zb(), ZS.P.bbot)).v;
+  if (B.length > 60 && UI.on.vwb) R.vwb = memo('vwb', [], () => ZS.calcVWB(zb(), ZS.P.vwb)).v;
+  if (B.length > 60 && UI.on.ct) R.ct = memo('ct', [], () => ZS.calcCT(zb(), ZS.P.ct)).v;
+  if (B.length > 30 && UI.on.ql) R.ql = memo('ql', [], () => ZS.calcQL(zb(), ZS.P.ql)).v;
   if (B.length > 40 && UI.on.bd) R.bd = memo('bd', [CFG.bd.bandLen, CFG.bd.bandPct, CFG.bd.starTop, CFG.bd.starRise, CFG.bd.starVol], () => SUBX.calcBD(arr(), CFG.bd)).v;
   S.R = R;
   // 共振區（每根 1＝底部、2＝頂部）和大通道方框段落：一次算好，捲動時只要畫
@@ -1229,9 +1382,11 @@ function draw(fit){
   if (tOn && CFG.tma.sig) for (const s of T.sig) mk.push(s.buy ? { time:B[s.i].time, position:'belowBar', shape:'arrowUp', color:'#0b9e63', text:'買' + (s.star ? '★' : '') } : { time:B[s.i].time, position:'aboveBar', shape:'arrowDown', color:'#e5484d', text:'賣' + (s.star ? '★' : '') });
   const hwm = UI.on.hw && UI.on.tma && T && R.hw && !R.hw.err && CFG.hw.mark ? R.hw : null;
   if (hwm){ let prev = false; for (let i = 0; i < n; i++){ const l = cgLow(T, i), h = hwm.dns[0][i], hit = isFinite(l) && isFinite(h) && B[i].low < l && B[i].low <= h; if (hit && !prev) mk.push({ time:B[i].time, position:'belowBar', shape:'circle', color:'#1c2230', size:0.7 }); prev = hit; } }
+  const qlm = UI.on.ql && R.ql && CFG.ql.sig ? R.ql : null;
+  if (qlm) for (const m of qlm.mk) if (m.i >= 0 && m.i < n && m.text) mk.push({ time:B[m.i].time, position:/Down/.test(m.shape) ? 'aboveBar' : 'belowBar', shape:/Down/.test(m.shape) ? 'arrowDown' : 'arrowUp', color:/出場/.test(m.text) ? '#78909c' : /★/.test(m.text) ? '#e0a800' : '#ff9100', text:m.text, size:0.8 });
   const rm = CFG.big.resM, tx = rm === 'text';
   if (G && rm !== 'off') for (const r of G.res) mk.push(r.buy ? { time:B[r.i].time, position:'belowBar', shape:'circle', color:'#0a9fb2', size:tx ? 1 : 0.7, text:tx ? '共振買' + (r.star ? '★' : '') : '' } : { time:B[r.i].time, position:'aboveBar', shape:'circle', color:'#d6336c', size:tx ? 1 : 0.7, text:tx ? '共振賣' + (r.star ? '★' : '') : '' });
-  const mks = S.ver + '|' + [!!sp, tOn && CFG.tma.fb, tOn && CFG.tma.sig, !!G && CFG.big.resM, !!hwm, CFG.tma.mode].join() + (sp ? MEMO.sup.sig : '') + (hwm ? MEMO.hw.sig : '') + (T ? MEMO.cg.sig : '') + (G ? MEMO.big.sig : '');
+  const mks = S.ver + '|' + [!!sp, tOn && CFG.tma.fb, tOn && CFG.tma.sig, !!G && CFG.big.resM, !!hwm, !!qlm, CFG.tma.mode].join() + (sp ? MEMO.sup.sig : '') + (hwm ? MEMO.hw.sig : '') + (qlm ? MEMO.ql.sig : '') + (T ? MEMO.cg.sig : '') + (G ? MEMO.big.sig : '');
   if (sC.__mk !== mks){ sC.__mk = mks; mk.sort((a, b) => a.time - b.time); sC.setMarkers(mk); }
   // 附圖
   const bd = UI.on.bd ? R.bd : null; $('cSub').hidden = !UI.on.bd;
@@ -1272,6 +1427,31 @@ function drawFill(){
       pl(hw.ups[2], COL.hw3, 1); pl(hw.dns[2], COL.hw3, 1); pl(hw.ups[0], COL.hw1, 1.3); pl(hw.dns[0], COL.hw1, 1.3);
       if (CFG.hw.mid2){ pl(hw.ups[1], COL.hw2, 1); pl(hw.dns[1], COL.hw2, 1); pl(hw.mid, '#88a5bc', 1, [4, 3]); } }
     const sp = UI.on.sup ? R.sup : null; if (sp){ pl(sp.upper, COL.supU, 1, [4, 4], true); pl(sp.lower, COL.supD, 1, [4, 4], true); }
+    // 依每根的顏色分段畫線
+    const plc = (arr, colOf, w) => { let k0 = -1, pc = null; g.lineWidth = w; g.setLineDash([]);
+      for (let i = i0; i <= i1 + 1; i++){ const c = i <= i1 && isFinite(arr[i]) ? colOf(i) : null;
+        if (c !== pc || i > i1){ if (pc && k0 >= 0){ g.strokeStyle = pc; g.beginPath(); let st = false; for (let k = Math.max(i0, k0 - 1); k < i; k++){ if (!isFinite(arr[k])) continue; const x = X(k), y = Y(arr[k]); if (x == null || y == null) continue; if (!st){ g.moveTo(x, y); st = true; } else g.lineTo(x, y); } g.stroke(); } k0 = i; pc = c; } } };
+    const vw = UI.on.vwb && R.vwb && !R.vwb.error ? R.vwb : null, cv = CFG.vwb;
+    if (vw){ const bull = i => vw.state[i] > 0, cB = '22,163,148', cR = '164,58,184', cc = (i, a) => 'rgba(' + (bull(i) ? cB : cR) + ',' + a + ')';
+      if (cv.cloud && cv.inner) band(vw.u1, vw.l1, 'rgba(22,163,148,' + 0.07 * fa + ')');
+      if (cv.l9){ band(vw.u6, vw.u9, 'rgba(164,58,184,' + 0.045 * fa + ')'); band(vw.l9, vw.l6, 'rgba(22,163,148,' + 0.06 * fa + ')'); }
+      for (const [on, u, d, a, w] of [[cv.l3, vw.u3, vw.l3, .45, 1], [cv.l6, vw.u6, vw.l6, .6, 1.2], [cv.l9, vw.u9, vw.l9, .45, 1]]) if (on){ plc(u, i => cc(i, a), w); plc(d, i => cc(i, a), w); }
+      if (cv.inner){ plc(vw.u1, i => cc(i, .55), 1.2); plc(vw.l1, i => cc(i, .55), 1.2); }
+      if (cv.mid) plc(vw.trend, i => cc(i, .95), 2.4); }
+    const ct = UI.on.ct && R.ct ? R.ct : null, cc2 = CFG.ct;
+    if (ct){ const up = k => ct.EQ.map((e, i) => isFinite(e) && isFinite(ct.DV[i]) ? e + k * ct.DV[i] : NaN), U1 = up(1), D1 = up(-1), U2 = up(2), D2 = up(-2), U3 = up(3), D3 = up(-3);
+      if (cc2.cloud){ band(U2, U3, 'rgba(225,0,0,' + 0.07 * fa + ')'); band(D3, D2, 'rgba(0,165,0,' + 0.08 * fa + ')'); }
+      if (cc2.b1){ pl(U1, 'rgba(255,140,0,.55)', 1, [3, 3]); pl(D1, 'rgba(255,140,0,.55)', 1, [3, 3]); }
+      if (cc2.b2){ pl(U2, 'rgba(225,0,0,.6)', 1.1); pl(D2, 'rgba(0,150,0,.65)', 1.1); }
+      if (cc2.b3){ pl(U3, 'rgba(160,90,230,.65)', 1.1); pl(D3, 'rgba(20,160,220,.7)', 1.1); }
+      plc(ct.EQ, i => ct.TR[i] > 0 ? '#ef5350' : ct.TR[i] < 0 ? '#1faa6b' : '#ff8c00', 2.2);
+      if (cc2.dots) for (let i = i0; i <= i1; i++){ if (!ct.ZN[i]) continue; const x = X(i), y = Y(B[i].close); if (x == null || y == null) continue; g.fillStyle = ct.ZN[i] > 0 ? '#a05ae6' : '#149fdc'; g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); } }
+    const ql = UI.on.ql && R.ql ? R.ql : null, cq = CFG.ql;
+    if (ql){ if (cq.band){ const top = ql.DKX.map((v, i) => Math.max(v, ql.MA[i])), bot = ql.DKX.map((v, i) => Math.min(v, ql.MA[i]));
+        for (let i = i0; i <= i1;){ const bull = ql.DKX[i] >= ql.MA[i]; let k = i; while (k + 1 <= i1 && (ql.DKX[k + 1] >= ql.MA[k + 1]) === bull) k++;
+          const T2 = top.map((v, q) => q >= i - 1 && q <= k ? v : NaN), B2 = bot.map((v, q) => q >= i - 1 && q <= k ? v : NaN); band(T2, B2, bull ? 'rgba(255,23,68,' + 0.16 * fa + ')' : 'rgba(0,200,83,' + 0.16 * fa + ')'); i = k + 1; } }
+      if (cq.lines){ pl(ql.DKX, '#ff8a65', 1.3); pl(ql.MA, '#29a6e0', 1.3); }
+      if (cq.life) pl(ql.life, '#c23be0', 1.6, [6, 3]); }
     const G = R.big && !R.big.err ? R.big : null, Z = S.Z;
     if (G && Z){ // 大通道：依「呈現方式」畫
       const sty = CFG.big.style, op = (CFG.big.op || 60) / 100, hs = bw / 2, n = B.length;
@@ -1318,6 +1498,9 @@ function legend(i){
   const T = R.cg; if (UI.on.tma && T && isFinite(cgLow(T, i))) h += K(COL.tma, 'TMA 上 ' + fmtP(cgUp(T, i)) + '・下 ' + fmtP(cgLow(T, i)));
   const G = R.big; if (UI.on.big && G){ if (G.err) h += K(COL.gold, '大通道：' + G.err); else if (G.span[i] >= 0) h += K(COL.gold, '大通道（' + IVN[bigTf(S.iv)] + '）內 ' + fmtP(G.li[i]) + '／' + fmtP(G.ui[i]) + '・外 ' + fmtP(G.lo[i]) + '／' + fmtP(G.uo[i])); }
   const z = zoneOf(i); if (z) h += '<span class="k" style="color:' + (z === 'bot' ? 'var(--cyan)' : 'var(--rose)') + ';font-weight:700">' + (z === 'bot' ? '● 共振底部區' : '● 共振頂部區') + '</span>';
+  const vw = R.vwb; if (UI.on.vwb && vw && !vw.error && isFinite(vw.trend[i])) h += K(vw.state[i] > 0 ? '#16a394' : '#a43ab8', 'VWB 中 ' + fmtP(vw.trend[i]) + (isFinite(vw.l6[i]) ? '・第三通道 ' + fmtP(vw.l6[i]) + '・外 ' + fmtP(vw.l9[i]) : ''));
+  const ctr = R.ct; if (UI.on.ct && ctr && isFinite(ctr.EQ[i])) h += K(ctr.TR[i] > 0 ? '#ef5350' : ctr.TR[i] < 0 ? '#1faa6b' : '#ff8c00', '週期均衡 ' + fmtP(ctr.EQ[i]) + (ctr.ZN[i] > 0 ? '・溢價區' : ctr.ZN[i] < 0 ? '・折價區' : ''));
+  const qr = R.ql; if (UI.on.ql && qr && isFinite(qr.DKX[i])) h += K(qr.DKX[i] >= qr.MA[i] ? '#e8344e' : '#1faa6b', '擒龍 ' + (qr.DKX[i] >= qr.MA[i] ? '多頭帶' : '空頭帶') + '・生命線 ' + fmtP(qr.life[i]));
   const hw = R.hw; if (UI.on.hw && hw && !hw.err && isFinite(hw.ups[0][i])) h += K(COL.hw1, 'Highway ' + fmtP(hw.dns[0][i]) + '～' + fmtP(hw.ups[0][i]));
   $('lgMain').innerHTML = h;
   const bb = R.bb; $('lgSub2').innerHTML = UI.on.bb && bb ? '<b>布林大底</b>　' + K('#7c4dff', '大底能量 ' + fmt(bb.S[i], 1)) + (bb.S[i] >= 50 ? '<span class="k" style="color:#7c4dff;font-weight:700">大底區</span>' : '') + (bb.W[i] ? '<span class="k" style="color:var(--down);font-weight:700">W 底</span>' : '') : '';
@@ -1345,6 +1528,8 @@ function dash(){
       out.push(st('大通道（' + IVN[bigTf(S.iv)] + '）', isFinite(p) ? p.toFixed(0) + '%' : '—', zt, zt === '下方區' ? 'go' : '')); } }
   if (UI.on.big && UI.on.tma && G && !G.err){ const z = zoneOf(e); let lr = null; for (const r of G.res) if (r.buy) lr = r;
     out.push(st('雙通道共振', z === 'bot' ? '底部區' : z === 'top' ? '頂部區' : '沒有', lr ? '上次共振買 ' + tLabel(B[lr.i].time, S.iv).replace(/^\d{4}-/, '') : '還沒有共振買', z === 'bot' ? 'cy' : z === 'top' ? 'ro' : '')); }
+  const vw = R.vwb; if (UI.on.vwb && vw && !vw.error && isFinite(vw.l6[e])){ const c = b.close, z = c < vw.l9[e] ? '外通道以下' : c <= vw.l6[e] ? '第三通道以下' : c <= vw.l3[e] ? '第二～第三通道' : c <= vw.l1[e] ? '內通道下方' : c >= vw.u6[e] ? '上方第三通道以上' : c >= vw.u1[e] ? '內通道上方' : '內通道裡';
+    out.push(st('VWB 通道', vw.state[e] > 0 ? '多方' : '空方', z, /以下|第二～/.test(z) ? 'cy' : /上方第三/.test(z) ? 'ro' : '')); }
   const bb = R.bb; if (UI.on.bb && bb && isFinite(bb.S[e])){ let lw = -1; for (let i = e; i >= Math.max(0, e - 60); i--) if (bb.W[i]){ lw = i; break; } out.push(st('布林大底', fmt(bb.S[e], 0), bb.S[e] >= 50 ? '大底區' : lw >= 0 ? 'W 底 ' + (e - lw) + ' 根前' : '還沒到大底區', bb.S[e] >= 50 || lw >= 0 ? 'cy' : '')); }
   const bd = R.bd; if (UI.on.bd && bd){ const k = bd.K[e]; out.push(st('神奇波段短波', fmt(k, 1), k < 20 ? '低檔' : k > 80 ? '高檔' : k >= bd.Sg[e] ? '往上' : '往下', k < 20 ? 'cy' : k > 80 ? 'ro' : '')); }
   const hw = R.hw; if (UI.on.hw && hw && !hw.err && isFinite(hw.ups[0][e])){ const c = b.close, t = c >= hw.ups[2][e] ? '高於第三層' : c >= hw.ups[0][e] ? '上方壓力區' : c <= hw.dns[2][e] ? '低於第三層' : c <= hw.dns[0][e] ? '下方支撐區' : '中間區'; out.push(st('Highway', t.replace(/區$/, ''), t.endsWith('區') ? '收盤在' + t : '少見的極端位置', /下方|低於/.test(t) ? 'cy' : /上方|高於/.test(t) ? 'ro' : '')); }
@@ -1364,7 +1549,7 @@ async function load(id, fit = true, opt = {}){
     let bars, htf = null; const g = bigTf(iv);
     if (isIntra(iv)){
       const ds = rows.map(r => r.d); if (weekday() && tpNow().mins >= 570 && !ds.includes(today())) ds.push(today());
-      const dates = ds.slice(-IV_DAYS[iv]);
+      const dates = ds.slice(-(UI.on.vwb ? Math.min(120, Math.max(IV_DAYS[iv], Math.ceil(600 / BPD[iv]))) : IV_DAYS[iv]));   // VWB 外層要 500 根
       const per = await loadPer(id, dates, (k, t) => { if (seq === S.seq && k < t) msg('讀取分 K ' + k + '／' + t + ' 天（第一次比較久，之後只補今天）'); }); if (seq !== S.seq) return;
       bars = aggIntra(dates, per, +iv, S.emg);
       if (g) htf = isIntra(g) ? aggIntra(dates, per, +g, S.emg) : aggBars(rows, g);
@@ -1419,7 +1604,7 @@ function syncBar(){ for (const b of $('ivSeg').querySelectorAll('button')) b.cla
   for (const b of $('tgs').querySelectorAll('.tg')) b.setAttribute('aria-pressed', String(!!UI.on[b.dataset.k]));
   $('bigSty').hidden = !UI.on.big; if (!$('bigSty').options.length) $('bigSty').innerHTML = BIGSTY.map(([v, t]) => '<option value="' + v + '">大通道：' + t.replace('（推薦）', '') + '</option>').join(''); $('bigSty').value = CFG.big.style; $('adj').checked = UI.adj; $('live').checked = UI.live; }
 $('ivSeg').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.v === UI.iv) return; UI.iv = b.dataset.v; saveUI(); syncBar(); load(S.id, true); };
-$('tgs').onclick = e => { const b = e.target.closest('.tg'); if (!b) return; const k = b.dataset.k; UI.on[k] = !UI.on[k]; saveUI(); syncBar(); refresh(false); };
+$('tgs').onclick = e => { const b = e.target.closest('.tg'); if (!b) return; const k = b.dataset.k; UI.on[k] = !UI.on[k]; saveUI(); syncBar(); if (k === 'vwb' && UI.on.vwb && isIntra(UI.iv)) load(S.id, false); else refresh(false); };
 $('bigSty').onchange = e => { CFG.big.style = e.target.value; saveCfg(); reqFill(); };
 $('adj').onchange = () => { UI.adj = $('adj').checked; saveUI(); load(S.id, false); };
 $('live').onchange = () => { UI.live = $('live').checked; saveUI(); };
@@ -1447,6 +1632,12 @@ const SCHEMA = [
   ['hw', 'Highway 通道（近似）', '#0a9fb2', [['mode', '顯示', 'sel', [['fitted', '整段擬合（最近一段）'], ['live', '逐根即時（不重繪）']]], ['period', '週期', 'num', 30, 500, 1], ['degree', '迴歸階數', 'num', 1, 4, 1], ['dev1', '第一層倍數', 'num', 0.1, 10, 0.01], ['dev2', '第二層倍數', 'num', 0.1, 10, 0.01], ['dev3', '第三層倍數', 'num', 0.1, 10, 0.01], ['mid2', '也畫第二層和中線', 'chk'], ['mark', '跌破黃軌又碰進下方區（深色圓點）', 'chk']],
     '近似版：用多項式迴歸加上偏離的標準差畫三層。原版 Highway 的算法沒有公開，所以只是相近。'],
   ['sup', '轉折通道（近似）', '#e03a3e', [['gap', '確認根數（左右各幾根）', 'num', 1, 50, 1], ['bars', '只畫最近幾根', 'num', 50, 5000, 10]], '高點、低點要等右邊 N 根都沒有更高（低）才算確認，箭頭標在確認那根，不會事後移動。'],
+  ['vwb', 'VWB 通道（戰神看盤）', '#16a394', [['mid', '趨勢中線（青＝多、紫＝空）', 'chk'], ['inner', '內通道（1 倍）', 'chk'], ['cloud', '內通道雲帶', 'chk'], ['l3', '第二通道（3 倍）', 'chk'], ['l6', '第三通道（6 倍）', 'chk'], ['l9', '外通道（9 倍）', 'chk']],
+    '照戰神看盤原算法：成交量加權均線，加上 1／3／6／9 倍 ATR 的四層通道（ATR 要 500 根，K 棒不夠時外面幾層會畫不出來）。跌到第三通道以下、外通道附近，就是 VWB 通道底。'],
+  ['ct', '週期通道（戰神看盤）', '#ff8c00', [['b1', '1 倍偏差帶', 'chk'], ['b2', '2 倍偏差帶', 'chk'], ['b3', '3 倍偏差帶', 'chk'], ['cloud', '溢價區（紅）／折價區（綠）底色', 'chk'], ['dots', '收盤在溢價／折價區畫圓點', 'chk']],
+    '照戰神看盤原算法（DCPv2 週期偏差帶）：均衡線紅＝往上、綠＝往下、橘＝橫盤；收在 2～3 倍下軌之間是折價區，2～3 倍上軌之間是溢價區。只用收完的 K，不會跳動。'],
+  ['ql', '擒龍多空帶（戰神看盤）', '#e8344e', [['band', 'DKX 多空帶（紅＝多、綠＝空）', 'chk'], ['lines', 'DKX／MADKX 線', 'chk'], ['life', '生命線', 'chk'], ['sig', '★擒龍、首版、出場標記', 'chk']],
+    '照戰神看盤「陳超擒龍主圖」原算法：DKX 在 MADKX 上面是多頭帶（紅），下面是空頭帶（綠）；生命線是 60 根收盤平均。'],
   ['bd', '神奇波段（附圖）', '#3b7ddd', [['long', '長波線', 'chk'], ['sig', '底／頂訊號', 'chk']], '短波低於 20 是低檔、高於 80 是高檔；短波在訊號線上面是紅色、下面是綠色。'],
 ];
 function setPanel(){
