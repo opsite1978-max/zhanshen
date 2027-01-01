@@ -505,7 +505,7 @@ function subChart(key){
   if (key === 'fund'){ o.s.bs = ln({ color:GRN, lineWidth:2, lastValueVisible:true }); o.s.bb = ln({ color:RED, lineWidth:2, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.bb; }
   else if (key === 'osc'){ o.s.live = ln({ color:'rgba(255,152,0,.85)', lineWidth:1 }); o.s.sm = ln({ lineWidth:3, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.sm; }
   else if (key === 'wt'){ o.s.diff = ch.addHistogramSeries({ priceLineVisible:false, lastValueVisible:false }); o.s.step = ln({ lineType:1, lineWidth:2 }); o.s.wt2 = ln({ color:'#f6465d', lineWidth:1, lastValueVisible:true }); o.s.wt1 = ln({ color:'#2ebd85', lineWidth:2, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.wt1; }
-  else if (key === 'tx'){ o.s.sig = ln({ color:'#9e9e9e', lineWidth:1 }); o.s.osc = ln({ lineWidth:2, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.osc; }
+  else if (key === 'tx'){ const fix = () => ({ priceRange:{ minValue:-115, maxValue:115 } }); o.s.sig = ln({ color:'#9e9e9e', lineWidth:1, autoscaleInfoProvider:fix }); o.s.osc = ln({ autoscaleInfoProvider:fix, lineWidth:2, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.osc; }
   else { o.s.ub = ln({ color:CFG.bd.cBand, lineWidth:1 }); o.s.lb = ln({ color:CFG.bd.cBand, lineWidth:1 }); o.s.d3 = ln({ lineWidth:2 }); o.s.raw = ln({ color:'rgba(150,160,180,.25)', lineWidth:1 }); o.s.p = ln({ lineWidth:3, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.p; }
   Object.values(o.s).forEach(mask); o.ws = ln({});
   ch.timeScale().subscribeVisibleLogicalRangeChange(r => { reqFill(); clampR(ch, r); }); new ResizeObserver(reqFill).observe(el);
