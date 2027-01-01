@@ -52,48 +52,79 @@ button,input{font:inherit;color:inherit}
 .read summary{cursor:pointer;font-weight:700;color:var(--accent);font-size:14.5px}
 .read ul{margin:4px 0;padding-left:20px}
 /* 本頁專用 */
-.find{display:inline-flex;gap:0;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
-.find input{width:200px;background:var(--inp);border:0;padding:6px 9px;outline:none} .find button{border:0;border-left:1px solid var(--line2);background:var(--on);color:var(--accent);padding:5px 12px;cursor:pointer;font-weight:700}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0} .chips button{border:1px solid var(--line2);background:var(--panel);border-radius:16px;padding:4px 12px;font-size:13px;cursor:pointer;color:var(--muted)} .chips button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
-.seg button:disabled{opacity:.35;cursor:not-allowed}
-.card{display:grid;grid-template-columns:minmax(150px,auto) repeat(5,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:8px}
-.card>div{background:var(--panel);padding:8px 12px;min-width:0} .card .k{font-size:12px;color:var(--muted)} .card .v{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .card .s{font-size:12px;color:var(--muted);line-height:1.45}
-.card .big .v{font-size:21px}
-@media (max-width:900px){ .card{grid-template-columns:repeat(3,minmax(0,1fr))} .card>div{padding:7px 9px} .card .v{font-size:14.5px} .card .big .v{font-size:17px} }
+:root{--bg:#0c0f14;--panel:#12161e;--line:#1e2530;--line2:#2a3341;--seg:#1a202b;--segon:#2b3443;--up:#f0565b;--down:#1fb39c;--accent:#e0b06a}
+body.light{--bg:#f5f6f8;--panel:#fff;--line:#eceff3;--line2:#dde2e9;--seg:#eceff3;--segon:#fff;--up:#dc3c43;--down:#0c8f7c;--accent:#9a5b12;--muted:#667080}
+body{-webkit-font-smoothing:antialiased}
+.wrap{max-width:1280px;padding-left:14px;padding-right:14px}
+.sp{flex:1}
+.nav{display:flex;align-items:center;gap:16px;font-size:13px;white-space:nowrap;overflow-x:auto;scrollbar-width:none} .nav::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
+.nav b{font-size:15px} .nav a{color:var(--muted);text-decoration:none} .nav a:hover{color:var(--accent)}
+.pickrow{display:flex;gap:10px;align-items:center;margin-top:12px;min-width:0}
+.find{display:flex;flex:none;background:var(--seg);border-radius:9px;overflow:hidden} .find input{width:118px;background:transparent;border:0;padding:7px 4px 7px 12px;outline:none;font-size:14px} .find button{border:0;background:transparent;color:var(--accent);font-weight:700;padding:7px 12px;cursor:pointer} .find:focus-within{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.chips{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0} .chips button{flex:none;border:0;background:transparent;border-radius:8px;padding:6px 10px;font-size:13.5px;cursor:pointer;color:var(--muted);white-space:nowrap} .chips button.on{color:var(--fg);font-weight:700;background:var(--seg)}
+.hero{display:grid;grid-template-columns:auto auto 1fr;gap:6px 28px;align-items:center;margin-top:14px;padding:2px 2px 0}
+.nm{font-size:15px;font-weight:700} .nm i{font-style:normal;font-weight:400;color:var(--muted);font-size:12.5px;margin-left:6px}
+.pr{display:flex;align-items:baseline;gap:10px;white-space:nowrap} .px{font-size:36px;line-height:1.15;font-weight:700;margin:0;letter-spacing:-.5px;font-variant-numeric:tabular-nums} .chg{font-size:15px;font-variant-numeric:tabular-nums}
+.vd{min-width:118px;text-align:center;border-radius:12px;padding:9px 16px;background:var(--seg)} .vd b{display:block;font-size:22px;line-height:1.25} .vd span{font-size:12px;color:var(--muted)}
+.vd.u{background:color-mix(in srgb,var(--up) 11%,var(--panel))} .vd.d{background:color-mix(in srgb,var(--down) 12%,var(--panel))}
+.kv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0} .kv>div{padding:2px 0 2px 14px;border-left:1px solid var(--line2);min-width:0} .kv .k{font-size:12px;color:var(--muted)} .kv .v{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap} .kv .s{font-size:12px;color:var(--muted);line-height:1.4}
+.bar{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin-top:14px}
+.seg{border:0;background:var(--seg);border-radius:9px;padding:2px;overflow:visible} .seg button,.seg button+button{border:0;border-radius:7px;padding:5px 12px;font-size:13.5px;white-space:nowrap} .seg button.on{background:var(--segon);color:var(--fg);font-weight:700;box-shadow:0 1px 2px rgba(20,30,50,.12)} .seg button:disabled{opacity:.35;cursor:not-allowed}
+.daynav{display:inline-flex;align-items:center} .daynav button{border:0;background:transparent;cursor:pointer;border-radius:8px;padding:4px 10px;font-size:19px;line-height:1.2;color:var(--muted)} .daynav button#dayLb{font-size:14px;font-weight:700;color:var(--fg);padding:6px 4px;min-width:92px;font-variant-numeric:tabular-nums} .daynav button:disabled{opacity:.25;cursor:default}
+.gear{border:0;background:transparent;color:var(--accent);cursor:pointer;font-size:14px;font-weight:700;padding:6px 8px;border-radius:8px} .gear[aria-expanded="true"]{background:var(--seg)}
+.setp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 14px;margin-top:8px} .setp[hidden]{display:none} .setp>div{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:8px 0} .setp>div+div{border-top:1px solid var(--line)} .setp>div>span{width:64px;font-size:13px;color:var(--muted)}
+.tg{display:flex;flex-wrap:wrap;gap:6px} .tg button{border:1px solid var(--line2);background:transparent;color:var(--muted);border-radius:8px;padding:4px 11px;font-size:13.5px;cursor:pointer} .tg button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+.num input{background:var(--seg);border-color:transparent}
+.deck{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-top:10px;overflow:hidden}
+.box,body.light .box{background:transparent;border:0;border-radius:0;box-shadow:none;margin:0;padding:6px 0 0} .box+.box{border-top:1px solid var(--line)} .box[hidden]{display:none}
+.lg{padding:2px 14px 2px;font-size:12.5px;font-variant-numeric:tabular-nums} .lg .t{font-weight:700;color:var(--fg);margin-right:10px}
+#chart{height:450px} .sub{height:165px}
+.info{padding:12px 4px 0}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (max-width:900px){ .hero{grid-template-columns:1fr auto;gap:10px 12px} .kv{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 0} .kv>div{padding-left:10px} .kv>div:nth-child(3n+1){border-left:0;padding-left:0} }
+@media (max-width:700px){ .wrap{padding-left:10px;padding-right:10px} .px{font-size:31px} .vd{min-width:96px;padding:7px 12px} .vd b{font-size:19px} .kv .v{font-size:15px} #chart{height:350px} .sub{height:140px} .lg{padding:2px 10px;font-size:12px} .bar .sp{display:none} .bar .gear{margin-left:auto} .seg button,.seg button+button{padding:5px 10px} }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><h1>股期當沖看盤</h1><span class="px" id="hPx">—</span><span class="chg" id="hChg"></span><span class="sp"></span><a href="zhanshen-me.html">戰神看盤</a><a href="txchart.html">台指期看盤</a><a href="futscreen.html">股期選股</a><a href="futstock.html" id="lkChip">股期籌碼</a></div>
-  <div class="ctl">
-    <div class="find"><input id="sym" list="symList" placeholder="代號或名稱，例如 2330" autocomplete="off" enterkeyhint="go"><button id="goBtn">看</button></div><datalist id="symList"></datalist>
-    <div class="seg" id="szSeg"><button data-v="0">一般</button><button data-v="1">小型</button></div>
-    <div class="seg" id="ssSeg"><button data-v="all">全日盤</button><button data-v="day">日盤</button></div>
-    <div class="seg" id="tfSeg"><button data-v="5">5 分</button><button data-v="15">15 分</button><button data-v="30">30 分</button><button data-v="60">1 小時</button></div>
-    <div class="seg" id="thSeg"><button data-v="light">白底</button><button data-v="dark">黑底</button></div>
-    <span class="msg" id="msg"></span>
-  </div>
-  <div class="chips" id="favs"></div>
+  <nav class="nav"><b>股期當沖看盤</b><span class="sp"></span><a href="zhanshen-me.html">戰神看盤</a><a href="txchart.html">台指期</a><a href="futscreen.html">股期選股</a><a href="futstock.html" id="lkChip">股期籌碼</a></nav>
+  <div class="pickrow"><div class="find"><input id="sym" list="symList" placeholder="代號或名稱" autocomplete="off" enterkeyhint="go"><button id="goBtn">看</button></div><datalist id="symList"></datalist><div class="chips" id="favs"></div></div>
   <div class="tok" id="tok"><span class="msg">找不到 FinMind 憑證，貼上後按儲存：</span><input id="tokIn" placeholder="FinMind token"><button id="tokBtn">儲存</button></div>
-  <div class="card" id="card"></div>
-  <div class="ctl">
-    <div class="seg" id="optSeg"><button data-v="vw">均價線</button><button data-v="or">開盤區間</button><button data-v="pd">昨日高低收</button><button data-v="bb">布林通道</button><button data-v="tma">TMA 通道</button><button data-v="sig">多空標記</button></div>
-    <div class="seg" id="subSeg"><button data-v="fund">開盤資金</button><button data-v="tx">震盪轉折</button><button data-v="osc">TMA 震盪</button><button data-v="wt">BotWT×3</button><button data-v="bd">神奇波段</button></div>
+  <section class="hero">
+    <div class="hl"><div class="nm" id="hNm">—</div><div class="pr"><span class="px" id="hPx">—</span><span class="chg" id="hChg"></span></div><div class="msg" id="msg"></div></div>
+    <div class="vd" id="hVer"></div>
+    <div class="kv" id="card"></div>
+  </section>
+  <div class="bar">
+    <div class="seg" id="tfSeg"><button data-v="5">5 分</button><button data-v="15">15 分</button><button data-v="30">30 分</button><button data-v="60">1 小時</button></div>
+    <div class="seg" id="ssSeg"><button data-v="all">全日盤</button><button data-v="day">日盤</button></div>
+    <div class="daynav" id="dayNav"><button data-d="-1" aria-label="前一天">‹</button><button data-d="0" id="dayLb" title="回到最新一天、整天都放進畫面">—</button><button data-d="1" aria-label="後一天">›</button></div>
+    <span class="sp"></span><button class="gear" id="gear" aria-expanded="false">設定</button>
   </div>
-  <div class="box"><div class="lg" id="lgMain"></div><div id="chart"></div></div>
-  <div class="box" id="boxFund" hidden><div class="ctl" style="margin:2px 4px 0"><div class="seg" id="fmSeg"><button data-v="cum">累計金額</button><button data-v="gap">差距 %</button></div>
-    <label class="num" title="每分鐘成交金額，超過前幾天同一時段平均的幾倍，算大單">大單 <input id="inMul" type="number" min="1" max="10" step="0.1"> 倍</label>
-    <label class="num" title="開盤後前幾分鐘的高低點當作開盤區間">開盤區間 <input id="inOr" type="number" min="5" max="60" step="5"> 分</label>
-    <label class="num" title="大單買賣差距至少要幾 %，才判定有方向">差距 <input id="inGap" type="number" min="0" max="50" step="1"> %</label></div>
-    <div class="lg" id="lgFund"></div><div class="sub" id="cvFund"></div></div>
-  <div class="box" id="boxTx" hidden><div class="lg" id="lgTx"></div><div class="sub" id="cvTx"></div></div>
-  <div class="box" id="boxOsc" hidden><div class="lg" id="lgOsc"></div><div class="sub" id="cvOsc"></div></div>
-  <div class="box" id="boxWt" hidden><div class="lg" id="lgWt"></div><div class="sub" id="cvWt"></div></div>
-  <div class="box" id="boxBd" hidden><div class="lg" id="lgBd"></div><div class="sub" id="cvBd"></div></div>
-  <div class="box"><div class="info" id="stat"></div></div>
+  <div class="setp" id="setp" hidden>
+    <div><span>顯示範圍</span><div class="seg" id="vwSeg"><button data-v="one">只看一天</button><button data-v="all">連續多天</button></div></div>
+    <div><span>契約</span><div class="seg" id="szSeg"><button data-v="0">一般</button><button data-v="1">小型</button></div></div>
+    <div><span>主圖</span><div class="tg" id="optSeg"><button data-v="vw">均價線</button><button data-v="or">開盤區間</button><button data-v="pd">昨日高低收</button><button data-v="bb">布林通道</button><button data-v="tma">TMA 通道</button><button data-v="sig">多空標記</button></div></div>
+    <div><span>附圖</span><div class="tg" id="subSeg"><button data-v="fund">開盤資金</button><button data-v="tx">震盪轉折</button><button data-v="osc">TMA 震盪</button><button data-v="wt">BotWT×3</button><button data-v="bd">神奇波段</button></div></div>
+    <div><span>開盤資金</span><div class="seg" id="fmSeg"><button data-v="cum">累計金額</button><button data-v="gap">差距 %</button></div>
+      <label class="num" title="每分鐘成交金額，超過前幾天同一時段平均的幾倍，算大單">大單 <input id="inMul" type="number" min="1" max="10" step="0.1"> 倍</label>
+      <label class="num" title="開盤後前幾分鐘的高低點當作開盤區間">區間 <input id="inOr" type="number" min="5" max="60" step="5"> 分</label>
+      <label class="num" title="大單買賣差距至少要幾 %，才判定有方向">差距 <input id="inGap" type="number" min="0" max="50" step="1"> %</label></div>
+    <div><span>底色</span><div class="seg" id="thSeg"><button data-v="light">白底</button><button data-v="dark">黑底</button></div></div>
+  </div>
+  <div class="deck">
+    <div class="box"><div class="lg" id="lgMain"></div><div id="chart"></div></div>
+    <div class="box" id="boxFund" hidden><div class="lg" id="lgFund"></div><div class="sub" id="cvFund"></div></div>
+    <div class="box" id="boxTx" hidden><div class="lg" id="lgTx"></div><div class="sub" id="cvTx"></div></div>
+    <div class="box" id="boxOsc" hidden><div class="lg" id="lgOsc"></div><div class="sub" id="cvOsc"></div></div>
+    <div class="box" id="boxWt" hidden><div class="lg" id="lgWt"></div><div class="sub" id="cvWt"></div></div>
+    <div class="box" id="boxBd" hidden><div class="lg" id="lgBd"></div><div class="sub" id="cvBd"></div></div>
+  </div>
+  <div class="info" id="stat"></div>
   <details class="read"><summary>這頁怎麼看</summary>
     <ul>
-      <li><b>商品</b>：輸入股票代號或名稱，會自動找到對應的個股期貨；輸入 TX、MTX、TMF 看台指期大台、小台、微台。有小型契約的可以切「小型」。每天取成交量最大的月份合約。按 ☆ 加到上方常用。</li>
+      <li><b>商品</b>：輸入股票代號或名稱，會自動找到對應的個股期貨；輸入 TX、MTX、TMF 看台指期大台、小台、微台。有小型契約的可以切「小型」。每天取成交量最大的月份合約。「一般／小型」在設定裡。按 ☆ 加到上方常用。</li>
+      <li><b>一天一張圖</b>：預設只看最新這一天，從早上 08:45 的日盤排到隔天清晨 05:00 的夜盤。用「‹ ›」翻到前一天或後一天，按中間的日期回到最新、整天放進畫面。盤中會先把這一盤的時間留好，右邊空白是還沒走到的時間。想連著看很多天，到「設定」切「連續多天」。</li>
       <li><b>全日盤／日盤</b>：日盤 08:45～13:45。有夜盤的商品才會有「全日盤」的差別（台指期夜盤 15:00 起，個股期貨夜盤 17:25 起，到隔天 05:00）；沒有夜盤的商品，兩個畫面一樣。灰底＝夜盤。</li>
       <li><b>均價線（紫）</b>：這一盤從開盤到現在的成交量加權平均價，每一盤重新計算。在均價線上做多、線下做空，比較順。</li>
       <li><b>開盤區間（橘）</b>：開盤前 15 分鐘的高點和低點。<b>昨日高低收（灰虛線）</b>：前一個日盤的高、低、收。</li>
@@ -120,7 +151,7 @@ const pct = (v, d = 2) => v == null || !isFinite(v) ? '—' : (v > 0 ? '+' : v <
 const money = v => !isFinite(v) ? '—' : Math.abs(v) >= 1e8 ? (v / 1e8).toFixed(1) + ' 億' : Math.round(v / 1e4).toLocaleString('en-US') + ' 萬';
 const IDX = { TX:['台指期', 200], MTX:['小型台指', 50], TMF:['微型台指', 10] };
 function token(){ const o = LS.get('od:set', {}); if (o && o.token) return o.token.trim(); const u = LS.get('me:ui', null) || LS.get('zs:ui', null); if (u && u.token) return String(u.token).trim(); return String(LS.get('sp:token', '') || '').trim(); }
-const UI = Object.assign({ id:'2330', small:0, ss:'all', tf:'15', theme:'light', vw:true, or:true, pd:true, bb:true, tma:false, sig:true, fund:true, tx:true, osc:false, wt:false, bd:false, fm:'cum', mul:1.5, orN:15, gap:3, H:56, fav:['TX', '2330', '2317', '2454'] }, LS.get('sf:ui', {}));
+const UI = Object.assign({ id:'2330', small:0, ss:'all', tf:'15', theme:'light', vw:true, or:true, pd:true, bb:true, tma:false, sig:true, fund:true, tx:true, osc:false, wt:false, bd:false, view:'one', fm:'cum', mul:1.5, orN:15, gap:3, H:56, fav:['TX', '2330', '2317', '2454'] }, LS.get('sf:ui', {}));
 const saveUI = () => LS.set('sf:ui', UI);
 
 /* ───── 附圖參數（和台指期看盤相同） ───── */
@@ -191,8 +222,8 @@ async function minuteDay(st, d){
 }
 async function loadMinutes(st, tf){
   const td = await tradingDates(), now = tpNow(), days = td.slice(-DAYS[tf]), extra = [];
-  // 週五夜盤過了半夜算在週六；凌晨時今天的檔案也要讀
-  for (const d of days) if (new Date(dayMs(d)).getUTCDay() === 5){ const s = shiftDay(d, 1); if (s <= now.date) extra.push(s); }
+  // 週五和連假前一天的夜盤，過了半夜算在隔天（不是交易日），也要讀；凌晨時今天的檔案也要讀
+  for (const d of days){ const s = shiftDay(d, 1); if (!days.includes(s) && s <= now.date) extra.push(s); }
   if (!days.includes(now.date) && ((now.mins < 300 && now.dow >= 2 && now.dow <= 6) || (now.dow >= 1 && now.dow <= 5 && now.mins >= 525))) extra.push(now.date);
   const all = [...new Set([...days, ...extra])].sort(), todo = all.filter(d => !(st.done.has(d) && d < shiftDay(now.date, -1)));
   let done = 0, j = 0, err = null; if (todo.length) msg('讀分鐘資料 0／' + todo.length + '…');
@@ -426,35 +457,39 @@ function signals(B, conf){
 function boll(B, n = 20, k = 2){ const u = NaNs(B.length), m = NaNs(B.length), l = NaNs(B.length); for (let i = n - 1; i < B.length; i++){ let s = 0, q = 0; for (let j = i - n + 1; j <= i; j++) s += B[j].c; s /= n; for (let j = i - n + 1; j <= i; j++) q += (B[j].c - s) ** 2; q = Math.sqrt(q / n); m[i] = s; u[i] = s + k * q; l[i] = s - k * q; } return { u, m, l }; }
 
 /* ───── 圖表 ───── */
-let chart = null, sC = null, sV = null, L = null, fillCv = null, fillRaf = 0, hot = null, rangeSync = false;
+let chart = null, sC = null, sV = null, L = null, wsM = null, fillCv = null, fillRaf = 0, hot = null, rangeSync = false;
 const SUBS = {}, KEYS = ['fund', 'tx', 'osc', 'wt', 'bd'], BOX = { fund:'boxFund', tx:'boxTx', osc:'boxOsc', wt:'boxWt', bd:'boxBd' }, CV = { fund:'cvFund', tx:'cvTx', osc:'cvOsc', wt:'cvWt', bd:'cvBd' }, LG = { fund:'lgFund', tx:'lgTx', osc:'lgOsc', wt:'lgWt', bd:'lgBd' };
-const S = { raw:[], bars:[], T:null, O:null, W:null, D:null, X:null, B2:null, sig:[] };
+const S = { v0:0, v1:-1, day:null, days:[], fut:[], w:null, raw:[], bars:[], T:null, O:null, W:null, D:null, X:null, B2:null, sig:[] };
 // 黑底／白底的圖表配色
 const THEME = () => UI.theme === 'light'
-  ? { text:'#4a5463', gv:'rgba(20,30,50,.05)', gh:'rgba(20,30,50,.07)', border:'#cdd4de', cross:'#7b8594', gold:'rgba(214,137,0,.9)', goldD:'rgba(214,137,0,.55)', outer:'rgba(30,140,60,.9)', inner:'rgba(90,100,115,.6)' }
-  : { text:'#8892a3', gv:'rgba(255,255,255,.04)', gh:'rgba(255,255,255,.05)', border:'#323c4c', cross:'#758696', gold:'rgba(255,179,0,.75)', goldD:'rgba(255,179,0,.4)', outer:'rgba(46,160,80,.85)', inner:'rgba(140,150,165,.55)' };
+  ? { text:'#4a5463', gv:'transparent', gh:'rgba(20,30,50,.07)', border:'#cdd4de', cross:'#7b8594', gold:'rgba(214,137,0,.9)', goldD:'rgba(214,137,0,.55)', outer:'rgba(30,140,60,.9)', inner:'rgba(90,100,115,.6)' }
+  : { text:'#8892a3', gv:'transparent', gh:'rgba(255,255,255,.05)', border:'#323c4c', cross:'#758696', gold:'rgba(255,179,0,.75)', goldD:'rgba(255,179,0,.4)', outer:'rgba(46,160,80,.85)', inner:'rgba(140,150,165,.55)' };
 const themeOpts = () => { const t = THEME(); return { layout:{ background:{ color:'transparent' }, textColor:t.text }, grid:{ vertLines:{ color:t.gv }, horzLines:{ color:t.gh } }, rightPriceScale:{ borderColor:t.border }, timeScale:{ borderColor:t.border }, crosshair:{ vertLine:{ color:t.cross, labelBackgroundColor:t.cross }, horzLine:{ color:t.cross, labelBackgroundColor:t.cross } } }; };
 function applyTheme(){
   document.body.classList.toggle('light', UI.theme === 'light'); document.querySelector('meta[name="theme-color"]').content = UI.theme === 'light' ? '#f4f6f9' : '#0d1016';
   [chart, ...Object.values(SUBS).map(o => o.ch)].forEach(c => c && c.applyOptions(themeOpts())); reqFill(); }
-const chartOpts = () => ({ layout:{ background:{ color:'transparent' }, textColor:THEME().text }, grid:{ vertLines:{ color:THEME().gv }, horzLines:{ color:THEME().gh } }, rightPriceScale:{ borderColor:THEME().border, minimumWidth:72 }, timeScale:{ borderColor:THEME().border, rightOffset:4 }, handleScroll:{ vertTouchDrag:false }, kineticScroll:{ touch:true, mouse:false } });
+const chartOpts = () => ({ layout:{ background:{ color:'transparent' }, textColor:THEME().text }, grid:{ vertLines:{ color:THEME().gv }, horzLines:{ color:THEME().gh } }, rightPriceScale:{ borderColor:THEME().border, minimumWidth:78, borderVisible:false }, timeScale:{ borderColor:THEME().border, rightOffset:4, borderVisible:false, tickMarkFormatter:tickF }, handleScroll:{ vertTouchDrag:false }, kineticScroll:{ touch:true, mouse:false } });
+const tickF = (t, type) => { const d = new Date(t * 1000).toISOString(); return UI.view !== 'one' && type <= 2 ? +d.slice(5, 7) + '/' + +d.slice(8, 10) : d.slice(11, 16); };
+// 只看一天時，別天的資料改成空白點：編號不變，畫面上看不到，也不影響上下範圍
+function mask(s0){ const sd = s0.setData.bind(s0), sm = s0.setMarkers.bind(s0), ok = x => !S.w || (x.time >= S.w[0] && x.time <= S.w[1]); s0.setData = d => sd(S.w ? d.map(x => ok(x) ? x : { time:x.time }) : d); s0.setMarkers = m => sm(m.filter(ok)); return s0; }
 const tLabel = t => { const d = new Date(t * 1000).toISOString(); return +d.slice(5, 7) + '/' + +d.slice(8, 10) + ' ' + d.slice(11, 16); };
 function overlay(el){ const cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;left:0;top:0;z-index:0;pointer-events:none'; el.insertBefore(cv, el.firstChild);
   const tbl = el.querySelector('.tv-lightweight-charts'); if (tbl){ tbl.style.position = 'relative'; tbl.style.zIndex = 1; } return cv; }
 function prepCv(cv, ch, el){ const dpr = devicePixelRatio || 1, W = ch.timeScale().width() || el.clientWidth - 72, H = el.clientHeight - (ch.options().timeScale.visible ? ch.timeScale().height() : 0);
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; }
-  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); return { g, W, H }; }
+  const g = cv.getContext('2d'); g.restore(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.save(); return { g, W, H }; }
 function initChart(){
   const el = $('chart'); chart = LightweightCharts.createChart(el, Object.assign({ autoSize:true, crosshair:{ mode:0 }, localization:{ locale:'zh-TW', priceFormatter:P } }, chartOpts()));
   fillCv = overlay(el);
   sV = chart.addHistogramSeries({ priceScaleId:'vol', priceFormat:{ type:'volume' }, lastValueVisible:false, priceLineVisible:false }); chart.priceScale('vol').applyOptions({ scaleMargins:{ top:0.84, bottom:0 } });
   const ln = o => chart.addLineSeries(Object.assign({ priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false }, o));
-  L = { bu:ln({ color:'rgba(41,98,255,.55)', lineWidth:1 }), bm:ln({ color:'rgba(41,98,255,.35)', lineWidth:1, lineStyle:2 }), bl:ln({ color:'rgba(41,98,255,.55)', lineWidth:1 }),
+  const far = { autoscaleInfoProvider:() => null };   // 跳空時布林通道會張很開，不讓它把 K 棒壓扁
+  L = { bu:ln(Object.assign({ color:'rgba(70,110,225,.5)', lineWidth:1 }, far)), bm:ln(Object.assign({ color:'rgba(70,110,225,.35)', lineWidth:1, lineStyle:2 }, far)), bl:ln(Object.assign({ color:'rgba(70,110,225,.5)', lineWidth:1 }, far)),
     uo:ln({ color:'rgba(46,160,80,.85)', lineWidth:2 }), ui:ln({ color:'rgba(120,130,145,.55)', lineWidth:1 }), li:ln({ color:'rgba(120,130,145,.55)', lineWidth:1 }), lo:ln({ color:'rgba(46,160,80,.85)', lineWidth:2 }),
     vw:ln({ color:'#ab47bc', lineWidth:2, lastValueVisible:true, title:'均價' }) };
-  sC = chart.addCandlestickSeries({ upColor:'#ef5350', downColor:'#26a69a', borderUpColor:'#ef5350', borderDownColor:'#26a69a', wickUpColor:'#ef5350', wickDownColor:'#26a69a' });
-  sC.priceScale().applyOptions({ scaleMargins:{ top:0.07, bottom:0.18 } }); applyTheme();
-  chart.timeScale().subscribeVisibleLogicalRangeChange(r => { reqFill(); syncRange(chart, r); }); chart.timeScale().subscribeSizeChange(reqFill); new ResizeObserver(reqFill).observe(el);
+  sC = chart.addCandlestickSeries({ upColor:'#e5484d', downColor:'#12a08c', borderUpColor:'#e5484d', borderDownColor:'#12a08c', wickUpColor:'#e5484d', wickDownColor:'#12a08c' });
+  [sC, sV, ...Object.values(L)].forEach(mask); wsM = ln({}); sC.priceScale().applyOptions({ scaleMargins:{ top:0.1, bottom:0.2 } }); applyTheme();
+  chart.timeScale().subscribeVisibleLogicalRangeChange(r => { reqFill(); clampR(chart, r); }); chart.timeScale().subscribeSizeChange(reqFill); new ResizeObserver(reqFill).observe(el);
   el.addEventListener('pointerenter', () => hot = chart); el.addEventListener('touchstart', () => hot = chart, { passive:true });
   chart.subscribeCrosshairMove(p => { if (hot === chart) xReq(p && p.time != null ? idxOf(p.time) : -1, chart); });
 }
@@ -470,7 +505,8 @@ function subChart(key){
   else if (key === 'wt'){ o.s.diff = ch.addHistogramSeries({ priceLineVisible:false, lastValueVisible:false }); o.s.step = ln({ lineType:1, lineWidth:2 }); o.s.wt2 = ln({ color:'#f6465d', lineWidth:1, lastValueVisible:true }); o.s.wt1 = ln({ color:'#2ebd85', lineWidth:2, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.wt1; }
   else if (key === 'tx'){ o.s.sig = ln({ color:'#9e9e9e', lineWidth:1 }); o.s.osc = ln({ lineWidth:3, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.osc; }
   else { o.s.ub = ln({ color:CFG.bd.cBand, lineWidth:1 }); o.s.lb = ln({ color:CFG.bd.cBand, lineWidth:1 }); o.s.d3 = ln({ lineWidth:2 }); o.s.raw = ln({ color:'rgba(150,160,180,.25)', lineWidth:1 }); o.s.p = ln({ lineWidth:3, lastValueVisible:true, crosshairMarkerVisible:true }); o.main = o.s.p; }
-  ch.timeScale().subscribeVisibleLogicalRangeChange(r => { reqFill(); syncRange(ch, r); }); new ResizeObserver(reqFill).observe(el);
+  Object.values(o.s).forEach(mask); o.ws = ln({});
+  ch.timeScale().subscribeVisibleLogicalRangeChange(r => { reqFill(); clampR(ch, r); }); new ResizeObserver(reqFill).observe(el);
   el.addEventListener('pointerenter', () => hot = ch); el.addEventListener('touchstart', () => hot = ch, { passive:true });
   ch.subscribeCrosshairMove(p => { if (hot === ch) xReq(p && p.time != null ? idxOf(p.time) : -1, ch); });
   ch.applyOptions(themeOpts()); SUBS[key] = o; return o;
@@ -482,29 +518,40 @@ function xReq(i, src){ xArg = [i, src]; if (!xRaf) xRaf = requestAnimationFrame(
 let lastXi = -2;
 function xSync(i, src){
   if (i === lastXi && src === hot) return; lastXi = i;
-  const b = S.bars[i]; $('lgMain').innerHTML = legMain(b ? i : S.bars.length - 1);
+  const b = S.bars[i]; $('lgMain').innerHTML = legMain(b ? i : S.v1);
   if (src !== chart){ if (b) chart.setCrosshairPosition(b.close, b.time, sC); else chart.clearCrosshairPosition(); }
-  for (const o of Object.values(SUBS)){ if (!o.on) continue; o.lg.innerHTML = (o.key === 'fund' ? legFund : x => legSub(o.key, x))(b ? i : S.bars.length - 1); if (o.ch === src) continue; const v = b && o.vals ? o.vals[i] : NaN; if (b && isFinite(v)) o.ch.setCrosshairPosition(v, b.time, o.main); else o.ch.clearCrosshairPosition(); }
+  for (const o of Object.values(SUBS)){ if (!o.on) continue; o.lg.innerHTML = (o.key === 'fund' ? legFund : x => legSub(o.key, x))(b ? i : S.v1); if (o.ch === src) continue; const v = b && o.vals ? o.vals[i] : NaN; if (b && isFinite(v)) o.ch.setCrosshairPosition(v, b.time, o.main); else o.ch.clearCrosshairPosition(); }
 }
+// 只看一天時，左右不能拉出這一天
+function clampR(c, r){ if (rangeSync || !r) return; const f = S.w && S.rg; if (f && (r.from < f.from - .01 || r.to > f.to + .01)){ const w = Math.min(r.to - r.from, f.to - f.from); let a = Math.max(f.from, Math.min(r.from, f.to - w)); r = { from:a, to:a + w }; c.timeScale().setVisibleLogicalRange(r); return; } syncRange(c, r); }
 function reqFill(){ if (!fillRaf) fillRaf = requestAnimationFrame(() => { fillRaf = 0; drawFills(); }); }
 // 夜盤灰底、每一盤的分隔線、TMA 通道填色、開盤資金的多空底色
 function drawFills(){
   if (!chart || !S.bars.length) return;
   const dark = UI.theme !== 'light', N = S.raw.length;
-  const shade = (ch, g, h, f) => { const r = ch.timeScale().getVisibleLogicalRange(); if (!r) return; const i0 = Math.max(0, Math.floor(r.from)), i1 = Math.min(N - 1, Math.ceil(r.to)), w = Math.max(1, ch.timeScale().options().barSpacing); for (let i = i0; i <= i1; i++){ const x = ch.timeScale().logicalToCoordinate(i); if (x != null) f(S.raw[i], x, w, i); } };
+  const shade = (ch, g, h, f) => { const r = ch.timeScale().getVisibleLogicalRange(); if (!r) return; const i0 = Math.max(S.v0, Math.floor(r.from)), i1 = Math.min(S.v1, Math.ceil(r.to)), w = Math.max(1, ch.timeScale().options().barSpacing); for (let i = i0; i <= i1; i++){ const x = ch.timeScale().logicalToCoordinate(i); if (x != null) f(S.raw[i], x, w, i); } };
+  const runs = (ch, g, H, f) => { const ts = ch.timeScale(), w = Math.max(1, ts.options().barSpacing); let i = S.v0; while (i <= S.v1){ const c = f(S.raw[i]); let j = i; while (j < S.v1 && f(S.raw[j + 1]) === c) j++; if (c){ const a = ts.logicalToCoordinate(i), b = ts.logicalToCoordinate(j); if (a != null && b != null){ const x0 = Math.round(a - w / 2), x1 = Math.round(b + w / 2); g.fillStyle = c; g.fillRect(x0, 0, x1 - x0, H); } } i = j + 1; } };
   { const { g, H } = prepCv(fillCv, chart, $('chart')), T = UI.tma ? S.T : null, r = chart.timeScale().getVisibleLogicalRange();
-    shade(chart, g, H, (b, x, w) => { if (b.night){ g.fillStyle = dark ? 'rgba(255,255,255,.035)' : 'rgba(30,40,70,.045)'; g.fillRect(x - w / 2, 0, w + .5, H); } if (b.first){ g.fillStyle = dark ? 'rgba(255,255,255,.16)' : 'rgba(30,40,70,.16)'; g.fillRect(x - w / 2, 0, 1, H); } });
+    const nc = dark ? 'rgba(255,255,255,.03)' : 'rgba(30,40,70,.035)'; runs(chart, g, H, b => b.night ? nc : '');
+    shade(chart, g, H, (b, x, w, i) => { if (b.first && i > S.v0){ g.fillStyle = dark ? 'rgba(255,255,255,.14)' : 'rgba(30,40,70,.13)'; g.fillRect(x - w / 2, 0, 1, H); } });
     // 開盤區間、昨日高低收：每一盤各畫各的，不跨盤相連
     const hl = (v, x, w, col, th, on) => { if (!on || v == null || !isFinite(v)) return; const y = sC.priceToCoordinate(v); if (y == null || y < 0 || y > H) return; g.fillStyle = col; g.fillRect(x - w / 2, y - th / 2, w + .5, th); };
     const pdc = dark ? 'rgba(170,180,195,.6)' : 'rgba(95,105,120,.6)';
-    shade(chart, g, H, (b, x, w, i) => { if (UI.pd && b.pd){ const dash = i % 2 === 0; hl(b.pd.h, x, w, pdc, 1, dash); hl(b.pd.l, x, w, pdc, 1, dash); hl(b.pd.c, x, w, pdc, 1.5, true); } if (UI.or){ hl(b.oh, x, w, '#fb8c00', 2, true); hl(b.ol, x, w, '#fb8c00', 2, true); } });
-    if (T && r){ const i0 = Math.max(0, Math.floor(r.from) - 1), i1 = Math.min(N - 1, Math.ceil(r.to) + 1);
+    shade(chart, g, H, (b, x, w, i) => { if (UI.pd && b.pd){ const dash = i % 2 === 0; hl(b.pd.h, x, w, pdc, 1, dash); hl(b.pd.l, x, w, pdc, 1, dash); hl(b.pd.c, x, w, pdc, 1.5, true); } if (UI.or){ hl(b.oh, x, w, '#e08a1e', 1.5, true); hl(b.ol, x, w, '#e08a1e', 1.5, true); } });
+    // 每一盤的名稱，以及水平線的小字
+    { const ts = chart.timeScale(), sp = Math.max(1, ts.options().barSpacing), R = S.raw, X = i => ts.logicalToCoordinate(i); let i = S.v0; g.textBaseline = 'middle';
+      while (S.w && i <= S.v1){ let j = i; while (j < S.v1 && R[j + 1].si === R[i].si) j++; const e = j === S.raw.length - 1 ? j + S.fut.length : j, xa = X(i), xb = X(e); if (xa != null && xb != null && xb - xa > 70){ const x = Math.max(8, xa - sp / 2 + 8), b = R[j], n0 = R[i].night, hm = m => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+          g.font = '700 12px "Noto Sans TC",sans-serif'; g.fillStyle = dark ? 'rgba(255,255,255,.62)' : 'rgba(30,40,60,.62)'; g.fillText(n0 ? '夜盤' : '日盤', x, 12); g.font = '12px "Noto Sans TC",sans-serif'; g.fillStyle = dark ? 'rgba(255,255,255,.36)' : 'rgba(30,40,60,.42)'; if (xb - xa > 130) g.fillText(n0 ? hm(ST.sy.ns) + '–05:00' : '08:45–13:45', x + 30, 12);
+          if (j === S.v1 && xb - xa > 120){ const tg = []; if (UI.or && isFinite(b.oh)) tg.push(['區間高', b.oh, '#c9740f'], ['區間低', b.ol, '#c9740f']); if (UI.pd && b.pd) tg.push(['昨高', b.pd.h, ''], ['昨低', b.pd.l, ''], ['昨收', b.pd.c, '']);
+            g.font = '11px "Noto Sans TC",sans-serif'; const used = []; for (const [nm, v, c] of tg){ const y0 = sC.priceToCoordinate(v); if (y0 == null || y0 < 22 || y0 > H * .84) continue; const low = nm.endsWith('低'), y = y0 + (low ? 8 : -7); if (used.some(u => Math.abs(u - y) < 12)) continue; used.push(y); const tx = nm + ' ' + P(v), tw = g.measureText(tx).width, xr = X(j) + sp / 2 - 4; g.fillStyle = n0 ? (dark ? '#191d25' : '#f8f8fa') : dark ? '#12161e' : '#ffffff'; g.fillRect(xr - tw - 3, y - 6.5, tw + 6, 13); g.fillStyle = c || (dark ? 'rgba(190,200,215,.85)' : 'rgba(80,90,105,.9)'); g.textAlign = 'right'; g.fillText(tx, xr, y); g.textAlign = 'left'; } } } i = j + 1; } }
+    if (T && r){ const i0 = Math.max(S.v0, Math.floor(r.from) - 1), i1 = Math.min(S.v1, Math.ceil(r.to) + 1);
       const band = (A, Bv, col, alpha) => { const top = [], bot = []; for (let i = i0; i <= i1; i++){ if (!isFinite(A[i]) || !isFinite(Bv[i])) continue; const x = chart.timeScale().logicalToCoordinate(i), ya = sC.priceToCoordinate(A[i]), yb = sC.priceToCoordinate(Bv[i]); if (x == null || ya == null || yb == null) continue; top.push([x, ya]); bot.push([x, yb]); }
         if (top.length < 2) return; g.beginPath(); top.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); for (let k = bot.length - 1; k >= 0; k--) g.lineTo(bot[k][0], bot[k][1]); g.closePath(); g.globalAlpha = alpha; g.fillStyle = col; g.fill(); g.globalAlpha = 1; };
       band(T.uo, T.ui, CFG.tma.cTop, .17); band(T.li, T.lo, CFG.tma.cBot, .19); } }
-  for (const o of Object.values(SUBS)){ if (!o.on) continue; const { g, W, H } = prepCv(o.cv, o.ch, o.el), y = v => o.main.priceToCoordinate(v);
+  for (const o of Object.values(SUBS)){ if (!o.on) continue; const { g, W, H } = prepCv(o.cv, o.ch, o.el), xl = S.w ? o.ch.timeScale().logicalToCoordinate(S.v0) : null; if (xl != null){ g.beginPath(); g.rect(Math.max(0, xl - o.ch.timeScale().options().barSpacing / 2), 0, W, H); g.clip(); } const y = v => o.main.priceToCoordinate(v);
     const hb = (a, b, col) => { const ya = y(a), yb = y(b); if (ya == null || yb == null) return; g.fillStyle = col; g.fillRect(0, Math.min(ya, yb), W, Math.abs(yb - ya)); };
-    if (o.key === 'fund') shade(o.ch, g, H, (b, x, w) => { const c = b.ver === 1 ? 'rgba(239,51,64,.10)' : b.ver === -1 ? 'rgba(0,168,107,.11)' : b.ver === 0 ? 'rgba(251,140,0,.09)' : ''; if (c){ g.fillStyle = c; g.fillRect(x - w / 2, 0, w + .5, H); } if (b.first){ g.fillStyle = dark ? 'rgba(255,255,255,.16)' : 'rgba(30,40,70,.16)'; g.fillRect(x - w / 2, 0, 1, H); } });
+    if (o.key === 'fund') runs(o.ch, g, H, b => b.ver === 1 ? 'rgba(229,72,77,.075)' : b.ver === -1 ? 'rgba(18,160,140,.085)' : b.ver === 0 ? 'rgba(224,138,30,.08)' : '');
+    if (o.key === 'fund') shade(o.ch, g, H, (b, x, w, i) => { if (b.first && i > S.v0){ g.fillStyle = dark ? 'rgba(255,255,255,.14)' : 'rgba(30,40,70,.13)'; g.fillRect(x - w / 2, 0, 1, H); } });
     if (o.key === 'osc' && S.O){ const inn = S.O.inner; hb(inn, 100, 'rgba(244,143,177,.22)'); hb(-100, -inn, 'rgba(128,222,234,.22)'); hb(100, 130, 'rgba(236,64,122,.12)'); hb(-130, -100, 'rgba(0,172,193,.12)'); }
     if (o.key === 'tx' && S.X){ const P = CFG.tx; hb(P.ob, P.ext, 'rgba(244,67,54,.09)'); hb(-P.ext, P.os, 'rgba(76,175,80,.09)');
       const r = o.ch.timeScale().getVisibleLogicalRange(); if (r){ const i0 = Math.max(0, Math.floor(r.from)), i1 = Math.min(S.bars.length - 1, Math.ceil(r.to)), bw = Math.max(1, o.ch.timeScale().options().barSpacing);
@@ -515,13 +562,12 @@ function drawFills(){
 }
 const VER = { 0:['觀察中', 'var(--accent)'], 1:['偏多', 'var(--up)'], '-1':['偏空', 'var(--down)'], 2:['拉鋸', 'var(--muted)'] };
 function legMain(i){ const b = S.raw[i]; if (!b) return ''; const p = S.raw[i - 1], c = p ? (b.c / p.c - 1) * 100 : NaN;
-  return tLabel(S.bars[i].time) + (b.night ? ' 夜' : '') + '　開 ' + P(b.o) + '　高 ' + P(b.h) + '　低 ' + P(b.l) + '　收 <b style="color:' + (b.c >= b.o ? 'var(--up)' : 'var(--down)') + '">' + P(b.c) + '</b> ' + pct(c) + '　量 ' + N0(b.v) +
-    '<br><span style="color:#ab47bc">均價 ' + P(b.vw) + '</span>' + (isFinite(b.oh) ? '　<span style="color:#fb8c00">開盤區間 ' + P(b.ol) + '～' + P(b.oh) + '</span>' : '') + (b.pd ? '　昨高 ' + P(b.pd.h) + '　昨低 ' + P(b.pd.l) + '　昨收 ' + P(b.pd.c) : ''); }
+  return '<span class="t">' + (S.w ? tLabel(S.bars[i].time).split(' ')[1] : tLabel(S.bars[i].time)) + '</span>開 ' + P(b.o) + '　高 ' + P(b.h) + '　低 ' + P(b.l) + '　收 <b style="color:' + (b.c >= b.o ? 'var(--up)' : 'var(--down)') + '">' + P(b.c) + '</b> ' + pct(c) + '　量 ' + N0(b.v) + (UI.vw ? '　<span style="color:#ab47bc">均價 ' + P(b.vw) + '</span>' : ''); }
 // 最近 3 根（同一盤內）買賣差距往哪邊走
 function flow(i){ const b = S.raw[i]; if (!b || !(b.tot > 0)) return 0; let j = i; while (j > 0 && i - j < 3 && S.raw[j - 1].si === b.si) j--; const a = S.raw[j], base = j === i ? 0 : a.bb - a.bs; return (b.bb - b.bs - base) / b.tot * 100; }
 const flowTxt = v => v > 1 ? '<b style="color:var(--up)">▲ 買方增強</b>' : v < -1 ? '<b style="color:var(--down)">▼ 賣方增強</b>' : '持平';
-function legFund(i){ const b = S.raw[i]; if (!b) return '開盤資金'; if (!(b.tot > 0)) return '開盤資金　<span class="dim">這一盤還沒有成交量資料</span>'; const v = VER[b.ver];
-  return '開盤資金　<b style="color:' + v[1] + '">' + v[0] + '</b>　<span style="color:var(--up)">大單買 ' + (b.bb / b.tot * 100).toFixed(0) + '%（' + money(b.bb) + '）</span>　<span style="color:var(--down)">大單賣 ' + (b.bs / b.tot * 100).toFixed(0) + '%（' + money(b.bs) + '）</span>　差距 <b style="color:' + (b.gap >= 0 ? 'var(--up)' : 'var(--down)') + '">' + pct(b.gap, 0) + '</b>　' + flowTxt(flow(i)); }
+function legFund(i){ const b = S.raw[i], t = '<span class="t">開盤資金</span>'; if (!b) return t; if (!(b.tot > 0)) return t + '<span class="dim">這一盤還沒有成交量資料</span>';
+  return t + '<span style="color:var(--up)">大單買 ' + (b.bb / b.tot * 100).toFixed(0) + '%</span>　<span style="color:var(--down)">大單賣 ' + (b.bs / b.tot * 100).toFixed(0) + '%</span>　差距 <b style="color:' + (b.gap >= 0 ? 'var(--up)' : 'var(--down)') + '">' + pct(b.gap, 0) + '</b>　' + flowTxt(flow(i)); }
 function legSub(k, i){
   if (k === 'osc'){ const O = S.O; if (!O) return 'TMA 平滑震盪'; const v = O.sm[i], l = O.sL[i], z = v >= 100 ? '刺穿上外軌' : v >= O.inner ? '樂觀區' : v <= -100 ? '刺穿下外軌' : v <= -O.inner ? '絕望區' : '中性';
     return 'TMA 平滑震盪 <b style="color:' + oscCol(v) + '">' + F1(v) + '</b>　即時 <span style="color:#ff9800">' + F1(l) + '</span>　<b>' + z + '</b>' + (i >= O.fixFrom ? '　<span class="dim">（最右段會修正）</span>' : ''); }
@@ -539,11 +585,16 @@ const oscCol = v => { if (!isFinite(v)) return '#9e9e9e'; const mix = (a, b, t) 
   return v >= 0 ? mix(CFG.osc.cMid, CFG.osc.cHi, v / 100) : mix(CFG.osc.cMid, CFG.osc.cLo, -v / 100); };
 
 /* ───── 主流程：算、畫 ───── */
+const tfMs = () => +UI.tf * 60e3;
 function build(){
   const B = buildBars(ST, +UI.tf); if (!B.length) return false;
   const n = B.length, se = session(ST.sy), lastE = B[n - 1].e - 8 * 3600e3, conf = Date.now() < lastE && se ? n - 1 : n, H = UI.H; S.conf = conf;   // 還沒收完的 K 棒不給訊號
   const c = B[n - 1].c; DEC = ST.sy.idx || c >= 1000 ? 0 : c >= 100 ? 1 : 2;
   S.raw = B; S.bars = B.map(b => ({ time:Math.round(b.t / 1000), open:b.o, high:b.h, low:b.l, close:b.c, vol:b.v }));
+  S.days = [...new Set(B.map(b => b.sd))]; if (UI.view === 'one'){ const d = S.day && S.days.includes(S.day) ? S.day : S.days[S.days.length - 1]; if (S.day !== d) S.day = null;
+    S.v0 = B.findIndex(b => b.sd === d); S.v1 = B.length - 1; while (S.v1 > S.v0 && B[S.v1].sd !== d) S.v1--; S.w = [S.bars[S.v0].time, S.bars[S.v1].time]; } else { S.v0 = 0; S.v1 = n - 1; S.w = null; }
+  // 盤中先把這一盤剩下的時間留好（空白點），右邊就是還沒走到的時間
+  S.fut = []; const lb = B[n - 1]; if (S.w && S.v1 === n - 1 && se && lb.sd === se.d && lb.sk === se.k) for (let t = lb.t + tfMs(), e = dayMs(se.d) + se.e * 60e3; t < e; t += tfMs()) S.fut.push({ time:Math.round(t / 1000) });
   S.sig = signals(B, conf); S.B2 = UI.bb ? boll(B) : null;
   S.T = (UI.tma || UI.osc) && n > 2 * H + 2 ? calcTMA(B, CFG.tma, H, conf) : null; S.O = S.T && UI.osc ? calcOsc(B, S.T, CFG.tma, CFG.osc, conf, H) : null;
   S.W = UI.wt && n > 30 ? WTX.calcWT(B, CFG.wt, conf) : null; S.D = UI.bd && n > 40 ? calcBD(B, CFG.bd, conf) : null; S.X = UI.tx && n > 30 ? calcTX(B, CFG.tx, conf) : null;
@@ -553,14 +604,15 @@ function draw(keep){
   if (!chart) initChart();
   const bars = S.bars, R = S.raw, n = bars.length, T = S.T; rangeSync = true;
   // 保留原本看的位置：用「上次最後一根的時間」對回新的編號；原本在看最右邊就跟著新 K 棒走
-  let r0 = keep ? S.rg && S.rgWait ? S.rg : chart.timeScale().getVisibleLogicalRange() : null; if (r0){ const np = S.drawnN || 0, i = idxOf(S.lastT); if (i < 0) r0 = null; else { const a = i - (np - 1) + (r0.to >= np - 2 ? n - 1 - i : 0); r0 = { from:r0.from + a, to:r0.to + a }; } }
+  let r0 = keep ? S.rgWait ? S.rgNow : chart.timeScale().getVisibleLogicalRange() : null; if (r0){ const np = S.drawnN || 0, i = idxOf(S.lastT); if (i < 0 || (S.w && S.rg && Math.abs(r0.from - S.rg.from) < 1 && Math.abs(r0.to - S.rg.to) < 1)) r0 = null; else { const a = i - (np - 1) + (!S.w && r0.to >= np - 2 ? n - 1 - i : 0); r0 = { from:r0.from + a, to:r0.to + a }; } }
   sC.applyOptions({ priceFormat:{ type:'price', precision:DEC, minMove:+Math.pow(10, -DEC).toFixed(DEC) } });
-  sC.setData(bars.map(b => ({ time:b.time, open:b.open, high:b.high, low:b.low, close:b.close }))); sV.setData(bars.map(b => ({ time:b.time, value:b.vol, color:b.close >= b.open ? 'rgba(239,83,80,.35)' : 'rgba(38,166,154,.35)' })));
+  sC.setData(bars.map(b => ({ time:b.time, open:b.open, high:b.high, low:b.low, close:b.close }))); sV.setData(bars.map(b => ({ time:b.time, value:b.vol, color:b.close >= b.open ? 'rgba(229,72,77,.28)' : 'rgba(18,160,140,.28)' })));
   const ln = (arr, col) => bars.map((b, i) => { const v = arr ? arr[i] : NaN; return v != null && isFinite(v) ? Object.assign({ time:b.time, value:+v }, col ? { color:col(i) } : {}) : { time:b.time }; });
   // 每一盤各自一段，不跨盤相連：換盤的那一小段畫成透明
   const brk = (on, f, color) => on ? bars.map((b, i) => { const v = f(R[i]); if (v == null || !isFinite(v)) return { time:b.time }; const nx = R[i + 1]; return { time:b.time, value:+v, color:nx && nx.si !== R[i].si ? 'transparent' : color }; }) : [];
   L.vw.setData(brk(UI.vw, b => b.vw, '#ab47bc'));
   L.bu.setData(ln(S.B2 && S.B2.u)); L.bm.setData(ln(S.B2 && S.B2.m)); L.bl.setData(ln(S.B2 && S.B2.l)); for (const k of ['uo', 'ui', 'li', 'lo']) L[k].setData(ln(UI.tma && T ? T[k] : null));
+  wsM.setData(S.fut);
   sC.setMarkers(UI.sig ? S.sig.map(s => ({ time:bars[s.i].time, position:s.dir > 0 ? 'belowBar' : 'aboveBar', color:s.dir > 0 ? '#e53935' : '#00897b', shape:s.dir > 0 ? 'arrowUp' : 'arrowDown', text:s.dir > 0 ? '多' : '空' })) : []);
   const want = { fund:UI.fund, tx:!!S.X, osc:!!S.O, wt:!!S.W, bd:!!S.D };
   for (const k of KEYS){ $(BOX[k]).hidden = !want[k]; if (!want[k]){ if (SUBS[k]) SUBS[k].on = false; continue; }
@@ -571,7 +623,7 @@ function draw(keep){
       o.s.bb.applyOptions({ color:'#ef3340', title:gp ? '差距' : '大單買' }); o.s.bs.applyOptions({ title:gp ? '' : '大單賣' });
       if (gp){ o.s.bs.setData([]); o.s.bb.setData(bars.map((b, i) => { const nx = R[i + 1]; return { time:b.time, value:R[i].gap, color:nx && nx.si !== R[i].si ? 'transparent' : R[i].gap >= 0 ? '#ef3340' : '#00a86b' }; })); pl(0, 'rgba(150,160,180,.6)', 0); pl(UI.gap, 'rgba(239,51,64,.55)', 2); pl(-UI.gap, 'rgba(0,168,107,.55)', 2); }
       else { o.s.bs.setData(brk(true, b => b.bs, '#00a86b')); o.s.bb.setData(brk(true, b => b.bb, '#ef3340')); }
-      o.lg.innerHTML = legFund(n - 1); continue; }
+      o.ws.setData(S.fut); o.lg.innerHTML = legFund(S.v1); continue; }
     if (k === 'osc'){ const O = S.O, oc = CFG.osc; o.vals = O.sm;
       o.s.sm.setData(ln(O.sm, i => oscCol(O.sm[i]))); o.s.live.setData(ln(O.sL));
       pl(100, CFG.tma.cOut, 0, '+100', 2); pl(-100, CFG.tma.cOut, 0, '−100', 2); pl(O.inner, '#5b6270', 1); pl(-O.inner, '#5b6270', 1); pl(0, 'rgba(150,160,180,.5)', 2);
@@ -597,28 +649,31 @@ function draw(keep){
       for (const m of v.pMk) add(m.i, m.bot ? 'belowBar' : 'aboveBar', m.bot ? 'arrowUp' : 'arrowDown', m.bot ? '#d500f9' : '#00838f', m.bot ? '拋物底' : '拋物頂');
       for (const s of v.sig) add(s.i, s.bot ? 'belowBar' : 'aboveBar', 'square', s.bot ? p.cBot : p.cTop, s.bot ? '底' : s.star ? '頂★' : '頂', 0.6);
       o.s.p.setMarkers(mk.sort((a, b) => a.time - b.time)); }
-    o.lg.innerHTML = legSub(k, n - 1); }
+    o.lg.innerHTML = legSub(k, S.v1); }
   // 只有最下面那張圖顯示時間軸
-  const vis = KEYS.filter(k => want[k]); chart.applyOptions({ timeScale:{ visible:!vis.length, timeVisible:true, secondsVisible:false } }); vis.forEach((k, j) => SUBS[k].ch.applyOptions({ timeScale:{ visible:j === vis.length - 1, timeVisible:true, secondsVisible:false, rightOffset:4 } }));
+  const vis = KEYS.filter(k => want[k]); chart.applyOptions({ timeScale:{ visible:!vis.length, timeVisible:true, secondsVisible:false } }); vis.forEach((k, j) => SUBS[k].ch.applyOptions({ timeScale:{ visible:j === vis.length - 1, timeVisible:true, secondsVisible:false } }));
   S.drawnN = n; S.lastT = bars[n - 1].time; lastXi = -2;
-  const show = { '5':130, '15':110, '30':100, '60':100 }[UI.tf], fit = Math.round(($('chart').clientWidth - 72) / 6);
-const rg = r0 || { from:Math.max(0, n - Math.min(show, Math.max(50, fit))), to:n + 3 }, id = ++drawId;
+  const show = { '5':130, '15':110, '30':100, '60':100 }[UI.tf], wd = Math.max(200, $('chart').clientWidth - 78), fit = Math.round(wd / 6), id = ++drawId;
+  // 一天的根數太少時，兩邊留白，K 棒才不會變成大方塊
+  const end = S.v1 + S.fut.length, cnt = end - S.v0 + 1, pad = Math.max(0, wd / 46 - cnt) / 2, one = { from:S.v0 - .5 - pad - cnt * .012, to:end + .6 + pad };
+  const rg = r0 || (S.w ? one : { from:Math.max(0, n - Math.min(show, Math.max(50, fit))), to:n + 3 });
   const put = () => { for (const c of [chart, ...vis.map(k => SUBS[k].ch)]) c.timeScale().setVisibleLogicalRange(rg); };
-  S.rg = rg; S.rgWait = true; put(); requestAnimationFrame(() => requestAnimationFrame(() => { if (id !== drawId) return; put(); rangeSync = false; S.rgWait = false; reqFill(); }));
-  $('lgMain').innerHTML = legMain(n - 1); card(); stat(); reqFill();
+  S.rg = one; S.rgNow = rg; S.rgWait = true; put(); requestAnimationFrame(() => requestAnimationFrame(() => { if (id !== drawId) return; put(); rangeSync = false; S.rgWait = false; reqFill(); }));
+  $('lgMain').innerHTML = legMain(S.v1); card(); stat(); reqFill();
 }
+const WK = '日一二三四五六', dLb = d => +d.slice(5, 7) + '/' + +d.slice(8) + '（' + WK[new Date(dayMs(d)).getUTCDay()] + '）';
 function card(){
-  const B = S.raw, b = B[B.length - 1], sy = ST.sy; if (!b){ $('card').innerHTML = ''; return; }
-  const fresh = ST.px && Date.now() - ST.px.at < 5 * 60e3, px = fresh ? ST.px.v : b.c, ref = b.pd ? b.pd.c : NaN, d = px - ref, se0 = session(sy), se = se0 && b.sd === se0.d && b.sk === se0.k ? se0 : null, v = VER[b.ver], mid = (b.oh + b.ol) / 2, col = x => x > 0 ? 'var(--up)' : x < 0 ? 'var(--down)' : 'inherit';
-  $('hPx').textContent = P(px); $('hChg').innerHTML = isFinite(d) ? '<span style="color:' + col(d) + '">' + (d > 0 ? '+' : d < 0 ? '−' : '') + P(Math.abs(d)) + '（' + pct(d / ref * 100) + '）</span>' : '';
-  const sg = S.sig.filter(g => B[g.i].si === b.si)[0], left = se ? se.e - (tpNow().mins + (se.k === 'N' && tpNow().mins < 301 ? 1440 : 0)) : 0, f = flow(B.length - 1);
-  const c = (k, val, s, cl) => '<div class="' + (cl || '') + '"><div class="k">' + k + '</div><div class="v">' + val + '</div><div class="s">' + s + '</div></div>';
-  $('card').innerHTML = c(esc(sy.name) + '（' + sy.code + '）' + (b.night ? '夜盤' : '日盤'), '<span style="color:' + v[1] + '">' + v[0] + '</span>', se ? '離收盤 ' + Math.max(0, left) + ' 分鐘' : +b.sd.slice(5, 7) + '/' + +b.sd.slice(8) + (b.night ? ' 夜盤' : '') + '，已收盤', 'big') +
-    c('大單買賣差距', '<span style="color:' + col(b.gap) + '">' + pct(b.gap, 0) + '</span>', flowTxt(f)) +
+  const B = S.raw, last = S.v1 === B.length - 1, b = B[S.v1], sy = ST.sy; if (!b){ $('card').innerHTML = ''; return; }
+  const fresh = last && ST.px && Date.now() - ST.px.at < 5 * 60e3, px = fresh ? ST.px.v : b.c, ref = b.pd ? b.pd.c : NaN, d = px - ref, se0 = session(sy), se = last && se0 && b.sd === se0.d && b.sk === se0.k ? se0 : null, v = VER[b.ver], mid = (b.oh + b.ol) / 2, col = x => x > 0 ? 'var(--up)' : x < 0 ? 'var(--down)' : 'inherit';
+  $('hNm').innerHTML = esc(sy.name) + '<i>' + sy.code + '　一口漲跌 1 ' + (sy.idx ? '點' : '元') + '＝' + N0(sy.mult) + ' 元</i>'; $('hPx').textContent = P(px); $('hPx').style.color = isFinite(d) ? col(d) : ''; $('hChg').innerHTML = isFinite(d) ? '<span style="color:' + col(d) + '">' + (d > 0 ? '+' : d < 0 ? '−' : '') + P(Math.abs(d)) + '　' + pct(d / ref * 100) + '</span>' : '';
+  const sg = S.sig.filter(g => B[g.i].si === b.si)[0], now = tpNow(), left = se ? se.e - (now.mins + (se.k === 'N' && now.mins < 301 ? 1440 : 0)) : 0;
+  $('hVer').className = 'vd' + (b.ver === 1 ? ' u' : b.ver === -1 ? ' d' : ''); $('hVer').innerHTML = '<b style="color:' + v[1] + '">' + v[0] + '</b><span>' + (b.night ? '夜盤' : '日盤') + (se ? '，剩 ' + Math.max(0, left) + ' 分' : '，已收盤') + '</span>';
+  const c = (k, val, s) => '<div><div class="k">' + k + '</div><div class="v">' + val + '</div><div class="s">' + s + '</div></div>';
+  $('card').innerHTML = c('大單差距', '<span style="color:' + col(b.gap) + '">' + pct(b.gap, 0) + '</span>', flowTxt(flow(S.v1))) +
     c('均價線', P(b.vw), px >= b.vw ? '<span style="color:var(--up)">價格在上方</span>' : '<span style="color:var(--down)">價格在下方</span>') +
-    c('開盤區間', isFinite(b.oh) ? P(b.ol) + '～' + P(b.oh) : '未滿 ' + UI.orN + ' 分', isFinite(b.oh) ? (px > b.oh ? '<span style="color:var(--up)">突破高點</span>' : px < b.ol ? '<span style="color:var(--down)">跌破低點</span>' : '在區間內') : '還在形成') +
-    c('停損參考', isFinite(mid) ? P(mid) : '—', isFinite(mid) ? '區間中點，距現價 ' + pct((mid / px - 1) * 100) : '') +
-    c('這一盤的標記', sg ? '<span style="color:' + col(sg.dir) + '">' + (sg.dir > 0 ? '多' : '空') + ' ' + P(sg.e) + '</span>' : '還沒有', sg ? tLabel(S.bars[sg.i].time).split(' ')[1] + ' 那根，現在 ' + pct((px / sg.e - 1) * 100 * sg.dir) : '一口漲跌 1 ' + (sy.idx ? '點' : '元') + '＝' + N0(sy.mult) + ' 元');
+    c('開盤區間', isFinite(b.oh) ? P(b.ol) + '–' + P(b.oh) : '形成中', isFinite(b.oh) ? (px > b.oh ? '<span style="color:var(--up)">突破高點</span>' : px < b.ol ? '<span style="color:var(--down)">跌破低點</span>' : '在區間內') : '開盤未滿 ' + UI.orN + ' 分') +
+    c('停損參考', isFinite(mid) ? P(mid) : '—', isFinite(mid) ? '距現價 ' + pct((mid / px - 1) * 100) : '') +
+    c('進場標記', sg ? '<span style="color:' + col(sg.dir) + '">' + (sg.dir > 0 ? '多' : '空') + ' ' + P(sg.e) + '</span>' : '沒有', sg ? tLabel(S.bars[sg.i].time).split(' ')[1] + '，' + pct((px / sg.e - 1) * 100 * sg.dir) : '這一盤還沒出現');
 }
 function stat(){
   const f = (nm, a) => { const r = a.filter(g => g.ret != null); if (!r.length) return nm + ' 0 次'; const w = r.filter(g => g.ret > 0).length, av = r.reduce((s, g) => s + g.ret, 0) / r.length; return nm + ' ' + r.length + ' 次，賺錢 ' + (w / r.length * 100).toFixed(0) + '%，平均 <b style="color:' + (av > 0 ? 'var(--up)' : 'var(--down)') + '">' + pct(av) + '</b>，停損 ' + r.filter(g => g.stop).length + ' 次'; };
@@ -627,9 +682,10 @@ function stat(){
 }
 function msg(t, err){ const m = $('msg'); m.textContent = t || ''; m.className = 'msg' + (err ? ' err' : ''); }
 function segs(){
-  const on = (id, f) => { for (const b of $(id).children) b.classList.toggle('on', f(b.dataset.v)); }; on('tfSeg', v => v === UI.tf); on('ssSeg', v => v === UI.ss); on('thSeg', v => v === UI.theme); on('fmSeg', v => v === UI.fm); on('optSeg', v => !!UI[v]); on('subSeg', v => !!UI[v]);
+  const on = (id, f) => { for (const b of $(id).children) b.classList.toggle('on', f(b.dataset.v)); }; on('tfSeg', v => v === UI.tf); on('ssSeg', v => v === UI.ss); on('thSeg', v => v === UI.theme); on('fmSeg', v => v === UI.fm); on('vwSeg', v => v === UI.view); on('optSeg', v => !!UI[v]); on('subSeg', v => !!UI[v]);
   const sy = curSym(); on('szSeg', v => sy && !sy.idx && +v === (sy.name.startsWith('小型') ? 1 : 0)); for (const b of $('szSeg').children) b.disabled = !(sy && sy.hasSm);
   $('tok').style.display = token() ? 'none' : 'flex'; $('lkChip').href = 'futstock.html' + (sy && !sy.idx ? '?s=' + sy.id : '');
+  { const ds = S.days, k = S.w ? ds.indexOf(S.raw[S.v0].sd) : -1, one = UI.view === 'one' && k >= 0; $('dayNav').style.display = one ? '' : 'none'; if (one){ $('dayLb').textContent = dLb(ds[k]); const [p, , q] = $('dayNav').children; p.disabled = k <= 0; q.disabled = k >= ds.length - 1; } }
   const nm = id => IDX[id] ? IDX[id][0] : ((CODES && CODES.get(id) || {}).name || ''), isF = UI.fav.includes(UI.id);
   $('favs').innerHTML = UI.fav.map(id => '<button data-id="' + esc(id) + '" class="' + (id === UI.id ? 'on' : '') + '">' + esc(id + ' ' + nm(id)) + '</button>').join('') + (sy ? '<button data-star="1" title="加入或移除常用">' + (isF ? '★ 移除 ' : '☆ 加入 ') + esc(sy.id) + '</button>' : '');
 }
@@ -654,18 +710,21 @@ async function tick(force){
   const se = ST && session(ST.sy); let ok = true; if (ST && (builtVer !== ST.ver || drawnKey !== viewKey())) ok = redraw(true); else if (ST && S.raw.length) card();
   if (Date.now() > hold || err) msg(err ? '⚠ ' + err : !ok ? '沒有分鐘資料（這檔可能很少成交）' : se && ST.on === se.k + se.d ? '開盤中，' + tLabel(Math.round((ST.at + 8 * 3600e3) / 1000)).split(' ')[1] + ' 更新' : se ? '還沒有這一盤的報價（休市日不會有）' : '現在沒開盤', !!err || !ok); segs();
 }
-function pick(id, sm){ UI.id = id; if (sm) UI.small = 1; else if (!((CODES.get(id) || {}).sm)) UI.small = 0; saveUI(); $('sym').value = ''; segs(); tick(true); }
+function pick(id, sm){ UI.id = id; S.day = null; if (sm) UI.small = 1; else if (!((CODES.get(id) || {}).sm)) UI.small = 0; saveUI(); $('sym').value = ''; segs(); tick(true); }
 function go(){ if (!CODES){ tick(true); return; } const v = $('sym').value.trim(), id = findId(v); if (!id){ hold = Date.now() + 5000; if (v) msg('找不到「' + $('sym').value.trim() + '」的個股期貨', true); return; } pick(id, CODES.get(id) && CODES.get(id).sm === v.toUpperCase()); $('sym').blur(); }
 $('goBtn').onclick = go; $('sym').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 $('sym').addEventListener('change', () => { if (/^\S+\s+\S/.test($('sym').value)) go(); });
 const seg = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) f(b.dataset.v); });
 seg('tfSeg', v => { UI.tf = v; saveUI(); segs(); redraw(false); tick(true); });
-seg('ssSeg', v => { UI.ss = v; saveUI(); segs(); redraw(false); });
+seg('ssSeg', v => { UI.ss = v; saveUI(); redraw(false); segs(); });
 seg('szSeg', v => { UI.small = +v; saveUI(); segs(); tick(true); });
 seg('thSeg', v => { UI.theme = v; saveUI(); segs(); applyTheme(); });
 seg('fmSeg', v => { UI.fm = v; saveUI(); segs(); redraw(true); });
 for (const id of ['optSeg', 'subSeg']) seg(id, v => { UI[v] = !UI[v]; saveUI(); segs(); redraw(true); });
 $('favs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.star){ UI.fav = UI.fav.includes(UI.id) ? UI.fav.filter(x => x !== UI.id) : [...UI.fav, UI.id].slice(-12); saveUI(); segs(); } else if (CODES) pick(b.dataset.id); });
+seg('vwSeg', v => { UI.view = v; S.day = null; saveUI(); redraw(false); segs(); });
+$('dayNav').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled || !S.w) return; const d = +b.dataset.d, k = S.days.indexOf(S.raw[S.v0].sd); S.day = d ? S.days[k + d] : null; if (S.day === S.days[S.days.length - 1]) S.day = null; redraw(false); segs(); });
+$('gear').onclick = () => { const p = $('setp'); p.hidden = !p.hidden; $('gear').setAttribute('aria-expanded', String(!p.hidden)); };
 const num = (id, k, lo, hi, d) => { $(id).value = UI[k]; $(id).addEventListener('change', () => { const v = parseFloat($(id).value); UI[k] = isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; $(id).value = UI[k]; saveUI(); redraw(true); }); };
 num('inMul', 'mul', 1, 10, 1.5); num('inOr', 'orN', 5, 60, 15); num('inGap', 'gap', 0, 50, 3);
 $('tokBtn').addEventListener('click', () => { const v = $('tokIn').value.trim(); if (!v) return; LS.set('sp:token', v); tick(true); });
